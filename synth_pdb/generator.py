@@ -75,6 +75,7 @@ from .geometry import (
     calculate_dihedral_angle,
     position_atom_3d_from_internal_coords,
 )
+from .geometry.superposition import superimpose_biotite
 from .packing import optimize_sidechains as run_optimization
 from .pdb_utils import (
     assemble_pdb_content,
@@ -1238,7 +1239,7 @@ def _build_peptide_chains(
                 ]
             )
 
-            _, transformation = struc.superimpose(
+            _, transformation = superimpose_biotite(
                 target_backbone_constructed, mobile_backbone_from_template
             )
             transformed_res = ref_res_template

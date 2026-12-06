@@ -9,7 +9,11 @@ from synth_pdb.generator import generate_pdb_content
 def test_calculate_hn_ha_coupling_shim() -> None:
     """Test that the j_coupling shim correctly calls the underlying nmr logic."""
     # Generate a simple alpha helix
-    content = generate_pdb_content(length=5, conformation="alpha")
+    # Use an explicit sequence and seed so this API-shim test does not depend
+    # on random sequence generation or conformation perturbations.
+    content = generate_pdb_content(
+        length=5, sequence_str="AAAAA", conformation="alpha", seed=0
+    )
     f = pdb.PDBFile.read(io.StringIO(content))
     structure = f.get_structure(model=1)
 

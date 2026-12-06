@@ -92,6 +92,14 @@ class TestCDSimulator(unittest.TestCase):
         assert sim.fractions["H"] == 0.0
         assert sim.fractions["E"] == 0.0
 
+    def test_cd_biotite_integer_sse_codes(self) -> None:
+        """Biotite 2.x integer annotations retain helix/sheet/coil fractions."""
+        structure = struc.AtomArray(4)
+        with patch("synth_pdb.cd_simulator.struc.annotate_sse", return_value=np.array([0, 1, 2, -1])):
+            sim = CDSimulator(structure)
+
+        assert sim.fractions == {"H": 0.25, "E": 0.25, "C": 0.5}
+
     def test_cd_plotting_to_file(self) -> None:
         """Test that the plot method successfully saves a file."""
         if not HAS_MATPLOTLIB:

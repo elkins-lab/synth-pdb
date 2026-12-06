@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from synth_pdb.generator import generate_pdb_content
+from synth_pdb.geometry.superposition import superimpose_biotite
 from synth_pdb.physics import HAS_OPENMM, EnergyMinimizer
 
 
@@ -96,7 +97,7 @@ class TestSolventConsistency:
             for model in ["gbn2", "explicit"]:
                 comp_struc = results[model]["structure"]
                 # Align before RMSD
-                _, transformation = struc.superimpose(ref_struc, comp_struc)
+                _, transformation = superimpose_biotite(ref_struc, comp_struc)
                 aligned_comp = transformation.apply(comp_struc)
                 rmsd = struc.rmsd(ref_struc, aligned_comp)
 

@@ -9,11 +9,40 @@ For overall fold alignment, C-alpha (CA) only is often used.
 """
 
 import logging
+from typing import Any, TypeVar, cast
 
+import biotite.structure as struc
 import numpy as np
 import numpy.typing as npt
 
 logger = logging.getLogger(__name__)
+StructureT = TypeVar("StructureT")
+
+
+def superimpose_biotite(reference: StructureT, mobile: StructureT) -> tuple[StructureT, Any]:
+    """Superimpose Biotite structures across old and new Biotite APIs.
+
+    Biotite before 2.0 returns ``(fitted_mobile, transformation)`` from
+    :func:`biotite.structure.superimpose`; Biotite 2.0 returns only the
+    transformation. Keep the version-dependent result inside this adapter
+    and provide the same pair to callers on either version.
+
+    Args:
+        reference: Fixed Biotite structure.
+        mobile: Structure to align onto ``reference``.
+
+    Returns:
+        A pair containing the fitted mobile structure and the transformation
+        applied to it.
+    """
+    result: Any = struc.superimpose(reference, mobile)
+    if isinstance(result, tuple):
+        fitted = cast(StructureT, result[0])
+        transformation = result[1]
+    else:
+        transformation = result
+        fitted = cast(StructureT, transformation.apply(mobile))
+    return fitted, transformation
 
 
 def kabsch_superposition(

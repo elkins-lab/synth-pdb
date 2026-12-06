@@ -22,9 +22,10 @@ import logging
 import os
 import shutil
 
-import biotite.structure as struc
 import biotite.structure.io.pdb as pdb
 import numpy as np
+
+from synth_pdb.geometry.superposition import superimpose_biotite
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ def cluster_structures(
                 continue
 
             # Superimpose CA to reference
-            fitted, _ = struc.superimpose(ref_ca, ca)
+            fitted, _ = superimpose_biotite(ref_ca, ca)
             # Use flattened XYZ coordinates as feature vector
             feature_vectors.append(fitted.coord.flatten())
             valid_files.append(f)

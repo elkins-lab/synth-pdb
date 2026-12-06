@@ -9,6 +9,7 @@ import biotite.structure.info as struc_info
 import numpy as np
 
 from synth_pdb.geometry._numba import njit
+from synth_pdb.geometry.superposition import superimpose_biotite
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ def reconstruct_sidechain(
     mobile_bb = struc.array([mob_n[0], mob_ca[0], mob_c[0]])
     target_bb = struc.array([peptide[n_idx], peptide[ca_idx], peptide[c_idx]])
 
-    _, transformation = struc.superimpose(mobile_bb, target_bb)
+    _, transformation = superimpose_biotite(target_bb, mobile_bb)
     ref_res_template.coord = transformation.apply(ref_res_template.coord)
 
     # 2. Apply Chi1 rotation
