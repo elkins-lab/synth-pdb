@@ -33,11 +33,28 @@ This creates a PDB file with:
 
 ## Visualize It
 
-View your structure interactively in the browser:
+View your structure interactively in the browser (generate **and** view):
 
 ```bash
 synth-pdb --length 10 --conformation alpha --visualize
 ```
+
+### View an existing PDB only
+
+To open a file you already have (no generation), use the Python viewer API or the example script:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+view_structure_in_browser(Path("my_first_helix.pdb").read_text(), filename="my_first_helix.pdb")
+```
+
+```bash
+python examples/view_existing_pdb.py examples/1UBQ.pdb
+```
+
+Full walkthrough: [View an Existing PDB](view-existing-pdb.md).
 
 ## Add Physics
 
@@ -87,6 +104,22 @@ This uses OpenMM to:
     Learn how to use synth-pdb for machine learning workflows
 
     [:octicons-arrow-right-24: ML guide](../guides/ml-researchers.md)
+
+-   :material-eye:{ .lg .middle } __View an Existing PDB__
+
+    ---
+
+    Use the browser 3D viewer on any PDB file without generating
+
+    [:octicons-arrow-right-24: Viewer-only guide](view-existing-pdb.md)
+
+-   :material-map:{ .lg .middle } __Documentation Map__
+
+    ---
+
+    Find every topic across guides, science pages, APIs, and tutorials
+
+    [:octicons-arrow-right-24: Open map](../documentation-map.md)
 
 </div>
 

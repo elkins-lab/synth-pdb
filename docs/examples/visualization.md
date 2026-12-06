@@ -2,9 +2,34 @@
 
 This document demonstrates the different visualization options available in `synth-pdb`.
 
+For a dedicated **viewer-only** walkthrough (open an existing PDB without generating), see [View an Existing PDB](../getting-started/view-existing-pdb.md). Controls, styles, and visual learning recipes are also covered in [Interactive Visualization](../visualization.md).
+
+## 0. Viewer-Only: Open an Existing PDB
+
+You do not need to generate a structure to use the browser viewer. Pass any PDB file contents to `view_structure_in_browser`:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+# Sample ubiquitin shipped with the repo — or any experimental/synthetic PDB path
+view_structure_in_browser(
+    Path("examples/1UBQ.pdb").read_text(),
+    filename="1UBQ.pdb",
+    style="cartoon",
+    color="spectrum",
+)
+```
+
+CLI helper (repository root):
+
+```bash
+python examples/view_existing_pdb.py examples/1UBQ.pdb
+```
+
 ## 1. Browser-Based 3D Viewer
 
-The easiest way to visualize a generated structure is to use the `--visualize` flag:
+The easiest way to visualize a **newly generated** structure is to use the `--visualize` flag:
 
 ```bash
 python -m synth_pdb.main --length 30 --conformation alpha --visualize

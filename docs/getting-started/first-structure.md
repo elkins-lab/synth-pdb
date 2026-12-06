@@ -52,7 +52,20 @@ Add `--visualize` to open an interactive 3D view immediately after generation:
 synth-pdb --sequence "LKELEKELEKELEKEL" --conformation alpha --visualize
 ```
 
-This launches a **py3Dmol** viewer in your default browser, coloured by B-factor (flexibility).
+This launches a **3Dmol.js** viewer in your default browser (cartoon / spectrum by default; you can change style and color in the page controls).
+
+### Optional: view a PDB you already have
+
+If you already saved `helix.pdb` (or any experimental PDB), you do not need to regenerate—open it with the Python viewer API:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+view_structure_in_browser(Path("helix.pdb").read_text(), filename="helix.pdb")
+```
+
+Dedicated guide: [View an Existing PDB](view-existing-pdb.md).
 
 ---
 
@@ -91,23 +104,28 @@ This runs **OpenMM L-BFGS minimization** with implicit OBC2 solvent and the AMBE
 
 ## Step 5: Use the Python API
 
-Everything available on the CLI is also accessible from Python:
+Everything available on the CLI is also accessible from Python. The public helpers are `generate_pdb_content` (or `PeptideGenerator`) and `PDBValidator`:
 
 ```python
-from synth_pdb import generate_structure, validate_structure
+from synth_pdb.generator import generate_pdb_content
+from synth_pdb.validator import PDBValidator
+from synth_pdb.viewer import view_structure_in_browser
 
-# Generate
-pdb_text = generate_structure(
-    sequence="LKELEKELEKELEKEL",
+# Generate (optionally with OpenMM minimization)
+pdb_text = generate_pdb_content(
+    sequence_str="LKELEKELEKELEKEL",
     conformation="alpha",
-    minimize=True,
+    minimize_energy=True,
 )
 
 # Validate
-report = validate_structure(pdb_text)
-print(f"Ramachandran favoured: {report['ramachandran_favoured']:.1%}")
-print(f"Rotamer outliers:      {report['rotamer_outliers']:.1%}")
-print(f"Clashscore:            {report['clashscore']:.1f}")
+validator = PDBValidator(pdb_text)
+validator.validate_all()
+for violation in validator.get_violations():
+    print(violation)
+
+# Optional: open the same coordinates in the browser viewer
+view_structure_in_browser(pdb_text, filename="helix.pdb")
 ```
 
 ---
@@ -136,6 +154,8 @@ The **B-factor** column in `synth-pdb` output encodes a physics-derived flexibil
 ## Next Steps
 
 - [Quick Start](quickstart.md) — more examples in 5 minutes
+- [View an Existing PDB](view-existing-pdb.md) — use the viewer without generating
 - [CLI Reference](../guides/cli-reference.md) — all command-line options
+- [Documentation Map](../documentation-map.md) — find every topic in the docs
 - [Interactive Tutorials](../tutorials/virtual_nmr_spectrometer.ipynb) — open in Google Colab
 - [API Reference](../api/overview.md) — Python API documentation

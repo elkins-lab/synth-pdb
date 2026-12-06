@@ -13,7 +13,9 @@ A command-line tool to generate Protein Data Bank (PDB) files with full atomic r
 [![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/13127/badge)](https://www.bestpractices.dev/projects/13127)
 
-📚 **[Read the full documentation](https://elkins-lab.github.io/synth-pdb/)** | [Getting Started](https://elkins-lab.github.io/synth-pdb/getting-started/quickstart/) | [API Reference](https://elkins-lab.github.io/synth-pdb/api/overview/) | [Tutorials](examples/interactive_tutorials/gfp_molecular_forge.ipynb)
+📚 **[Read the full documentation](https://elkins-lab.github.io/synth-pdb/)** | [Getting Started](https://elkins-lab.github.io/synth-pdb/getting-started/quickstart/) | [View an Existing PDB](https://elkins-lab.github.io/synth-pdb/getting-started/view-existing-pdb/) | [Documentation Map](https://elkins-lab.github.io/synth-pdb/documentation-map/) | [API Reference](https://elkins-lab.github.io/synth-pdb/api/overview/) | [Tutorials](examples/interactive_tutorials/gfp_molecular_forge.ipynb)
+
+> **Docs organization:** The MkDocs site groups the material below into Getting Started, User Guides, Tutorials, Examples, API, and Science. A [Documentation Map](docs/documentation-map.md) lists where each topic lives. This README remains a complete overview—nothing here is removed when the site is updated.
 
 ## 📚 Interactive Tutorials
 
@@ -130,6 +132,7 @@ Choose a path based on your background and goals:
 - [Features](#features)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [View an Existing PDB (Viewer Only)](#view-an-existing-pdb-viewer-only)
 - [Usage](#usage)
   - [Command-Line Arguments](#command-line-arguments)
   - [Examples](#examples)
@@ -141,6 +144,7 @@ Choose a path based on your background and goals:
 - [Development](#development)
 - [Glossary of Scientific Terms & Acronyms](#glossary-of-scientific-terms--acronyms)
 - [License](#license)
+- [Documentation Map](docs/documentation-map.md) (MkDocs site index of all topics)
 
 ---
 
@@ -365,6 +369,34 @@ Generate the best of 10 attempts with clash refinement:
 ```bash
 synth-pdb --length 20 --best-of-N 10 --refine-clashes 5 --output refined_peptide.pdb
 ```
+
+## View an Existing PDB (Viewer Only)
+
+You can use `synth-pdb` **merely as a PDB viewer**—no structure generation required. Pass any PDB file (experimental or previously saved) to the browser-based 3Dmol.js viewer:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+# Sample ubiquitin shipped under examples/, or any path on your machine
+view_structure_in_browser(
+    Path("examples/1UBQ.pdb").read_text(),
+    filename="1UBQ.pdb",
+    style="cartoon",
+    color="spectrum",
+)
+```
+
+Or from the repository root:
+
+```bash
+python examples/view_existing_pdb.py
+python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color element
+```
+
+Full walkthrough: [docs/getting-started/view-existing-pdb.md](docs/getting-started/view-existing-pdb.md) · Examples index: [examples/README.md](examples/README.md)
+
+Generate-and-view in one step remains available via `--visualize` (see Quick Visual Demo below).
 
 ## 🤖 Feature Spotlight: AI Model Support & Hard Decoys
 

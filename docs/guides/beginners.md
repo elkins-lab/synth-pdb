@@ -17,18 +17,50 @@ Welcome to `synth-pdb`, a powerful tool designed to generate protein structures 
 
 Before you begin, ensure you have `synth-pdb` installed. If not, please refer to the [Installation Guide](../getting-started/installation.md).
 
-Once installed, generating a simple protein is straightforward. Let's create a small alanine peptide:
+Once installed, generating a simple protein is straightforward. Let's create a small alanine peptide with the public generator API:
 
 ```python
-from synth_pdb.generator import generate_protein
+from pathlib import Path
+from synth_pdb.generator import generate_pdb_content
 
-# Generate a simple 5-residue poly-alanine peptide
-# This will create a PDB file named 'poly_ala_5.pdb' in your current directory
-protein_model = generate_protein(sequence="AAAAA", output_filepath="poly_ala_5.pdb")
-print(f"Generated protein: {protein_model.filepath}")
+# Generate a simple 5-residue poly-alanine peptide (PDB text)
+pdb_text = generate_pdb_content(sequence_str="AAAAA", conformation="alpha")
+
+# Save it so you can open it in PyMOL, VMD, NGL Viewer — or the built-in browser viewer
+output = Path("poly_ala_5.pdb")
+output.write_text(pdb_text)
+print(f"Generated protein: {output.resolve()}")
 ```
 
-This simple command creates a PDB file that you can then visualize using tools like PyMOL, VMD, or NGL Viewer.
+Equivalent class-based style (same underlying engine):
+
+```python
+from pathlib import Path
+from synth_pdb.generator import PeptideGenerator
+
+gen = PeptideGenerator("AAAAA")
+peptide = gen.generate(conformation="alpha")
+peptide.save("poly_ala_5.pdb")  # or: Path(...).write_text(peptide.pdb)
+```
+
+This creates a PDB file that you can visualize using tools like PyMOL, VMD, or NGL Viewer—or with `synth-pdb`'s own browser viewer (next section).
+
+## View a PDB without generating
+
+You can use `synth-pdb` merely as a **PDB viewer**. Pass any existing file (experimental or synthetic) to `view_structure_in_browser`:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+# Sample ubiquitin shipped with the repository, or any path on your machine
+view_structure_in_browser(
+    Path("examples/1UBQ.pdb").read_text(),
+    filename="1UBQ.pdb",
+)
+```
+
+Full walkthrough: [View an Existing PDB](../getting-started/view-existing-pdb.md).
 
 ## Key Concepts
 
@@ -42,6 +74,8 @@ As you delve deeper into `synth-pdb`, you'll encounter concepts like:
 ## Where to go next?
 
 *   **Quick Start Guide:** Learn more about basic usage and features in the [Quick Start Guide](../getting-started/quickstart.md).
+*   **View an Existing PDB:** Use the built-in 3D viewer without generating ([guide](../getting-started/view-existing-pdb.md)).
+*   **Documentation Map:** Find every topic in the docs site ([map](../documentation-map.md)).
 *   **Interactive Tutorials:** Explore practical examples and advanced functionalities in the [Tutorials](../tutorials/gfp_molecular_forge.ipynb) section.
 *   **API Reference:** Dive into the detailed documentation of specific modules and functions in the [API Reference](../api/overview.md).
 

@@ -37,8 +37,16 @@ def view_structure_in_browser(
         restraints: Optional list of restraint dicts to visualize
 
     Example:
+        View a newly generated structure:
+
         >>> pdb = generate_pdb_content(length=20)
         >>> view_structure_in_browser(pdb, "my_peptide.pdb")
+
+        View an existing PDB file without generating (viewer-only):
+
+        >>> from pathlib import Path
+        >>> pdb = Path("examples/1UBQ.pdb").read_text()
+        >>> view_structure_in_browser(pdb, "1UBQ.pdb")
 
     Raises:
         Exception: If viewer fails to open

@@ -2,9 +2,44 @@
 
 `synth-pdb` includes a powerful built-in 3D viewer powered by [3Dmol.js](https://3dmol.csb.pitt.edu/). This allows you to instantly visualize your generated structures, energy minimization results, and NMR restraints directly in your web browser.
 
+You can also use the viewer **on its own**—load any existing PDB file or string without running the generator. See [View an Existing PDB](getting-started/view-existing-pdb.md) for the dedicated walkthrough, or the short section below.
+
+## View an existing PDB (no generation)
+
+The Python API accepts any PDB text. Generation is optional:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+# Experimental or previously saved coordinates — no synth-pdb generation step
+pdb_text = Path("examples/1UBQ.pdb").read_text()
+view_structure_in_browser(pdb_text, filename="1UBQ.pdb", style="cartoon", color="spectrum")
+```
+
+Or run the helper script from the repository root:
+
+```bash
+python examples/view_existing_pdb.py
+python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color element
+```
+
+After you have generated and saved a file, the same API reopens it later:
+
+```bash
+synth-pdb --sequence "LKELEKELEKELEKEL" --conformation alpha --output helix.pdb
+```
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+view_structure_in_browser(Path("helix.pdb").read_text(), filename="helix.pdb")
+```
+
 ## The `--visualize` Flag
 
-Simply add `--visualize` to any generation command to launch the viewer.
+Simply add `--visualize` to any generation command to launch the viewer (generate **and** view in one step).
 
 ```bash
 synth-pdb --sequence "LKELEKELEKELEKELEKELEKEL" --conformation alpha --visualize
@@ -84,3 +119,11 @@ synth-pdb --length 30 --conformation random --visualize
 # After (Relaxed)
 synth-pdb --length 30 --conformation random --minimize --visualize
 ```
+
+## Related pages
+
+- [View an Existing PDB](getting-started/view-existing-pdb.md) — viewer-only workflow
+- [Visualization Examples](examples/visualization.md) — PyMOL, solvent, contact maps
+- [Viewer API](api/viewer.md) — `view_structure_in_browser` reference
+- [Technical Notes](technical_notes.md) — 3Dmol hydrogen / `keepH` quirks
+- Streamlit GUI: `streamlit run streamlit_app.py` (repo root) embeds the same HTML viewer after generation

@@ -15,6 +15,24 @@
 
 ---
 
+## How this documentation is organized
+
+New to the project? Use this map (full detail on the [Documentation Map](documentation-map.md) page):
+
+| I want to… | Start here |
+|------------|------------|
+| Install & generate quickly | [Getting Started](getting-started/quickstart.md) |
+| **View an existing PDB** (no generation) | [View an Existing PDB](getting-started/view-existing-pdb.md) |
+| Browse CLI recipes | [Examples Gallery](examples/gallery.md) |
+| Learn by audience (beginner / ML / NMR) | [User Guides](guides/beginners.md) |
+| Open interactive Colab labs | [Tutorial catalog](#interactive-tutorial-catalog) below |
+| Understand the science | [Scientific Background](science/ground-truth-philosophy.md) |
+| Look up Python APIs | [API Reference](api/overview.md) |
+
+The root GitHub `README.md` remains a complete single-file overview; this site organizes the same material into navigable sections and adds walkthroughs such as viewer-only usage.
+
+---
+
 ## Why synth-pdb?
 
 In structural biology and bioinformatics, researchers frequently require datasets of protein structures to test algorithms, train machine learning models, or validate analytical pipelines. While the Protein Data Bank (PDB) contains over 200,000 experimental structures, relying solely on experimental data has limitations:
@@ -74,7 +92,7 @@ Explore `synth-pdb` through our curated interactive tutorials. Each notebook can
 | [**The GFP Molecular Forge**](tutorials/gfp_molecular_forge.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/gfp_molecular_forge.ipynb) |
 | [**IDP Conformational Ensembles**](tutorials/idp_ensemble_validation.ipynb) | ⭐⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/idp_ensemble_validation.ipynb) |
 | [**AlphaFold pLDDT vs NMR S²**](tutorials/alphafold_vs_nmr_dynamics.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/alphafold_vs_nmr_dynamics.ipynb) |
-| [**GNN pLDDT Explorer**](tutorials/gnn_plddt_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/docs/tutorials/gnn_plddt_explorer.ipynb) |
+| [**GNN pLDDT Explorer**](tutorials/gnn_plddt_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/gnn_plddt_explorer.ipynb) |
 
 ### 🤖 ML & AI Integration
 | Tutorial | Difficulty | Time | Action |
@@ -125,6 +143,19 @@ Run this command to generate a **Leucine Zipper**, **minimize** its energy using
 ```bash
 synth-pdb --sequence "LKELEKELEKELEKELEKELEKEL" --conformation alpha --minimize --visualize
 ```
+
+### Viewer only (existing PDB)
+
+To inspect coordinates **without** generating a new structure (for example the shipped ubiquitin sample):
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+view_structure_in_browser(Path("examples/1UBQ.pdb").read_text(), filename="1UBQ.pdb")
+```
+
+See [View an Existing PDB](getting-started/view-existing-pdb.md).
 
 ## Citation
 

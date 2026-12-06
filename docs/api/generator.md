@@ -38,12 +38,9 @@ gen = PeptideGenerator("ALA-GLY-SER-LEU-VAL")
 # Generate structure
 peptide = gen.generate(conformation="alpha")
 
-# Get PDB content
-pdb_content = peptide.to_pdb()
-
-# Save to file
-with open("output.pdb", "w") as f:
-    f.write(pdb_content)
+# Get PDB content (string) or save directly
+pdb_content = peptide.pdb
+peptide.save("output.pdb")
 ```
 
 ### Mixed Secondary Structures

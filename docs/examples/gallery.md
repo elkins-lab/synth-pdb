@@ -2,6 +2,23 @@
 
 Browse inspiring examples and copy-paste commands to get started quickly.
 
+## Viewer Only (Existing PDB)
+
+Open any PDB in the built-in browser viewer without generating a new structure:
+
+```python
+from pathlib import Path
+from synth_pdb.viewer import view_structure_in_browser
+
+view_structure_in_browser(Path("examples/1UBQ.pdb").read_text(), filename="1UBQ.pdb")
+```
+
+```bash
+python examples/view_existing_pdb.py examples/1UBQ.pdb
+```
+
+See [View an Existing PDB](../getting-started/view-existing-pdb.md) for styles, sample files, and generate-then-reopen workflows.
+
 ## Basic Structures
 
 ### Alpha Helix
