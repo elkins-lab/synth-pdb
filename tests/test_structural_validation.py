@@ -7,6 +7,7 @@ import pytest
 import requests
 
 from synth_pdb.physics import EnergyMinimizer
+from synth_pdb.geometry.superposition import superimpose_biotite
 from synth_pdb.validator import PDBValidator
 
 # Define URLs for the data
@@ -117,7 +118,7 @@ def test_ubiquitin_structural_fidelity(experimental_pdb, tmp_path):
         f"Atom count mismatch: {len(exp_backbone)} vs {len(min_backbone)}"
     )
 
-    superimposed, transformation = struc.superimpose(exp_backbone, min_backbone)
+    superimposed, transformation = superimpose_biotite(exp_backbone, min_backbone)
     rmsd = struc.rmsd(exp_backbone, superimposed)
 
     print(f"Backbone RMSD: {rmsd:.4f} A")

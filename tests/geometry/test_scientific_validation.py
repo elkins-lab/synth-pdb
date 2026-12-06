@@ -8,7 +8,11 @@ import pytest
 
 from synth_pdb.geometry.dihedral import calculate_dihedral
 from synth_pdb.geometry.rmsd import calculate_rmsd
-from synth_pdb.geometry.superposition import apply_transformation, kabsch_superposition
+from synth_pdb.geometry.superposition import (
+    apply_transformation,
+    kabsch_superposition,
+    superimpose_biotite,
+)
 
 
 @pytest.fixture
@@ -81,8 +85,8 @@ def test_superposition_scientific_agreement(random_coords, random_transformation
     mobile = struc.AtomArray(len(random_coords))
     mobile.coord = random_coords
 
-    # Biotite returns (fitted_array, transformation)
-    fitted_biotite, _ = struc.superimpose(fixed, mobile)
+    # Compatibility adapter provides a fitted structure and transformation.
+    fitted_biotite, _ = superimpose_biotite(fixed, mobile)
     rmsd_biotite = struc.rmsd(fixed, fitted_biotite)
 
     # Both should reach a very low minimum RMSD (nearly 0 in this case)

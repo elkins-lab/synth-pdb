@@ -182,9 +182,11 @@ def build_protein_graph(pdb_content: str, ca_distance_threshold: float = 8.0) ->
     # not absolute values that depend on the refinement protocol or
     # experimental resolution.
     b_factors = np.array([r["b_factor"] for r in residues], dtype=np.float32)
-    b_range = b_factors.max() - b_factors.min()
+    b_min = float(np.min(b_factors))
+    b_max = float(np.max(b_factors))
+    b_range = b_max - b_min
     # Handle the degenerate case of constant B-factors (common in synthetic data)
-    b_norm = (b_factors - b_factors.min()) / (b_range if b_range > 1e-6 else 1.0)
+    b_norm = (b_factors - b_min) / (b_range if b_range > 1e-6 else 1.0)
 
     # -- Sequence position ---------------------------------------------
     # Linspace gives a clean gradient 0->1 that the GNN can use to

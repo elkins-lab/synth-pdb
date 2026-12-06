@@ -467,7 +467,7 @@ def calculate_rpf_score(
 
         # Count the total number of short-range contacts predicted by the model.
         # This is our denominator for the Precision calculation.
-        total_short_in_struct = np.sum(short_distances_mask)
+        total_short_in_struct = int(np.sum(short_distances_mask))
 
         # -- RESTRAINT LOOKUP OPTIMIZATION ------------------------------------
         # To calculate Precision efficiently, we build a set of all target
