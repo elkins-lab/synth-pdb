@@ -94,7 +94,14 @@ class CDSimulator:
 
         counts = {"H": 0, "E": 0, "C": 0}
         for s in self.sse:
-            s_upper = s.upper()
+            # Biotite 2.0 changed annotate_sse() from one-letter strings
+            # to PSeaElement integer codes (COIL=0, HELIX=1, STRAND=2).
+            # Keep compatibility with the string values returned by older
+            # Biotite releases while interpreting the new values correctly.
+            if np.issubdtype(self.sse.dtype, np.integer):
+                s_upper = {0: "C", 1: "H", 2: "E"}.get(int(s), "")
+            else:
+                s_upper = str(s).upper()
             if s_upper in ["H", "G", "I", "A"]:  # Helices (H, G, I or A for alpha)
                 counts["H"] += 1
             elif s_upper in ["E", "B"]:  # Sheets (E for strand, B for bridge)
