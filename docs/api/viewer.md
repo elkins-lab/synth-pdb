@@ -38,7 +38,7 @@ pdb = generate_pdb_content(length=20, conformation="alpha")
 view_structure_in_browser(pdb, filename="helix.pdb")
 ```
 
-### Stick / element coloring (chemistry-focused)
+### Stick representation
 
 ```python
 from pathlib import Path
@@ -48,7 +48,7 @@ view_structure_in_browser(
     Path("examples/1UBQ.pdb").read_text(),
     filename="1UBQ.pdb",
     style="stick",
-    color="element",
+    color="white",
 )
 ```
 
@@ -57,7 +57,7 @@ view_structure_in_browser(
 | Parameter | Values | Notes |
 |-----------|--------|--------|
 | `style` | `cartoon`, `stick`, `sphere`, `line` | Initial representation; changeable in the UI |
-| `color` | `spectrum`, `chain`, `ss`, `element`, `white` | Initial coloring |
+| `color` | `spectrum`, `chain`, `ss`, `white` | Initial coloring; each option is also available in the page controls |
 | `restraints` | list of restraint dicts | Drawn as cylinders (e.g. NOEs) |
 | `highlights` | list of highlight specs | PTMs / special sites |
 | `show_hbonds` | `bool` | Backbone H-bonds as dashed lines |

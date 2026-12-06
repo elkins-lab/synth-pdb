@@ -21,7 +21,7 @@ Or run the helper script from the repository root:
 
 ```bash
 python examples/view_existing_pdb.py
-python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color element
+python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color white
 ```
 
 After you have generated and saved a file, the same API reopens it later:

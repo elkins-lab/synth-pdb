@@ -52,13 +52,13 @@ synth-pdb --sequence ALA-PRO-GLY --minimize \
 Use `simulate_trajectory()` to run a short molecular dynamics trajectory and obtain per-frame coordinates for RMSF analysis:
 
 ```python
-from synth_pdb import generate_structure
+from synth_pdb.generator import generate_pdb_content
 from synth_pdb.physics import simulate_trajectory
 from synth_pdb.geometry.superposition import kabsch_superposition
 import numpy as np
 
 # 1. Generate a starting structure
-pdb_text = generate_structure(sequence="LKELEKELEKELEKEL", conformation="alpha")
+pdb_text = generate_pdb_content(sequence_str="LKELEKELEKELEKEL", conformation="alpha")
 
 # 2. Run MD — returns a list of coordinate arrays, one per saved frame
 frames = simulate_trajectory(

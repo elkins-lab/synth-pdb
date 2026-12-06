@@ -182,7 +182,7 @@ Welcome to the synth-pdb API reference. This section provides detailed documenta
 
     ---
 
-    3D visualization using py3Dmol
+    Browser-based 3D visualization using 3Dmol.js
 
     [:octicons-arrow-right-24: View docs](viewer.md)
 

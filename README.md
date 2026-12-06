@@ -391,7 +391,7 @@ Or from the repository root:
 
 ```bash
 python examples/view_existing_pdb.py
-python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color element
+python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color white
 ```
 
 Full walkthrough: [docs/getting-started/view-existing-pdb.md](docs/getting-started/view-existing-pdb.md) · Examples index: [examples/README.md](examples/README.md)

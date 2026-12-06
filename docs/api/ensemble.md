@@ -129,7 +129,7 @@ print(f"Quality: {qa.overall_quality}")
 
 ```python
 import numpy as np
-from synth_pdb import generate_structure
+from synth_pdb.generator import generate_pdb_content
 from synth_pdb.ensemble import DAOPCalculator, EnsembleStatistics
 from synth_pdb.geometry.superposition import find_medoid
 
@@ -137,7 +137,7 @@ from synth_pdb.geometry.superposition import find_medoid
 sequence = "LKELEKELEKELEKELEKELEKEL"
 models = []
 for _ in range(20):
-    pdb_text = generate_structure(sequence=sequence, conformation="alpha")
+    pdb_text = generate_pdb_content(sequence_str=sequence, conformation="alpha")
     # Parse backbone Cα coordinates (simplified — use biotite in practice)
     # coords shape: (N_residues, 3)
     coords = parse_ca_coords(pdb_text)   # your parser here

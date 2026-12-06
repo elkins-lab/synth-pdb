@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+- Corrected API examples to match the current `PeptideGenerator` / `generate_pdb_content`, `PeptideResult.pdb` / `save()`, and `PDBValidator` interfaces.
+- **Documentation history:** Earlier examples used `generate_structure`, `validate_structure`, `PeptideResult.to_pdb()`, and validation report keys such as `ramachandran_favoured`, `rotamer_outliers`, and `clashscore`. These names and report fields are not part of the current public API. The current validator reports detailed violations through `PDBValidator.get_violations()`; the earlier examples have been replaced rather than retained as runnable instructions.
+- Corrected the browser viewer description: the current initial display is cartoon / spectrum, not B-factor coloring. B-factors remain present in generated structures and are discussed in the relevant scientific documentation.
+
 ## [1.38.1] - 2026-06-07
 
 ### Added

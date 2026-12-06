@@ -57,7 +57,7 @@ A ready-to-run script lives at [`examples/view_existing_pdb.py`](https://github.
 ```bash
 # From the repository root (after: pip install -e .)
 python examples/view_existing_pdb.py
-python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color element
+python examples/view_existing_pdb.py examples/1D3Z.pdb --style stick --color white
 ```
 
 ---
@@ -92,12 +92,12 @@ synth-pdb --sequence "LKELEKELEKELEKEL" --conformation alpha --visualize
 | Argument | Useful values | Typical use |
 |----------|---------------|-------------|
 | `style` | `cartoon`, `stick`, `sphere`, `line` | Fold overview vs chemistry vs packing |
-| `color` | `spectrum`, `chain`, `ss`, `element` | N→C rainbow, chain ID, secondary structure, CPK |
+| `color` | `spectrum`, `chain`, `ss`, `white` | N→C rainbow, chain ID, secondary structure, or monochrome |
 | `show_hbonds` | `True` / `False` | Backbone H-bonds as dashed lines |
 | `restraints` | list of restraint dicts | NOE cylinders (usually from NEF generation) |
 | `highlights` | list of highlight specs | PTMs / special sites |
 
-Example — stick representation with element coloring (good for looking at a zinc site or disulfide):
+Example — stick representation for inspecting atoms and bonds around a metal site or disulfide:
 
 ```python
 from pathlib import Path
@@ -107,7 +107,7 @@ view_structure_in_browser(
     Path("examples/1UBQ.pdb").read_text(),
     filename="1UBQ.pdb",
     style="stick",
-    color="element",
+    color="white",
     show_hbonds=True,
 )
 ```

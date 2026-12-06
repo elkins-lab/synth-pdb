@@ -1,6 +1,6 @@
 """3D Molecular Viewer for synth-pdb.
 
-Opens generated PDB structures in browser-based 3D viewer using 3Dmol.js.
+Opens generated or user-supplied PDB text in a browser-based viewer using 3Dmol.js.
 Based on pdbstat's molecular viewer implementation.
 """
 
@@ -27,14 +27,18 @@ def view_structure_in_browser(
     highlights: list[Any] | None = None,
     show_hbonds: bool = True,
 ) -> None:
-    """Open 3D structure viewer in browser.
+    """Open PDB text in the browser-based 3D structure viewer.
 
     Args:
-        pdb_content: PDB file contents as string
-        filename: Name to display in viewer title
-        style: Initial representation style (cartoon/stick/sphere/line)
-        color: Initial color scheme (spectrum/chain/ss/white)
-        restraints: Optional list of restraint dicts to visualize
+        pdb_content: PDB-format coordinate text, generated or loaded from a file.
+        filename: Name to display in the viewer title.
+        style: Initial representation: cartoon, stick, sphere, or line.
+        color: Initial color scheme: spectrum, chain, ss, or white. These schemes
+            are also available from the viewer controls.
+        restraints: Optional list of restraint dictionaries to visualize.
+        highlights: Optional list of residue highlight specifications.
+        show_hbonds: Whether to calculate and display detected backbone
+            hydrogen bonds. Defaults to True.
 
     Example:
         View a newly generated structure:
@@ -49,7 +53,7 @@ def view_structure_in_browser(
         >>> view_structure_in_browser(pdb, "1UBQ.pdb")
 
     Raises:
-        Exception: If viewer fails to open
+        Exception: If viewer HTML cannot be created or opened.
 
     """
     try:

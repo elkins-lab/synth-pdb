@@ -49,7 +49,7 @@ peptide.save("output.pdb")
 # Helix-turn-helix motif
 gen = PeptideGenerator("ACDEFGHIKLMNPQRSTVWY")
 peptide = gen.generate(
-    structure_regions="1-5:alpha,6-10:random,11-15:alpha"
+    structure="1-5:alpha,6-10:random,11-15:alpha"
 )
 ```
 

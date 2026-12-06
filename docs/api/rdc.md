@@ -106,11 +106,11 @@ Lines starting with `#` are treated as comments. Five whitespace-separated colum
 
 ```python
 import numpy as np
-from synth_pdb import generate_structure
+from synth_pdb.generator import generate_pdb_content
 from synth_pdb.rdc import calculate_rdcs, calculate_rdc_q_factor, read_rdc_file
 
 # 1. Generate a synthetic alpha-helical structure
-pdb_text = generate_structure(sequence="LKELEKELEKELEKELEKELEKEL", conformation="alpha")
+pdb_text = generate_pdb_content(sequence_str="LKELEKELEKELEKELEKELEKEL", conformation="alpha")
 
 # 2. Parse into AtomArray (requires biotite)
 import biotite.structure.io.pdb as pdbio, io

@@ -17,7 +17,7 @@ This directory holds **canonical** interactive tutorials, sample PDB/BMRB files,
 ```bash
 # From the repository root
 python examples/view_existing_pdb.py
-python examples/view_existing_pdb.py examples/1UBQ.pdb --style stick --color element
+python examples/view_existing_pdb.py examples/1UBQ.pdb --style stick --color white
 ```
 
 Equivalent Python:

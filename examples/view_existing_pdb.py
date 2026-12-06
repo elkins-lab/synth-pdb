@@ -9,7 +9,7 @@ Usage (from repository root, after installing synth-pdb):
 
     python examples/view_existing_pdb.py
     python examples/view_existing_pdb.py examples/1D3Z.pdb
-    python examples/view_existing_pdb.py path/to/any.pdb --style stick --color element
+    python examples/view_existing_pdb.py path/to/any.pdb --style stick --color white
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def main() -> None:
     parser.add_argument(
         "--color",
         default="spectrum",
-        choices=["spectrum", "chain", "ss", "element", "white"],
+        choices=["spectrum", "chain", "ss", "white"],
         help="Initial color scheme (default: spectrum)",
     )
     parser.add_argument(
