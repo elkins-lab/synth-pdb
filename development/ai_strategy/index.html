@@ -381,7 +381,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../science/ground-truth-philosophy/" class="md-tabs__link">
+        <a href="../../science/scope-and-limitations/" class="md-tabs__link">
           
   
   
@@ -4554,6 +4554,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../science/scope-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../science/ground-truth-philosophy/" class="md-nav__link">
         
   
@@ -6041,22 +6069,22 @@ schema-constrained output and Strategy pattern backends.</p>
 <hr />
 <h2 id="12-benchmarking-suite-against-alphafold-esmfold">12. Benchmarking Suite Against AlphaFold / ESMFold<a class="headerlink" href="#12-benchmarking-suite-against-alphafold-esmfold" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The Feature:</strong> A formal, reproducible benchmarking pipeline that evaluates any structure
-    prediction model (AlphaFold2, ESMFold, RoseTTAFold, OmegaFold) against <code>synth-pdb</code>'s own
-    ground-truth synthetic structures and spectra. Produce standardized CASP-style metrics
-    (GDT-TS, TM-score, lDDT) alongside NMR-specific metrics (chemical shift RMSD, RDC Q-factor).</li>
-<li><strong>Missing Detail — "Can AlphaFold Predict synth-pdb?" Challenge:</strong> Frame this as a challenge:
-    given only the sequence of a synthetically generated <code>synth-pdb</code> structure, can AlphaFold
-    recover the correct fold? Because <code>synth-pdb</code> controls the ground truth, the benchmark is
-    perfectly objective. Publish results as a pre-print — this would generate enormous community
-    interest.</li>
-<li><strong>Missing Detail — Spectroscopic Benchmark:</strong> Extend beyond structure to spectroscopy. Given
-    a predicted structure from AlphaFold, compute synthetic NMR chemical shifts and compare to
-    the <code>synth-pdb</code> ground truth. This creates a novel "NMR Accuracy Benchmark" that tests
-    whether structural AI models are biophysically plausible, not just geometrically correct.</li>
-<li><strong>Why it's strategic:</strong> This positions <code>synth-pdb</code> as the <em>reference implementation</em> for
-    benchmarking in structural AI — a role that would guarantee citations and ongoing adoption
-    regardless of which prediction model is currently dominant.</li>
+<li><strong>The Feature:</strong> A formal, reproducible pattern-recovery experiment that evaluates predictor
+    outputs against the recorded construction targets of synthetic structures. Structural metrics
+    (GDT-TS, TM-score, lDDT) and model-based NMR observables can describe agreement with those
+    targets, but cannot establish native-fold or experimental accuracy.</li>
+<li><strong>Missing Detail — "Can AlphaFold Predict synth-pdb?" Challenge:</strong> If retained, frame this as
+    a test of agreement with an imposed synthetic construction, not a native-fold accuracy
+    challenge. A requested motif may not be the conformation naturally adopted by its sequence.
+    Results must not be presented as structure-prediction accuracy; use experimental or
+    independently curated references for claims about native-fold accuracy.</li>
+<li><strong>Missing Detail — Spectroscopic Benchmark:</strong> A predicted structure and a synthetic target
+    could be compared through model-based NMR observables. This would be a controlled consistency
+    comparison between model outputs, not an experimental NMR accuracy benchmark or an independent
+    test of physical plausibility.</li>
+<li><strong>Why it's strategic:</strong> A carefully scoped, reproducible experiment could make the package
+    useful for controlled software comparisons and teaching. Adoption and citations would depend
+    on independent use and evidence; they are not guaranteed by publishing a benchmark.</li>
 </ul>
 <hr />
 <h2 id="strategic-impact-analysis">Strategic Impact Analysis<a class="headerlink" href="#strategic-impact-analysis" title="Permanent link">&para;</a></h2>

@@ -383,7 +383,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../science/ground-truth-philosophy/" class="md-tabs__link">
+        <a href="../../science/scope-and-limitations/" class="md-tabs__link">
           
   
   
@@ -4748,6 +4748,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../science/scope-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../science/ground-truth-philosophy/" class="md-nav__link">
         
   
@@ -5754,9 +5782,10 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>synth-pdb<span class="w"> </span>--length<span class="w"> </span><span class="m">10</span><span class="w"> </span>--conformation<span class="w"> </span>alpha<span class="w"> </span>--output<span class="w"> </span>my_first_helix.pdb
 </span></code></pre></div>
 <p>This creates a PDB file with:
-- ✅ Full atomic representation (backbone + side-chains + hydrogens)
-- ✅ Realistic B-factors and occupancy values
-- ✅ Proper bond geometry and angles</p>
+- Backbone and side-chain atoms, with hydrogens where supported by the selected generation path
+- Seed-controlled generation for reproducible examples
+- A synthetic structure intended for software testing and teaching</p>
+<p>The default geometry is idealized. This is not a protein-folding prediction or an experimentally validated model. Optional minimization performs local energy relaxation; it does not establish that a structure is biologically correct. See <a href="../../science/scope-and-limitations/">Scientific scope and limitations</a>.</p>
 <h2 id="visualize-it">Visualize It<a class="headerlink" href="#visualize-it" title="Permanent link">&para;</a></h2>
 <p>View your structure interactively in the browser (generate <strong>and</strong> view):</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>synth-pdb<span class="w"> </span>--length<span class="w"> </span><span class="m">10</span><span class="w"> </span>--conformation<span class="w"> </span>alpha<span class="w"> </span>--visualize
@@ -5775,7 +5804,7 @@
 <p>Generate a more realistic structure with energy minimization:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>synth-pdb<span class="w"> </span>--length<span class="w"> </span><span class="m">20</span><span class="w"> </span>--conformation<span class="w"> </span>alpha<span class="w"> </span>--minimize<span class="w"> </span>--output<span class="w"> </span>minimized.pdb
 </span></code></pre></div>
-<p>This uses OpenMM to:
+<p>This requires the optional OpenMM integration (<code>pip install "synth-pdb[physics]"</code>) and uses OpenMM to:
 - Regularize bond lengths and angles
 - Resolve steric clashes
 - Apply implicit solvent effects</p>

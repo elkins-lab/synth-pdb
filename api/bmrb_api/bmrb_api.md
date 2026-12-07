@@ -4,7 +4,7 @@ The `bmrb_api` module provides programmatic access to experimental NMR data from
 
 ## Overview
 
-A critical part of validating synthetic protein models is comparing them to real-world experimental data. This module allows users to fetch ground-truth restraints, chemical shifts, and geometric quality reports to ensure their synthetic structures are biologically realistic.
+This module fetches experimental NMR observations and PDB validation reports. These data can be used to evaluate predictions or structures against experimental references. Comparing a synthetic structure with an experimental record does not by itself establish that the synthetic structure is biologically realistic; describe the specific metric and matching procedure used.
 
 ### Key Features
 
@@ -26,7 +26,7 @@ A critical part of validating synthetic protein models is comparing them to real
 
 ### BMRB Restraints
 In NMR structure calculation, "restraints" are the experimental observations (usually from NOESY experiments) that specify the upper bounds of distances between specific pairs of atoms.
-By fetching these for a known protein (like Ubiquitin, BMRB 6457), you can test if `synth-pdb`'s generator or energy minimizer produces structures that satisfy the same constraints as the experimental ensemble.
+For a known protein (such as Ubiquitin, BMRB 6457), these restraints can be used to assess whether a candidate structure satisfies the available experimental distance bounds. This is a metric-specific comparison; satisfying selected restraints alone does not establish a unique or native structure.
 
 ### Validation Percentiles
 The `PDBValidationAPI` provides "percentile scores." A score of 95 means the structure is better than 95% of all structures in the PDB for a given metric (e.g., Ramachandran outliers).

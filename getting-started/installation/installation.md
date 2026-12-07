@@ -3,8 +3,8 @@
 ## Requirements
 
 - **Python**: 3.10 or higher
-- **Operating System**: macOS or Linux
-- **Dependencies**: NumPy, Biotite, OpenMM (optional), Numba (optional)
+- **Operating System**: macOS, Linux, or Windows (OpenMM platform availability depends on the operating system)
+- **Core dependencies**: NumPy, Biotite, synth-nmr, and SciPy
 
 ## Installation Methods
 
@@ -19,7 +19,17 @@ pip install synth-pdb
 This installs:
 - The `synth-pdb` command-line tool
 - The `synth_pdb` Python library
-- All required dependencies
+- Dependencies for core structure generation and validation
+
+Optional integrations are available as package extras:
+
+| Extra | Adds | Install command |
+|---|---|---|
+| `physics` | OpenMM minimization and docking preparation | `pip install "synth-pdb[physics]"` |
+| `saxs` | SAXS calculations through synth-saxs | `pip install "synth-pdb[saxs]"` |
+| `cryo-em` | SciPy density filtering and MRC output for generated maps | `pip install "synth-pdb[cryo-em]"` |
+| `acceleration` | Optional Numba JIT for geometry routines | `pip install "synth-pdb[acceleration]"` |
+| `full` | Optional physics, SAXS, Cryo-EM, visualization, ML, and local LLM integrations | `pip install "synth-pdb[full]"` |
 
 ### From Source
 
@@ -50,7 +60,7 @@ pip install -e ".[dev]"
 For energy minimization and MD equilibration:
 
 ```bash
-pip install openmm
+pip install "synth-pdb[physics]"
 ```
 
 Or via conda (recommended for Apple Silicon):
@@ -67,10 +77,10 @@ conda install -c conda-forge openmm
 
 ### Numba (JIT Compilation)
 
-For 50-100x speedup on geometry and NMR calculations:
+For optional JIT acceleration when installing from a source checkout:
 
 ```bash
-pip install numba
+pip install "synth-pdb[acceleration]"
 ```
 
 ## Verification
@@ -98,10 +108,10 @@ This should create a `test.pdb` file in the current directory.
 
 ### ImportError: No module named 'openmm'
 
-If you see this error when using `--minimize`:
+If you see this error when using `--minimize` or docking mode:
 
 ```bash
-pip install openmm
+pip install "synth-pdb[physics]"
 ```
 
 Or skip minimization:

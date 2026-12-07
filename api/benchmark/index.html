@@ -383,7 +383,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../science/ground-truth-philosophy/" class="md-tabs__link">
+        <a href="../../science/scope-and-limitations/" class="md-tabs__link">
           
   
   
@@ -5448,6 +5448,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../science/scope-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../science/ground-truth-philosophy/" class="md-nav__link">
         
   
@@ -7125,14 +7153,16 @@
 
 <h1 id="benchmark-structure-prediction-benchmarking"><code>benchmark</code> — Structure Prediction Benchmarking<a class="headerlink" href="#benchmark-structure-prediction-benchmarking" title="Permanent link">&para;</a></h1>
 <p>The <code>synth_pdb.benchmark</code> and <code>synth_pdb.benchmark_metrics</code> modules provide
-a complete suite for evaluating AI structure prediction models (AlphaFold,
-ESMFold, RoseTTAFold, etc.) against ground-truth synthetic structures.</p>
-<div class="admonition note">
-<p class="admonition-title">The key insight</p>
-<p>Because synth-pdb <strong>controls the ground truth</strong>, the benchmark is perfectly
-objective: there is no ambiguity about which experimental structure is "correct"
-or whether the reference contains modelling errors. This makes it ideal for
-<strong>blind comparison</strong> of structure prediction models.</p>
+a controlled comparison of predictor outputs with synthetic structures built
+using known generation settings.</p>
+<div class="admonition warning">
+<p class="admonition-title">Interpretation</p>
+<p>Scores measure agreement with the generated construction target, not native
+structure accuracy or general predictor quality. A sequence-only model may
+not be expected to reproduce an arbitrarily requested synthetic conformation.
+Use this benchmark for controlled software experiments or tests of pattern
+recovery, and use experimental or independently curated references to assess
+biological structure accuracy.</p>
 </div>
 <hr />
 <h2 id="quick-start">Quick Start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
@@ -7167,9 +7197,11 @@ or whether the reference contains modelling errors. This makes it ideal for
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">random_state</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">42</span><span class="p">,</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BenchmarkResults</span>
 </span></code></pre></div>
-<p>Generate synthetic ground-truth structures, fold them from sequence using a
-structure predictor, then evaluate the predictions against the ground truth
-using a comprehensive set of structural metrics.</p>
+<p>Generate structures with recorded synthetic settings, predict structures from
+their sequences, then measure agreement with those particular generated targets
+using the selected structural metrics. These results are conditional on the
+synthetic targets and metric definitions; they are not a validation of native
+fold accuracy.</p>
 <h3 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7248,7 +7280,7 @@ even a simple homology modelling pipeline.</p>
 </span></code></pre></div>
 <h3 id="methods">Methods<a class="headerlink" href="#methods" title="Permanent link">&para;</a></h3>
 <h4 id="summary-str"><code>summary() → str</code><a class="headerlink" href="#summary-str" title="Permanent link">&para;</a></h4>
-<p>Returns a formatted multi-line summary report:</p>
+<p>Returns a formatted multi-line summary report. The values below are an illustrative format example, not a reported result:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>━━ Benchmark: ESMFold (18/20 structures) ━━
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  TM-score   mean=0.723  std=0.142  min=0.421  max=0.891
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  GDT-TS     mean=0.681  std=0.159

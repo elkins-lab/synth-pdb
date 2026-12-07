@@ -1,14 +1,16 @@
 # `benchmark` — Structure Prediction Benchmarking
 
 The `synth_pdb.benchmark` and `synth_pdb.benchmark_metrics` modules provide
-a complete suite for evaluating AI structure prediction models (AlphaFold,
-ESMFold, RoseTTAFold, etc.) against ground-truth synthetic structures.
+a controlled comparison of predictor outputs with synthetic structures built
+using known generation settings.
 
-!!! note "The key insight"
-    Because synth-pdb **controls the ground truth**, the benchmark is perfectly
-    objective: there is no ambiguity about which experimental structure is "correct"
-    or whether the reference contains modelling errors. This makes it ideal for
-    **blind comparison** of structure prediction models.
+!!! warning "Interpretation"
+    Scores measure agreement with the generated construction target, not native
+    structure accuracy or general predictor quality. A sequence-only model may
+    not be expected to reproduce an arbitrarily requested synthetic conformation.
+    Use this benchmark for controlled software experiments or tests of pattern
+    recovery, and use experimental or independently curated references to assess
+    biological structure accuracy.
 
 ---
 
@@ -54,9 +56,11 @@ def run_benchmark(
 ) -> BenchmarkResults
 ```
 
-Generate synthetic ground-truth structures, fold them from sequence using a
-structure predictor, then evaluate the predictions against the ground truth
-using a comprehensive set of structural metrics.
+Generate structures with recorded synthetic settings, predict structures from
+their sequences, then measure agreement with those particular generated targets
+using the selected structural metrics. These results are conditional on the
+synthetic targets and metric definitions; they are not a validation of native
+fold accuracy.
 
 ### Parameters
 
@@ -105,7 +109,7 @@ class BenchmarkResults:
 
 #### `summary() → str`
 
-Returns a formatted multi-line summary report:
+Returns a formatted multi-line summary report. The values below are an illustrative format example, not a reported result:
 
 ```
 ━━ Benchmark: ESMFold (18/20 structures) ━━

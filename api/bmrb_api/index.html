@@ -383,7 +383,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../science/ground-truth-philosophy/" class="md-tabs__link">
+        <a href="../../science/scope-and-limitations/" class="md-tabs__link">
           
   
   
@@ -4881,6 +4881,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../science/scope-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../science/ground-truth-philosophy/" class="md-nav__link">
         
   
@@ -5992,7 +6020,7 @@
 <h1 id="bmrb_api-module">bmrb_api Module<a class="headerlink" href="#bmrb_api-module" title="Permanent link">&para;</a></h1>
 <p>The <code>bmrb_api</code> module provides programmatic access to experimental NMR data from the <strong>Biological Magnetic Resonance Data Bank (BMRB)</strong> and geometric validation metrics from the <strong>Protein Data Bank (PDB)</strong>.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>A critical part of validating synthetic protein models is comparing them to real-world experimental data. This module allows users to fetch ground-truth restraints, chemical shifts, and geometric quality reports to ensure their synthetic structures are biologically realistic.</p>
+<p>This module fetches experimental NMR observations and PDB validation reports. These data can be used to evaluate predictions or structures against experimental references. Comparing a synthetic structure with an experimental record does not by itself establish that the synthetic structure is biologically realistic; describe the specific metric and matching procedure used.</p>
 <h3 id="key-features">Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Experimental Restraints</strong>: Fetch distance constraints (NOEs) that define the 3D fold of a protein.</li>
@@ -7331,7 +7359,7 @@ provides a shim to return keys expected by legacy synth-pdb code.</p>
 </div><h2 id="scientific-basis">Scientific Basis<a class="headerlink" href="#scientific-basis" title="Permanent link">&para;</a></h2>
 <h3 id="bmrb-restraints">BMRB Restraints<a class="headerlink" href="#bmrb-restraints" title="Permanent link">&para;</a></h3>
 <p>In NMR structure calculation, "restraints" are the experimental observations (usually from NOESY experiments) that specify the upper bounds of distances between specific pairs of atoms.
-By fetching these for a known protein (like Ubiquitin, BMRB 6457), you can test if <code>synth-pdb</code>'s generator or energy minimizer produces structures that satisfy the same constraints as the experimental ensemble.</p>
+For a known protein (such as Ubiquitin, BMRB 6457), these restraints can be used to assess whether a candidate structure satisfies the available experimental distance bounds. This is a metric-specific comparison; satisfying selected restraints alone does not establish a unique or native structure.</p>
 <h3 id="validation-percentiles">Validation Percentiles<a class="headerlink" href="#validation-percentiles" title="Permanent link">&para;</a></h3>
 <p>The <code>PDBValidationAPI</code> provides "percentile scores." A score of 95 means the structure is better than 95% of all structures in the PDB for a given metric (e.g., Ramachandran outliers).</p>
 <h2 id="usage-example">Usage Example<a class="headerlink" href="#usage-example" title="Permanent link">&para;</a></h2>

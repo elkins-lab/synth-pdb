@@ -383,7 +383,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../science/ground-truth-philosophy/" class="md-tabs__link">
+        <a href="../../science/scope-and-limitations/" class="md-tabs__link">
           
   
   
@@ -4776,6 +4776,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../science/scope-and-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../science/ground-truth-philosophy/" class="md-nav__link">
         
   
@@ -5792,8 +5820,8 @@
 <h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Python</strong>: 3.10 or higher</li>
-<li><strong>Operating System</strong>: macOS or Linux</li>
-<li><strong>Dependencies</strong>: NumPy, Biotite, OpenMM (optional), Numba (optional)</li>
+<li><strong>Operating System</strong>: macOS, Linux, or Windows (OpenMM platform availability depends on the operating system)</li>
+<li><strong>Core dependencies</strong>: NumPy, Biotite, synth-nmr, and SciPy</li>
 </ul>
 <h2 id="installation-methods">Installation Methods<a class="headerlink" href="#installation-methods" title="Permanent link">&para;</a></h2>
 <h3 id="pypi-recommended">PyPI (Recommended)<a class="headerlink" href="#pypi-recommended" title="Permanent link">&para;</a></h3>
@@ -5803,7 +5831,44 @@
 <p>This installs:
 - The <code>synth-pdb</code> command-line tool
 - The <code>synth_pdb</code> Python library
-- All required dependencies</p>
+- Dependencies for core structure generation and validation</p>
+<p>Optional integrations are available as package extras:</p>
+<table>
+<thead>
+<tr>
+<th>Extra</th>
+<th>Adds</th>
+<th>Install command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>physics</code></td>
+<td>OpenMM minimization and docking preparation</td>
+<td><code>pip install "synth-pdb[physics]"</code></td>
+</tr>
+<tr>
+<td><code>saxs</code></td>
+<td>SAXS calculations through synth-saxs</td>
+<td><code>pip install "synth-pdb[saxs]"</code></td>
+</tr>
+<tr>
+<td><code>cryo-em</code></td>
+<td>SciPy density filtering and MRC output for generated maps</td>
+<td><code>pip install "synth-pdb[cryo-em]"</code></td>
+</tr>
+<tr>
+<td><code>acceleration</code></td>
+<td>Optional Numba JIT for geometry routines</td>
+<td><code>pip install "synth-pdb[acceleration]"</code></td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Optional physics, SAXS, Cryo-EM, visualization, ML, and local LLM integrations</td>
+<td><code>pip install "synth-pdb[full]"</code></td>
+</tr>
+</tbody>
+</table>
 <h3 id="from-source">From Source<a class="headerlink" href="#from-source" title="Permanent link">&para;</a></h3>
 <p>For development or to get the latest features:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/elkins/synth-pdb.git
@@ -5820,7 +5885,7 @@
 <h2 id="optional-dependencies">Optional Dependencies<a class="headerlink" href="#optional-dependencies" title="Permanent link">&para;</a></h2>
 <h3 id="openmm-physics-engine">OpenMM (Physics Engine)<a class="headerlink" href="#openmm-physics-engine" title="Permanent link">&para;</a></h3>
 <p>For energy minimization and MD equilibration:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>openmm
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"synth-pdb[physics]"</span>
 </span></code></pre></div>
 <p>Or via conda (recommended for Apple Silicon):</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>openmm
@@ -5834,8 +5899,8 @@
 <p>OpenMM on M1/M2/M3/M4 Macs supports GPU acceleration via OpenCL/Metal, providing 5x speedup over CPU.</p>
 </div>
 <h3 id="numba-jit-compilation">Numba (JIT Compilation)<a class="headerlink" href="#numba-jit-compilation" title="Permanent link">&para;</a></h3>
-<p>For 50-100x speedup on geometry and NMR calculations:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>numba
+<p>For optional JIT acceleration when installing from a source checkout:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"synth-pdb[acceleration]"</span>
 </span></code></pre></div>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">&para;</a></h2>
 <p>Verify your installation:</p>
@@ -5850,8 +5915,8 @@
 <p>This should create a <code>test.pdb</code> file in the current directory.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="importerror-no-module-named-openmm">ImportError: No module named 'openmm'<a class="headerlink" href="#importerror-no-module-named-openmm" title="Permanent link">&para;</a></h3>
-<p>If you see this error when using <code>--minimize</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>install<span class="w"> </span>openmm
+<p>If you see this error when using <code>--minimize</code> or docking mode:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"synth-pdb[physics]"</span>
 </span></code></pre></div>
 <p>Or skip minimization:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>synth-pdb<span class="w"> </span>--length<span class="w"> </span><span class="m">10</span><span class="w">  </span><span class="c1"># Works without OpenMM</span>

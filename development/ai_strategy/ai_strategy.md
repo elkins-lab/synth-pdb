@@ -278,22 +278,22 @@ The existing `docking.py` module currently only handles PQR file generation (cha
 
 ## 12. Benchmarking Suite Against AlphaFold / ESMFold
 
-*   **The Feature:** A formal, reproducible benchmarking pipeline that evaluates any structure
-    prediction model (AlphaFold2, ESMFold, RoseTTAFold, OmegaFold) against `synth-pdb`'s own
-    ground-truth synthetic structures and spectra. Produce standardized CASP-style metrics
-    (GDT-TS, TM-score, lDDT) alongside NMR-specific metrics (chemical shift RMSD, RDC Q-factor).
-*   **Missing Detail — "Can AlphaFold Predict synth-pdb?" Challenge:** Frame this as a challenge:
-    given only the sequence of a synthetically generated `synth-pdb` structure, can AlphaFold
-    recover the correct fold? Because `synth-pdb` controls the ground truth, the benchmark is
-    perfectly objective. Publish results as a pre-print — this would generate enormous community
-    interest.
-*   **Missing Detail — Spectroscopic Benchmark:** Extend beyond structure to spectroscopy. Given
-    a predicted structure from AlphaFold, compute synthetic NMR chemical shifts and compare to
-    the `synth-pdb` ground truth. This creates a novel "NMR Accuracy Benchmark" that tests
-    whether structural AI models are biophysically plausible, not just geometrically correct.
-*   **Why it's strategic:** This positions `synth-pdb` as the *reference implementation* for
-    benchmarking in structural AI — a role that would guarantee citations and ongoing adoption
-    regardless of which prediction model is currently dominant.
+*   **The Feature:** A formal, reproducible pattern-recovery experiment that evaluates predictor
+    outputs against the recorded construction targets of synthetic structures. Structural metrics
+    (GDT-TS, TM-score, lDDT) and model-based NMR observables can describe agreement with those
+    targets, but cannot establish native-fold or experimental accuracy.
+*   **Missing Detail — "Can AlphaFold Predict synth-pdb?" Challenge:** If retained, frame this as
+    a test of agreement with an imposed synthetic construction, not a native-fold accuracy
+    challenge. A requested motif may not be the conformation naturally adopted by its sequence.
+    Results must not be presented as structure-prediction accuracy; use experimental or
+    independently curated references for claims about native-fold accuracy.
+*   **Missing Detail — Spectroscopic Benchmark:** A predicted structure and a synthetic target
+    could be compared through model-based NMR observables. This would be a controlled consistency
+    comparison between model outputs, not an experimental NMR accuracy benchmark or an independent
+    test of physical plausibility.
+*   **Why it's strategic:** A carefully scoped, reproducible experiment could make the package
+    useful for controlled software comparisons and teaching. Adoption and citations would depend
+    on independent use and evidence; they are not guaranteed by publishing a benchmark.
 
 ---
 

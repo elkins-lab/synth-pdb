@@ -67,11 +67,11 @@ orientations = batch.get_6d_orientations()
 
 ## Educational Notes
 
-### Batched Generation (GPU-First)
+### Batched Generation (Vectorized CPU Operations)
 
 Traditional generators process structures one-by-one. `batch_generator` uses **Vectorized Math** to:
 1. **Broadcasting**: Using NumPy's broadcasting, a single mathematical expression calculates positions for all members of the batch simultaneously.
-2. **Hardware Acceleration**: On modern architectures (like Apple Silicon M4), this leverages AMX/Accelerate units, often providing 10-100x speedups over Python loops.
+2. **Reduced Python Loop Overhead**: Vectorized NumPy operations can improve throughput over a Python loop for supported generation paths. The size of any speedup depends on the workload, NumPy build, hardware, and measurement method; use the performance suite to measure it on the target machine.
 
 ### The "Memory Wall" in AI Training
 

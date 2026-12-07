@@ -1,11 +1,11 @@
 # Project Roadmap & Future Horizons
 **Project**: `synth-pdb`  
-**Focus**: Biophysical Realism, Computational Efficiency, AI Research Support  
+**Focus**: Reproducible synthetic inputs for software testing, teaching, and controlled benchmarks
 **Strategy**: Weighted by Highest Reward / Lowest Risk
 
 ## ✅ Recently Completed
 The following features have been successfully implemented and verified:
-- **Batched Generation (GPU-First)**: Vectorized SIMD/GPU-ready data factory.
+- **Batched Generation**: Vectorized batch data factory; hardware-specific performance should be established by recorded benchmarks.
 - **D-Amino Acid Support**: Mirror-image peptide generation and validation.
 - **Hard Decoy Generation**: Gaussian drift and sequence threading for AI training.
 - **Numba JIT Support**: Core geometry kernels optimized for high-performance.
@@ -23,7 +23,7 @@ Sorted by **High-Value / Low-Risk** first.
 
 ### 2. Hardware Benchmarking Suite ⏱️ (Medium-High Value / Low Risk)
 *   **Concept**: A formal tool to compare Serial vs. Batched performance across hardware (CPU vs. Apple Silicon M-series).
-*   **Why**: Quantifies the efficiency gains of the "GPU-First" architecture and justifies its use for large-scale data production.
+*   **Why**: Measures serial and batched throughput under recorded software and hardware conditions.
 *   **Implementation**: New `benchmarks/` module with automated performance plotting.
 
 ### 3. "Chromophore" Educational Case (GFP) 🌈 (Medium-High Value / Medium Risk)
@@ -33,8 +33,8 @@ Sorted by **High-Value / Low-Risk** first.
 
 ---
 
-## 🔬 Section 1: Biophysical Realism
-**Goal**: Generate structures that are indistinguishable from experimental data.
+## 🔬 Section 1: Scientific Scope
+**Goal**: Define and validate the properties of each synthetic-data use case. Synthetic structures are not substitutes for experimental structures or a sequence-to-fold predictor.
 
 ### 1. Explicit Solvent "Water Box" 💧
 *   **Concept**: Simulate the protein in a box of explicit water molecules (TIP3P model) rather than implicit solvent.
