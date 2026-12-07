@@ -38,7 +38,7 @@ This page is a **map of existing documentation**. Nothing below replaces other p
 
 - CLI recipes: [Examples Gallery](examples/gallery.md), [Biologically-Inspired](examples/biological.md), [Advanced Features](examples/advanced.md), [Dark Proteome](examples/dark_proteome.md)
 - Python API: [generator](api/generator.md), [special_chemistry](api/special_chemistry.md), [cofactors](api/cofactors.md)
-- Science: [NeRF Geometry](science/nerf-geometry.md), [Rotamers](science/rotamers.md), [Ramachandran](science/ramachandran.md), [Ground Truth Philosophy](science/ground-truth-philosophy.md)
+- Science: [Scope and Limitations](science/scope-and-limitations.md), [NeRF Geometry](science/nerf-geometry.md), [Rotamers](science/rotamers.md), [Ramachandran](science/ramachandran.md), [Ground Truth Philosophy](science/ground-truth-philosophy.md)
 
 ### Visualization (including viewer-only)
 

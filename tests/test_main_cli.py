@@ -1125,7 +1125,7 @@ class TestMainCLI:
     def test_run_docking(self, mocker: Any, caplog: pytest.LogCaptureFixture) -> None:
         """Test --mode docking calls DockingPrep."""
         caplog.set_level(logging.INFO)
-        mocker.patch("synth_pdb.main.DockingPrep")
+        mocker.patch("synth_pdb.main._create_docking_prep")
 
         test_args = ["synth_pdb", "--mode", "docking", "--input-pdb", "test.pdb"]
         mocker.patch("sys.argv", test_args)

@@ -27,9 +27,11 @@ synth-pdb --length 10 --conformation alpha --output my_first_helix.pdb
 ```
 
 This creates a PDB file with:
-- ✅ Full atomic representation (backbone + side-chains + hydrogens)
-- ✅ Realistic B-factors and occupancy values
-- ✅ Proper bond geometry and angles
+- Backbone and side-chain atoms, with hydrogens where supported by the selected generation path
+- Seed-controlled generation for reproducible examples
+- A synthetic structure intended for software testing and teaching
+
+The default geometry is idealized. This is not a protein-folding prediction or an experimentally validated model. Optional minimization performs local energy relaxation; it does not establish that a structure is biologically correct. See [Scientific scope and limitations](../science/scope-and-limitations.md).
 
 ## Visualize It
 
@@ -64,7 +66,7 @@ Generate a more realistic structure with energy minimization:
 synth-pdb --length 20 --conformation alpha --minimize --output minimized.pdb
 ```
 
-This uses OpenMM to:
+This requires the optional OpenMM integration (`pip install "synth-pdb[physics]"`) and uses OpenMM to:
 - Regularize bond lengths and angles
 - Resolve steric clashes
 - Apply implicit solvent effects

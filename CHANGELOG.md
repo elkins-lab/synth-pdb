@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Added scientific scope guidance distinguishing synthetic construction targets from experimental native structures.
+- Added optional `physics`, `saxs`, `cryo-em`, and `acceleration` install extras, plus a `full` extra for users who need the broader integrations.
+
+### Changed
+- Simplified the README onboarding path and clarified appropriate uses and limitations of generated structures.
+- Moved OpenMM docking imports to the docking path so core CLI startup does not require OpenMM.
+- Updated release instructions and helper tooling for tag-based `setuptools_scm` versions and PyPI Trusted Publishing.
+- Updated batch generation, benchmark, and performance documentation to qualify what current metrics establish.
+- Included compatibility fixes for current Biotite and typing APIs.
+
 ## [1.39.0] - 2026-06-29
 
 ### Added

@@ -36,6 +36,22 @@ class TestCLICollisions:
         assert code != 0
         assert "Docking mode requires --input-pdb" in err
 
+    def test_core_cli_generation_without_openmm(self, tmp_path: Path) -> None:
+        """Core CLI import and structure generation do not require OpenMM."""
+        output_file = tmp_path / "core-install.pdb"
+        script = f"""
+import sys
+sys.modules["openmm"] = None
+from synth_pdb.main import main
+sys.argv = ["synth-pdb", "--length", "3", "--output", {str(output_file)!r}]
+main()
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True
+        )
+        assert result.returncode == 0, result.stderr
+        assert output_file.exists()
+
     def test_pymol_mode_missing_inputs(self) -> None:
         """Verify that pymol mode fails if required inputs are missing."""
         code, _, err = run_cli(["--mode", "pymol", "--input-pdb", "test.pdb"])

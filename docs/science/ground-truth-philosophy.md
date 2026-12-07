@@ -2,6 +2,9 @@
 
 This document outlines the philosophical and scientific rationale behind how `synth-pdb` defines "Ground Truth" for protein structures, particularly in the context of training and benchmarking AI models.
 
+!!! important "Synthetic labels are not native-structure truth"
+    Here, “ground truth” means the known construction target of a synthetic example, such as a requested sequence or idealized torsion pattern. It does not mean experimentally observed native structure. Generator output may have clashes, unrealistic packing, or other physical limitations. A low count under the built-in validator or a local energy minimum does not prove that a structure is biologically correct. See [Scientific Scope and Limitations](scope-and-limitations.md).
+
 ## The Central Tension: Idealism vs. Realism
 
 In structural biology, there is a fundamental tension between two types of "Truth":
@@ -27,14 +30,14 @@ Physics engines are models, not reality. Every forcefield (Amber, CHARMM, OPLS) 
 *   If we define ground truth as the output of an Amber14 minimization, our dataset is "biased" toward Amber14. 
 *   An AI trained on this data might perform poorly on experimental data that doesn't perfectly match Amber's specific energetic curves.
 
-By using the **NeRF-generated ideal geometry** as ground truth, we provide a stable, forcefield-independent reference point.
+By using the **NeRF-generated ideal geometry** as the construction label, we provide a stable, forcefield-independent reference point for controlled computational experiments. It should not be interpreted as a native-structure reference.
 
 ### 3. Measuring "Conformational Strain"
 By preserving the non-minimized state as the reference, we can calculate a critical metric: **Strain-RMSD**.
 *   **Formula**: $RMSD(GroundTruth, Minimized)$
 *   **Interpretation**: If the RMSD is low (< 0.5 Å), the "ideal" geometric fold was physically plausible. If the RMSD is high (> 2.0 Å), the intended fold was physically impossible (a "clash-trap").
 
-## The "Best of N" Strategy: A Bridge to Plausibility
+## The "Best of N" Strategy: Selecting by Measured Criteria
 
 To satisfy both the Geometer and the Physicist, `synth-pdb` recommends a **Best of N** selection strategy rather than a **Minimize-to-Relax** strategy.
 
@@ -44,10 +47,10 @@ Instead of taking one structure and moving its atoms to resolve clashes, we:
 2.  Calculate the number of steric violations for each.
 3.  **Select the one with zero or minimum violations.**
 
-### Why this is superior for AI
--   **No Warp**: The selected structure still uses "ideal" bond lengths and angles. No atoms were "pushed" by a forcefield.
--   **Physically Valid**: The structure is clash-free and exists in a low-energy state.
--   **Clean Labels**: The AI learns to associate a sequence with a physically plausible *but still mathematically ideal* conformation.
+### What this selection does and does not establish
+-   **No Forcefield Coordinate Changes**: The selected structure keeps its generated bond lengths and angles; selection does not itself move atoms.
+-   **Lower Measured Violation Count**: It has fewer violations according to the selected validator checks among the sampled candidates. This is not a guarantee that it is clash-free under every criterion or at a physical energy minimum.
+-   **Controlled Labels**: It retains the requested construction settings, which can be useful for learning or testing those patterns. It does not establish that the sequence naturally adopts that conformation.
 
 ## Practical Recommendations for ML Research
 
@@ -59,7 +62,7 @@ Instead of taking one structure and moving its atoms to resolve clashes, we:
 
 ## Scientific Conclusion
 
-In `synth-pdb`, the **Ground Truth** is the **Source of Intent**. We treat the structure as a "Label" that an AI should strive to recover. While minimization is a powerful tool for refinement, it should be treated as an **analytical step** rather than a **definition of truth**.
+In `synth-pdb`, the generated structure records the **Source of Intent**: the settings used to construct a synthetic example. It can serve as a computational label for a task defined around those settings. It is not a claim about the sequence's native structure. Minimization is a separate analytical step, and experimental or independently curated references are needed to assess biological accuracy.
 
 ---
 

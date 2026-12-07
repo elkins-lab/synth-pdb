@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Benchmark AI structure predictors against synth-pdb ground truth",
+        description="Measure predictor agreement with controlled synthetic structure targets",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )

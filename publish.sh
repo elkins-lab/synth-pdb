@@ -1,92 +1,27 @@
-#!/bin/bash
-# publish.sh - Clean, build, and publish synth-pdb to PyPI
-# Usage: ./publish.sh [test|prod]
+#!/usr/bin/env bash
+# Build and validate release distributions locally. Publishing is handled by
+# .github/workflows/publish.yml through PyPI Trusted Publishing.
 
-set -e  # Exit on error
+set -euo pipefail
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m' # No Color
-
-# Determine target (test or production PyPI)
-TARGET="${1:-prod}"
-
-echo -e "${YELLOW}🧬 synth-pdb PyPI Publisher${NC}"
-echo "================================"
-echo ""
-
-# Step 1: Check current version
-CURRENT_VERSION=$(grep '^version = ' pyproject.toml | cut -d'"' -f2)
-echo -e "${GREEN}✓${NC} Current version: ${CURRENT_VERSION}"
-echo ""
-
-# Step 2: Run tests
-echo -e "${YELLOW}Running tests...${NC}"
-if python -m pytest tests/; then
-    echo -e "${GREEN}✓${NC} All tests passed!"
-else
-    echo -e "${RED}✗${NC} Tests failed! Aborting."
-    exit 1
-fi
-echo ""
-
-# Step 3: Clean old builds
-echo -e "${YELLOW}Cleaning old builds...${NC}"
-rm -rf dist/
-rm -rf build/
-rm -rf *.egg-info
-echo -e "${GREEN}✓${NC} Cleaned dist/, build/, and *.egg-info"
-echo ""
-
-# Step 4: Build package
-echo -e "${YELLOW}Building package...${NC}"
-python -m build
-echo -e "${GREEN}✓${NC} Package built successfully"
-echo ""
-
-# Step 5: List built files
-echo -e "${YELLOW}Built files:${NC}"
-ls -lh dist/
-echo ""
-
-# Step 6: Upload to PyPI
-if [ "$TARGET" = "test" ]; then
-    echo -e "${YELLOW}Uploading to TestPyPI...${NC}"
-    python -m twine upload --repository testpypi dist/*
-    echo ""
-    echo -e "${GREEN}✓${NC} Uploaded to TestPyPI!"
-    echo ""
-    echo "Test installation with:"
-    echo "  pip install --index-url https://test.pypi.org/simple/ --no-deps synth-pdb"
-elif [ "$TARGET" = "prod" ]; then
-    echo -e "${YELLOW}⚠️  About to upload to PRODUCTION PyPI${NC}"
-    echo "Version: ${CURRENT_VERSION}"
-    echo ""
-    read -p "Are you sure? (yes/no): " CONFIRM
-
-    if [ "$CONFIRM" = "yes" ]; then
-        echo ""
-        echo -e "${YELLOW}Uploading to PyPI...${NC}"
-        python -m twine upload dist/*
-        echo ""
-        echo -e "${GREEN}✓${NC} Successfully published to PyPI!"
-        echo ""
-        echo "Install with:"
-        echo "  pip install synth-pdb"
-        echo ""
-        echo "View at:"
-        echo "  https://pypi.org/project/synth-pdb/${CURRENT_VERSION}/"
-    else
-        echo -e "${RED}✗${NC} Upload cancelled."
-        exit 1
-    fi
-else
-    echo -e "${RED}✗${NC} Invalid target: $TARGET"
-    echo "Usage: ./publish.sh [test|prod]"
-    exit 1
+if [[ $# -gt 0 ]]; then
+    echo "Usage: ./publish.sh" >&2
+    echo "This helper validates a build only; create a GitHub Release to publish." >&2
+    exit 2
 fi
 
-echo ""
-echo -e "${GREEN}🎉 Done!${NC}"
+REPO_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+cd "$REPO_DIR"
+
+CHECK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/synth-pdb-release.XXXXXX")"
+trap 'rm -rf "$CHECK_DIR"' EXIT
+
+echo "Building wheel and source distribution in a temporary directory..."
+python -m build --sdist --wheel --outdir "$CHECK_DIR"
+
+echo "Checking distribution metadata..."
+python -m twine check "$CHECK_DIR"/*
+
+echo "Validated release artifacts:"
+ls -lh "$CHECK_DIR"
+echo "Nothing was uploaded. Publish by creating a GitHub Release for a version tag."
