@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "synth-pdb"
 dynamic = ["version"]
-description = "Generate realistic PDB files with mixed secondary structures for bioinformatics testing, education and tool development"
+description = "Generate reproducible synthetic protein structures for software testing, education, and controlled benchmarks"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -16,6 +16,8 @@ keywords = [
     "pdb",
     "protein",
     "structure",
+    "synthetic-data",
+    "structure-validation",
     "bioinformatics",
     "testing",
     "peptide-generation",
@@ -23,7 +25,6 @@ keywords = [
     "ramachandran",
     "secondary-structure",
     "structural-biology",
-    "protein-folding",
     "educational-tool",
 ]
 classifiers = [
@@ -46,15 +47,43 @@ classifiers = [
 dependencies = [
     "numpy>=1.26.4",
     "biotite>=0.35.0",
-    "openmm>=8.1.0,!=8.5.0,!=8.5.1",
-    "numba>=0.57.0",
     "synth-nmr>=0.9.0",
-    "synth-saxs>=0.1.0",
     "scipy>=1.7.0",
-    "mrcfile>=1.5.0",
 ]
 
 [project.optional-dependencies]
+physics = [
+    "openmm>=8.1.0,!=8.5.0,!=8.5.1",
+]
+saxs = [
+    "synth-saxs>=0.1.0",
+]
+cryo-em = [
+    "mrcfile>=1.5.0",
+    "scipy>=1.11.0",
+]
+acceleration = [
+    "numba>=0.57.0",
+]
+full = [
+    "openmm>=8.1.0,!=8.5.0,!=8.5.1",
+    "synth-saxs>=0.1.0",
+    "mrcfile>=1.5.0",
+    "matplotlib>=3.8.0",
+    "py3Dmol",
+    "scikit-learn>=1.0.0",
+    "joblib>=1.1.0",
+    "pandas>=1.3.0",
+    "torch>=2.0.0",
+    "torch_geometric>=2.4.0",
+    "transformers>=4.30.0",
+    "streamlit>=1.30.0",
+    "llama-cpp-python>=0.2.0",
+    "huggingface_hub>=0.20.0",
+    "numba>=0.57.0",
+    "pynmrstar",
+    "requests",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",

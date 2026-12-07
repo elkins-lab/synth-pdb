@@ -1,4 +1,5 @@
 import subprocess
+import sys
 import pytest
 import re
 from pathlib import Path
@@ -9,7 +10,7 @@ def test_decoy_sequence_reproducibility(tmp_path: Path):
     Uses tmp_path to avoid leaving artifacts in the repo root.
     """
     cmd = [
-        "python3",
+        sys.executable,
         "-m",
         "synth_pdb.main",
         "--mode",
@@ -49,7 +50,7 @@ def test_cryo_em_sequence_reproducibility(tmp_path: Path):
     Uses tmp_path to avoid leaving artifacts in the repo root.
     """
     cmd = [
-        "python3",
+        sys.executable,
         "-m",
         "synth_pdb.main",
         "--mode",
@@ -88,7 +89,7 @@ def test_saxs_sequence_reproducibility(tmp_path: Path):
     Uses tmp_path to avoid leaving artifacts in the repo root.
     """
     cmd = [
-        "python3",
+        sys.executable,
         "-m",
         "synth_pdb.main",
         "--mode",

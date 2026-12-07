@@ -1,6 +1,30 @@
 # synth-pdb
 
-A command-line tool to generate Protein Data Bank (PDB) files with full atomic representation for testing, benchmarking and educational purposes.
+A command-line tool to generate synthetic full-atom Protein Data Bank (PDB) files for testing, benchmarking, and education.
+
+`synth-pdb` creates reproducible synthetic structures for **testing software, building teaching examples, and generating controlled benchmark inputs**. It is not a sequence-to-fold prediction method. Generated structures can have geometry and physical-chemistry limitations; local minimization is optional and does not make a structure experimentally validated. See [Scientific scope and limitations](https://elkins-lab.github.io/synth-pdb/science/scope-and-limitations/) before using outputs as scientific ground truth.
+
+## Quick start
+
+Install the core package and create a small example:
+
+```bash
+python -m pip install synth-pdb
+synth-pdb --length 10 --conformation alpha --seed 7 --output example.pdb
+```
+
+Install optional integrations only when you need them:
+
+```bash
+python -m pip install "synth-pdb[physics]"  # OpenMM minimization and docking preparation
+python -m pip install "synth-pdb[saxs]"     # SAXS calculations
+python -m pip install "synth-pdb[cryo-em]"  # MRC map output
+python -m pip install "synth-pdb[full]"     # optional physics, data, visualization, ML, and local LLM integrations
+```
+
+For JIT acceleration of geometry routines, install `python -m pip install "synth-pdb[acceleration]"`.
+
+The README below retains the full feature and tutorial catalog. For a first project walkthrough, start with the [5-minute Quick Start](https://elkins-lab.github.io/synth-pdb/getting-started/quickstart/).
 
 [![PyPI version](https://img.shields.io/pypi/v/synth-pdb)](https://pypi.org/project/synth-pdb/)
 [![Python versions](https://img.shields.io/pypi/pyversions/synth-pdb)](https://pypi.org/project/synth-pdb/)
@@ -346,7 +370,7 @@ pip install .
 - NumPy
 - Biotite (for residue templates and structure manipulation)
 
-Dependencies are automatically installed with pip.
+Core dependencies are installed automatically. OpenMM, SAXS, Cryo-EM file output, JIT acceleration, and other integrations are optional; see the [installation guide](https://elkins-lab.github.io/synth-pdb/getting-started/installation/) for package extras.
 
 ## Quick Start
 
@@ -773,7 +797,7 @@ synth-pdb --length 100 --plausible-frequencies
 # Generate a random 20-residue alpha helix
 synth_pdb --length 20 --conformation alpha --output random_helix.pdb
 
-# Generate a high-quality, physically realistic structure (Recommended)
+# Generate a structure and locally relax it with OpenMM (requires synth-pdb[physics])
 # Includes: Minimization, Terminal Capping, and Thermal Equilibration (MD)
 synth_pdb --length 20 --minimize --cap-termini --equilibrate --output best_structure.pdb
 
@@ -976,7 +1000,7 @@ synth-pdb --length 25 --structure "1-10:alpha,11-15:random,16-25:alpha" --minimi
 # Common protein architecture with sheet-helix-sheet
 synth-pdb --length 30 --structure "1-10:beta,11-15:random,16-25:alpha,26-30:beta" --minimize --output bab_fold.pdb
 
-# Zinc finger with realistic structure
+# Zinc finger motif-like synthetic structure
 # Beta sheet + alpha helix (actual zinc finger architecture)
 synth-pdb --sequence "CPHCGKSFSQKSDLVKHQRT" --structure "1-5:beta,6-10:random,11-20:alpha" --minimize --output zinc_finger_realistic.pdb
 
@@ -1276,7 +1300,7 @@ Real protein structures require sophisticated methods like:
 
 2. **Geometry**:
    - **Default Mode**: Uses idealized internal coordinates (perfect bond lengths/angles).
-   - **Physically Realistic Mode** (`--minimize`): Resolves this by relaxing the structure with OpenMM, but is computationally more expensive.
+   - **Locally Minimized Mode** (`--minimize`): Applies a selected force field and solvent model with OpenMM. This can relax local geometry but does not predict a native fold or establish experimental validity; it is also computationally more expensive.
 
 3. **Rotamer Library**:
    - **Backbone-Dependent**: Fully implemented for **All 20 Amino Acids**.

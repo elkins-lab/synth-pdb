@@ -132,7 +132,7 @@ def deep_compare(baseline_path, diverse_path, n_test=100):
     print("\nEducational Insight:")
     print("If Baseline Accuracy is high on Alpha but low on Beta/PPII, it proves the model")
     print("was 'overfit' to a single structural motif. The Diverse model should show")
-    print("balanced performance across all physically valid geometries.")
+    print("balanced performance across the geometry classes in this controlled dataset.")
     print("=" * 80 + "\n")
 
 

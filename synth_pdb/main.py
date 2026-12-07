@@ -16,7 +16,6 @@ from typing import Any, cast
 import numpy as np
 
 from .decoys import DecoyGenerator
-from .docking import DockingPrep
 from .generator import generate_pdb_content
 from .pdb_utils import assemble_pdb_content, extract_atomic_content, extract_header_records
 from .validator import PDBValidator
@@ -24,6 +23,19 @@ from .viewer import view_structure_in_browser
 
 # Get a logger for this module
 logger = logging.getLogger(__name__)
+
+
+def _create_docking_prep(forcefield: str) -> Any:
+    """Create docking preparation helpers only when that feature is requested."""
+    try:
+        from .docking import DockingPrep
+    except ImportError:
+        logger.error(
+            "Docking preparation requires OpenMM. "
+            "Install it with `pip install synth-pdb[physics]`."
+        )
+        raise SystemExit(2) from None
+    return DockingPrep(forcefield)
 
 
 class CLIFormatter(logging.Formatter):
@@ -846,7 +858,7 @@ def main() -> None:
     # Dispatch to specific modes if not generating a new structure
     if args.mode == "docking":
         if args.input_pdb:
-            prep = DockingPrep(args.forcefield)
+            prep = _create_docking_prep(args.forcefield)
             pqr_file = args.output if args.output else "docking_prep.pqr"
             success = prep.write_pqr(args.input_pdb, pqr_file)
             if success:
@@ -2028,7 +2040,7 @@ def main() -> None:
             if args.mode == "docking":
                 logger.info("Generating PQR file for docking...")
                 try:
-                    prep = DockingPrep(args.forcefield)
+                    prep = _create_docking_prep(args.forcefield)
 
                     # We need a PDB file for DockingPrep.
                     # If the primary output was PDB, use it.

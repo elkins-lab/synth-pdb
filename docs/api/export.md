@@ -4,7 +4,7 @@ The `export` module provides tools for converting internal data structures (like
 
 ## Overview
 
-Generating 3D structures is only half the battle for ML researchers; the other half is exporting the ground-truth data in a format that training pipelines can ingest. This module handles the conversion of $N \times N$ matrices into CASP-style residue-residue (RR) files or simple CSVs.
+This module exports $N \times N$ matrices into CASP-style residue-residue (RR) files or simple CSVs for data pipelines and controlled experiments.
 
 ### Key Features
 
@@ -32,7 +32,7 @@ The CASP Residue-Residue (RR) format is the industry standard for inter-residue 
 -   `d_minor`, `d_major`: The distance bin (e.g., `0.0 8.0` for a standard contact).
 -   `prob`: The confidence or probability (1.0 for ground-truth data).
 
-This module automatically maps distances to these bins, allowing synthetic structures from `synth-pdb` to be used as ground-truth targets for benchmarking structure prediction algorithms.
+This module maps distances to these bins. Contacts from `synth-pdb` can be used as labels for training or testing a task defined around the synthetic construction. They are not experimental native-contact labels and do not independently validate structure predictors.
 
 ## Usage Example
 

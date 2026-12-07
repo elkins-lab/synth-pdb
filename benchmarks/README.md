@@ -1,9 +1,9 @@
 # Hardware Performance Benchmarking
 
-This suite provides tools to measure and compare the performance of `synth-pdb` across different hardware platforms.
+This suite measures selected `synth-pdb` generation paths on different hardware platforms. Results depend on the machine, Python and dependency versions, warm-up, batch size, and exact generation options. Treat them as measurements of those specific runs, not general performance guarantees.
 
 ## Objective
-The primary goal is to quantify the efficiency gains from the "GPU-First" (vectorized/batched) architecture compared to traditional serial generation. By running this suite on multiple machines (e.g., a developer's Intel-based laptop vs. a CI server's AMD CPU vs. an Apple Silicon Mac), we can produce data-driven evidence of its performance benefits.
+The goal is to compare batched and serial generation under recorded conditions. The batch generator uses vectorized operations; these measurements should not be described as GPU acceleration unless the measured path actually uses a GPU backend.
 
 ## How to Run a Comparison
 
@@ -40,8 +40,9 @@ This will produce a PNG image (`hardware_comparison.png`) containing two plots:
 This provides a clear, visual summary of how `synth-pdb`'s performance varies across different hardware environments.
 
 
-## 🚀 Key Results
-On this hardware configuration (Apple Silicon), we observe a **Speedup factor of ~2,000x** when generating 500 structures using the `BatchedGenerator` compared to a traditional serial loop.
+## Historical Results (Machine-Specific; Not Reproduced Here)
+
+The following numbers were reported for an Apple Silicon run. The repository does not currently include enough environment metadata and raw run output to reproduce them independently. Treat them as historical figures, not general speedup claims:
 
 | Batch Size (N) | Serial Time (s) | Batched Time (s) | Speedup | Throughput (struct/sec) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -60,4 +61,4 @@ python benchmarks/plot_results.py
 ```
 
 ## 🧠 Why it matters
-AI models like AlphaFold and ESM-Fold require millions of training examples. Parsing individual PDB files is historically the bottleneck. By utilizing **Numba-optimized vectorization**, `synth-pdb` transforms PDB generation from a serial parsing task into a high-speed matrix operation, allowing researchers to generate data at "tensor-speed".
+These measurements may help identify generation paths worth profiling. For a meaningful comparison, retain raw CSV output, exact commands, package versions, CPU/GPU model, and warm-up and timing procedure. Avoid extrapolating one machine's timings to model-training throughput or other workflows without measuring those workflows directly.

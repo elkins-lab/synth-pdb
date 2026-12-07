@@ -171,6 +171,7 @@ nav:
       - coupling: api/coupling.md
       - export: api/export.md
   - Scientific Background:
+    - Scope and Limitations: science/scope-and-limitations.md
     - Ground Truth Philosophy: science/ground-truth-philosophy.md
     - Scientific Benchmarking: science/benchmarking.md
     - GNN Structure Scoring: science/gnn-structure-scoring.md

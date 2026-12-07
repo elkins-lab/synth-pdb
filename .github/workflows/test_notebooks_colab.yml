@@ -32,7 +32,9 @@ jobs:
     - name: Install package and notebook dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -e ".[dev,plm,gnn,ai]"
+        # Interactive tutorials run OpenMM minimization and therefore need the
+        # optional physics integration installed in the notebook test environment.
+        pip install -e ".[dev,physics,plm,gnn,ai]"
         # Notebook visualization / interactivity / ML dependencies
         pip install jupyter nbconvert \
           umap-learn matplotlib seaborn plotly ipywidgets \

@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 
 
 def test_multimodal_dataset_builder_cli() -> None:
@@ -14,7 +15,7 @@ def test_multimodal_dataset_builder_cli() -> None:
     try:
         # Run script for 2 samples
         cmd = [
-            "python3",
+            sys.executable,
             script_path,
             "--n",
             "2",

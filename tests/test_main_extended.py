@@ -168,9 +168,9 @@ def test_main_docking_happy_path() -> None:
             "sys.argv",
             ["synth-pdb", "--mode", "docking", "--input-pdb", "in.pdb", "--output", "out.pqr"],
         ),
-        patch("synth_pdb.main.DockingPrep") as mock_prep_class,
+        patch("synth_pdb.main._create_docking_prep") as mock_prep_factory,
     ):
-        mock_prep_instance = mock_prep_class.return_value
+        mock_prep_instance = mock_prep_factory.return_value
         mock_prep_instance.write_pqr.return_value = True
         main()
         mock_prep_instance.write_pqr.assert_called_once()
