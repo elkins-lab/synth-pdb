@@ -38,6 +38,9 @@ older files remain traceable.
   whose header claimed minimization.
 - `--mode cryo-em` without `mrcfile` now exits with an install hint instead of a
   traceback; SAXS and cryo-EM errors point to the matching extras.
+- Cap scikit-learn below 1.10 in the `ai`, `gnn`, `full` and `dev` extras: the
+  bundled quality-filter model cannot be loaded by scikit-learn 1.10, which made
+  `--quality-filter` silently skip filtering.
 
 ### Added
 - `synth-pdb --version`.
