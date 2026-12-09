@@ -49,6 +49,84 @@ def rotate_points(
     return result
 
 
+def _downstream_atoms(template: struc.AtomArray, pivot: int, anchor: int) -> np.ndarray:
+    """Return indices of atoms on the ``pivot`` side of the ``anchor``-``pivot`` bond.
+
+    The search walks the template's bond graph starting at ``pivot`` and never
+    crosses back through ``anchor``, so it collects exactly the atoms (including
+    hydrogens) that move when the dihedral about that bond is changed.
+    """
+    bonds = template.bonds
+    if bonds is None:
+        return np.array([], dtype=int)
+    seen = {anchor, pivot}
+    stack = [pivot]
+    moving: list[int] = []
+    while stack:
+        current = stack.pop()
+        partners, _ = bonds.get_bonds(current)
+        for partner in partners:
+            partner = int(partner)
+            if partner not in seen:
+                seen.add(partner)
+                moving.append(partner)
+                stack.append(partner)
+    return np.array(moving, dtype=int)
+
+
+def apply_rotamer_chis(
+    template: struc.AtomArray,
+    rotamer: dict[str, float | list[float]],
+    res_name: str,
+) -> None:
+    """Set every chi angle given in ``rotamer`` on a single-residue template, in place.
+
+    EDUCATIONAL NOTE - Building a side chain chi by chi:
+    A rotamer is a combination of side-chain dihedrals (chi1, chi2, ...). Each chi
+    is a rotation about one side-chain bond (CA-CB for chi1, CB-CG for chi2, ...).
+    Rotating about that bond moves only the atoms further out along the chain, so
+    the angles are applied from chi1 outwards; earlier chis are unaffected by
+    later rotations. Setting only chi1 would leave chi2+ at whatever the ideal
+    template happened to contain, which need not be a real rotamer.
+
+    Args:
+        template: Single-residue AtomArray with a bond list (e.g. from
+            ``biotite.structure.info.residue``). Coordinates are modified in place.
+        rotamer: Mapping such as ``{"chi1": [-60.0], "chi2": [180.0], "prob": 0.7}``.
+        res_name: Standard three-letter residue name used to look up chi definitions.
+    """
+    from synth_pdb.data import AMINO_ACID_CHI_DEFINITIONS
+
+    for chi_def in AMINO_ACID_CHI_DEFINITIONS.get(res_name, []):
+        chi_name = str(chi_def["name"])
+        if chi_name not in rotamer:
+            continue
+        target_val = rotamer[chi_name]
+        target = float(target_val[0] if isinstance(target_val, list) else target_val)
+
+        idx = []
+        for atom_name in chi_def["atoms"]:
+            hits = np.where(template.atom_name == atom_name)[0]
+            if len(hits) == 0:
+                break
+            idx.append(int(hits[0]))
+        if len(idx) != 4:
+            continue
+
+        a, b, c, d = (template.coord[i] for i in idx)
+        current = float(np.rad2deg(struc.dihedral(a, b, c, d)))
+        delta = target - current
+        moving = _downstream_atoms(template, pivot=idx[2], anchor=idx[1])
+        if len(moving) == 0:
+            continue
+        template.coord[moving] = rotate_points(
+            template.coord[moving].astype(np.float64),
+            template.coord[idx[1]].astype(np.float64),
+            template.coord[idx[2]].astype(np.float64),
+            delta,
+        )
+
+
 def reconstruct_sidechain(
     peptide: struc.AtomArray,
     res_id: int,
@@ -104,44 +182,8 @@ def reconstruct_sidechain(
     _, transformation = superimpose_biotite(target_bb, mobile_bb)
     ref_res_template.coord = transformation.apply(ref_res_template.coord)
 
-    # 2. Apply Chi1 rotation
-    if "chi1" in rotamer and len(ref_res_template[ref_res_template.atom_name == "CB"]) > 0:
-        ca_atom = ref_res_template[ref_res_template.atom_name == "CA"][0]
-        cb_atom = ref_res_template[ref_res_template.atom_name == "CB"][0]
-
-        backbone_mask = np.isin(ref_res_template.atom_name, ["N", "CA", "C", "O", "H", "HA", "CB"])
-        sidechain_mask = ~backbone_mask
-
-        if np.any(sidechain_mask):
-            gamma_atoms = [
-                a
-                for a in ref_res_template
-                if a.atom_name.startswith("CG")
-                or a.atom_name.startswith("OG")
-                or a.atom_name.startswith("SG")
-            ]
-            if gamma_atoms:
-                g_atom = gamma_atoms[0]
-                n_atom = ref_res_template[ref_res_template.atom_name == "N"][0]
-
-                curr_chi1: float = float(
-                    struc.dihedral(n_atom.coord, ca_atom.coord, cb_atom.coord, g_atom.coord)
-                )
-                curr_chi1_deg = np.rad2deg(curr_chi1)
-
-                _chi1_val_r = rotamer["chi1"]
-                target_chi1 = (
-                    _chi1_val_r[0] if isinstance(_chi1_val_r, list) else float(_chi1_val_r)
-                )
-                delta_deg = target_chi1 - curr_chi1_deg
-
-                sidechain_indices = np.where(sidechain_mask)[0]
-                coords_to_rot = ref_res_template.coord[sidechain_indices]
-
-                rotated_coords = rotate_points(
-                    coords_to_rot, ca_atom.coord, cb_atom.coord, delta_deg
-                )
-                ref_res_template.coord[sidechain_indices] = rotated_coords
+    # 2. Apply all chi rotations defined by the rotamer (chi1, chi2, ...)
+    apply_rotamer_chis(ref_res_template, rotamer, res_name)
 
     # Update original peptide coordinates
     for i in res_atoms_indices:

@@ -70,3 +70,39 @@ def position_atom_3d_from_internal_coords(
 
 # Alias for backward compatibility
 place_atom = position_atom_3d_from_internal_coords
+
+
+def _unit(v: np.ndarray) -> np.ndarray:
+    norm = np.linalg.norm(v, axis=-1, keepdims=True)
+    unit: np.ndarray = v / np.where(norm == 0, 1.0, norm)
+    return unit
+
+
+def place_peptide_plane_atoms(
+    ca_i: np.ndarray,
+    c_i: np.ndarray,
+    n_next: np.ndarray,
+    ca_next: np.ndarray,
+    bond_c_o: float = 1.231,
+    bond_n_h: float = 1.01,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Place the carbonyl O(i) and amide H(i+1) in the plane of the peptide bond.
+
+    EDUCATIONAL NOTE - Peptide-plane geometry:
+    The C(i)-N(i+1) bond has partial double-bond character, so CA(i), C(i), O(i),
+    N(i+1), H(i+1) and CA(i+1) all lie in one plane. Within that plane the
+    carbonyl oxygen points away from both CA(i) and N(i+1), and the amide hydrogen
+    points away from both C(i) and CA(i+1). Placing each atom along the external
+    bisector of its two neighbouring bonds keeps it in the plane for every
+    combination of phi, psi and omega. A fixed N-CA-C-O dihedral would only be
+    correct for one particular psi and pushes O into the next residue's H for
+    extended (beta) backbones.
+
+    Inputs may be single coordinates of shape ``(3,)`` or batches ``(..., 3)``.
+
+    Returns:
+        ``(o_i, h_next)`` coordinates with the same leading shape as the inputs.
+    """
+    o_dir = _unit(_unit(c_i - ca_i) + _unit(c_i - n_next))
+    h_dir = _unit(_unit(n_next - c_i) + _unit(n_next - ca_next))
+    return c_i + bond_c_o * o_dir, n_next + bond_n_h * h_dir

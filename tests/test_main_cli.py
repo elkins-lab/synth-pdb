@@ -1045,7 +1045,9 @@ class TestMainCLI:
         assert "--minimize" in full_command_remark
         assert "--optimize" in full_command_remark
         assert "--gen-shifts" in full_command_remark
-        assert "--forcefield amber14-all.xml" in full_command_remark
+        # Defaults such as the forcefield are not repeated; the recorded
+        # synth-pdb version pins them instead.
+        assert "REMARK 3  SYNTH-PDB VERSION:" in content
         mock_exit.assert_not_called()
 
     def test_run_decoys(self, mocker: Any, caplog: pytest.LogCaptureFixture) -> None:

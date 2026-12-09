@@ -7,10 +7,10 @@ name = "synth-pdb"
 dynamic = ["version"]
 description = "Generate reproducible synthetic protein structures for software testing, education, and controlled benchmarks"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [
-    {name = "George Elkins", email = "george@example.com"}
+    {name = "George Elkins"}
 ]
 keywords = [
     "pdb",
@@ -37,9 +37,10 @@ classifiers = [
     "Topic :: Education",
     "Topic :: Software Development :: Testing",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
     "Environment :: Console",
 ]
@@ -145,11 +146,11 @@ local-llm = [
 synth-pdb = "synth_pdb.main:main"
 
 [project.urls]
-Homepage = "https://github.com/elkins/synth-pdb"
-Repository = "https://github.com/elkins/synth-pdb"
-"Bug Tracker" = "https://github.com/elkins/synth-pdb/issues"
-Documentation = "https://github.com/elkins/synth-pdb#readme"
-Changelog = "https://github.com/elkins/synth-pdb/releases"
+Homepage = "https://github.com/elkins-lab/synth-pdb"
+Documentation = "https://elkins-lab.github.io/synth-pdb/"
+Repository = "https://github.com/elkins-lab/synth-pdb"
+"Bug Tracker" = "https://github.com/elkins-lab/synth-pdb/issues"
+Changelog = "https://github.com/elkins-lab/synth-pdb/blob/master/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["."]

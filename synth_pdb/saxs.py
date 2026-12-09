@@ -60,7 +60,9 @@ else:
 
     # Fallback placeholders to prevent import errors but log warnings on use
     def calculate_saxs_profile(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
-        raise ImportError("calculate_saxs_profile requires synth-saxs. Run: pip install synth-saxs")
+        raise ImportError(
+            'calculate_saxs_profile requires synth-saxs. Run: python -m pip install "synth-pdb[saxs]"'
+        )
 
     def calculate_radius_of_gyration(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
         from biotite.structure import gyration_radius
@@ -69,10 +71,16 @@ else:
 
     class SaxsSimulator:  # type: ignore[no-redef]
         def __init__(self, *args: Any, **kwargs: Any):
-            raise ImportError("SaxsSimulator requires synth-saxs. Run: pip install synth-saxs")
+            raise ImportError(
+                'SaxsSimulator requires synth-saxs. Run: python -m pip install "synth-pdb[saxs]"'
+            )
 
     def export_saxs_profile(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
-        raise ImportError("export_saxs_profile requires synth-saxs. Run: pip install synth-saxs")
+        raise ImportError(
+            'export_saxs_profile requires synth-saxs. Run: python -m pip install "synth-pdb[saxs]"'
+        )
 
     def get_form_factor(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
-        raise ImportError("get_form_factor requires synth-saxs. Run: pip install synth-saxs")
+        raise ImportError(
+            'get_form_factor requires synth-saxs. Run: python -m pip install "synth-pdb[saxs]"'
+        )

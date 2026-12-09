@@ -63,6 +63,7 @@ from .data import (
     BOND_LENGTH_C_O,
     BOND_LENGTH_CA_C,
     BOND_LENGTH_N_CA,
+    BOND_LENGTH_N_H,
     L_TO_D_MAPPING,
     NON_STANDARD_RESIDUES,
     ONE_TO_THREE_LETTER_CODE,
@@ -70,11 +71,14 @@ from .data import (
     RAMACHANDRAN_REGIONS,
     ROTAMER_LIBRARY,
     STANDARD_AMINO_ACIDS,
+    proline_compatible_phi,
+    rotamer_backbone_class,
 )
 from .geometry import (
-    calculate_dihedral_angle,
+    place_peptide_plane_atoms,
     position_atom_3d_from_internal_coords,
 )
+from .geometry.sidechain import apply_rotamer_chis
 from .geometry.superposition import superimpose_biotite
 from .packing import optimize_sidechains as run_optimization
 from .pdb_utils import (
@@ -838,6 +842,41 @@ def _resolve_conformation_map(
     return residue_conformations
 
 
+def _place_chain_peptide_plane_atoms(chain: struc.AtomArray, cyclic: bool = False) -> None:
+    """Re-place O(i) and H(i+1) for every peptide bond of one chain, in place.
+
+    Residues without an amide hydrogen (proline, or the free N-terminus) keep
+    their existing atoms; only atoms that are present are moved.
+    """
+    res_ids = list(dict.fromkeys(chain.res_id.tolist()))
+    pairs = list(zip(res_ids[:-1], res_ids[1:]))
+    if cyclic and len(res_ids) > 2:
+        pairs.append((res_ids[-1], res_ids[0]))
+
+    def _index(res_id: int, name: str) -> int | None:
+        hits = np.where((chain.res_id == res_id) & (chain.atom_name == name))[0]
+        return int(hits[0]) if len(hits) else None
+
+    for this_id, next_id in pairs:
+        ca_i, c_i = _index(this_id, "CA"), _index(this_id, "C")
+        n_next, ca_next = _index(next_id, "N"), _index(next_id, "CA")
+        if None in (ca_i, c_i, n_next, ca_next):
+            continue
+        o_coord, h_coord = place_peptide_plane_atoms(
+            chain.coord[ca_i],
+            chain.coord[c_i],
+            chain.coord[n_next],
+            chain.coord[ca_next],
+            bond_c_o=BOND_LENGTH_C_O,
+            bond_n_h=BOND_LENGTH_N_H,
+        )
+        o_idx, h_idx = _index(this_id, "O"), _index(next_id, "H")
+        if o_idx is not None:
+            chain.coord[o_idx] = o_coord
+        if h_idx is not None:
+            chain.coord[h_idx] = h_coord
+
+
 def _build_peptide_chains(
     chain_sequences: list[list[str]],
     conformation: str,
@@ -888,6 +927,11 @@ def _build_peptide_chains(
 
         current_chain_array: struc.AtomArray = struc.AtomArray(0)
         residue_coordinates: dict[int, dict[str, np.ndarray]] = {}
+        # Psi actually chosen for each residue (after D-mirroring and drift). N(i+1)
+        # must be placed with this same value; re-deriving it would re-sample
+        # random angles and pair a phi from one Ramachandran basin with a psi
+        # from another, producing outliers.
+        chosen_psi: dict[int, float] = {}
 
         for i, full_res_name in enumerate(sequence):
             res_id = i + 1
@@ -941,6 +985,14 @@ def _build_peptide_chains(
                     current_phi = -60.0
                     current_psi = -47.0
 
+                if (
+                    res_name == "PRO"
+                    and res_conformation != "random"
+                    and (phi_list is None or i >= len(phi_list))
+                ):
+                    # Proline's ring cannot reach beta/extended preset phi values.
+                    current_phi = proline_compatible_phi(current_phi)
+
                 if is_d:
                     # Flip chirality for D-amino acids only for presets/sampling.
                     # Threaded angles are assumed to be absolute.
@@ -969,7 +1021,10 @@ def _build_peptide_chains(
 
                 # 1. Determine PSI from the PREVIOUS residue
                 # This places the Nitrogen of the current residue
-                if psi_list is not None and prev_res_idx < len(psi_list):
+                psi_from_previous_step = prev_res_idx in chosen_psi
+                if psi_from_previous_step:
+                    prev_psi = chosen_psi[prev_res_idx]
+                elif psi_list is not None and prev_res_idx < len(psi_list):
                     prev_psi = psi_list[prev_res_idx]
                 elif prev_conformation in RAMACHANDRAN_PRESETS:
                     prev_psi = RAMACHANDRAN_PRESETS[prev_conformation]["psi"]
@@ -999,7 +1054,7 @@ def _build_peptide_chains(
                 else:
                     prev_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
 
-                if prev_is_d:
+                if prev_is_d and not psi_from_previous_step:
                     # Flip chirality for D-amino acids only for presets/sampling.
                     # Threaded angles are assumed to be absolute.
                     if psi_list is None or prev_res_idx >= len(psi_list):
@@ -1073,6 +1128,14 @@ def _build_peptide_chains(
                     current_phi = RAMACHANDRAN_PRESETS["alpha"]["phi"]
                     current_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
 
+                if (
+                    res_name == "PRO"
+                    and res_conformation != "random"
+                    and (phi_list is None or i >= len(phi_list))
+                ):
+                    # Proline's ring cannot reach beta/extended preset phi values.
+                    current_phi = proline_compatible_phi(current_phi)
+
                 if is_d:
                     # Threaded angles already handle chirality; flip only presets/sampling
                     if phi_list is None or i >= len(phi_list):
@@ -1092,6 +1155,8 @@ def _build_peptide_chains(
                 c_coord = _place_atom_with_dihedral(
                     prev_c_coord, n_coord, ca_coord, BOND_LENGTH_CA_C, ANGLE_N_CA_C, current_phi
                 )
+
+            chosen_psi[i] = current_psi
 
             # -- Place Oxygen (O) explicitly --
             # The O atom is placed relative to N, CA, C.
@@ -1146,10 +1211,14 @@ def _build_peptide_chains(
                     ref_res_template = ref_res_template[ref_res_template.atom_name != "H"]
 
             # Rotamer selection
+            # The rotamer set is chosen from the residue's actual phi (not the
+            # requested conformation label) using the same rule as the validator,
+            # so random/PPII/turn residues also get backbone-appropriate rotamers.
             rotamers = None
+            backbone_class = rotamer_backbone_class(current_phi) or res_conformation
             if res_name in BACKBONE_DEPENDENT_ROTAMER_LIBRARY:
-                if res_conformation in BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name]:
-                    rotamers = BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name][res_conformation]
+                if backbone_class in BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name]:
+                    rotamers = BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name][backbone_class]
             if rotamers is None and res_name in ROTAMER_LIBRARY:
                 rotamers = ROTAMER_LIBRARY[res_name]
 
@@ -1157,43 +1226,10 @@ def _build_peptide_chains(
                 weights = [float(r.get("prob", 0.0)) for r in rotamers]  # type: ignore[arg-type]
                 selected_rotamer = rng.choices(rotamers, weights=weights, k=1)[0]
 
-                if "chi1" in selected_rotamer:
-                    _chi1_val = selected_rotamer["chi1"]
-                    chi1_target = _chi1_val[0] if isinstance(_chi1_val, list) else float(_chi1_val)
-
-                    gamma_atom_name = None
-                    for candidate in ["CG", "CG1", "OG", "OG1", "SG"]:
-                        if len(ref_res_template[ref_res_template.atom_name == candidate]) > 0:
-                            gamma_atom_name = candidate
-                            break
-
-                    if gamma_atom_name:
-                        ca_atom = ref_res_template[ref_res_template.atom_name == "CA"][0]
-                        cb_atom = ref_res_template[ref_res_template.atom_name == "CB"][0]
-                        n_atom = ref_res_template[ref_res_template.atom_name == "N"][0]
-                        g_atom = ref_res_template[ref_res_template.atom_name == gamma_atom_name][0]
-
-                        current_chi1 = calculate_dihedral_angle(
-                            n_atom.coord, ca_atom.coord, cb_atom.coord, g_atom.coord
-                        )
-                        diff_deg = chi1_target - current_chi1
-
-                        backbone_names = {"N", "CA", "C", "O", "H", "HA", "CB"}
-                        for atom_idx in range(len(ref_res_template)):
-                            if ref_res_template.atom_name[atom_idx] not in backbone_names:
-                                p = ref_res_template.coord[atom_idx]
-                                v = cb_atom.coord - ca_atom.coord
-                                v /= np.linalg.norm(v)
-                                alpha = np.deg2rad(diff_deg)
-                                cos_a = np.cos(alpha)
-                                sin_a = np.sin(alpha)
-                                rel_p = p - ca_atom.coord
-                                rotated_p = (
-                                    rel_p * cos_a
-                                    + np.cross(v, rel_p) * sin_a
-                                    + v * np.dot(v, rel_p) * (1 - cos_a)
-                                )
-                                ref_res_template.coord[atom_idx] = rotated_p + ca_atom.coord
+                # Apply every chi angle of the chosen rotamer (chi1..chi4), not just
+                # chi1, so the side chain actually matches a library rotamer. The
+                # validator checks all chi angles against the same library.
+                apply_rotamer_chis(ref_res_template, selected_rotamer, res_name)
 
             # -- Superimpose template onto constructed backbone frame -------------
             template_backbone_n = ref_res_template[ref_res_template.atom_name == "N"]
@@ -1284,6 +1320,14 @@ def _build_peptide_chains(
                 current_chain_array = transformed_res.copy()
             else:
                 current_chain_array += transformed_res
+
+        # Put every carbonyl O(i) and amide H(i+1) in its peptide plane now that
+        # all backbone atoms are known (psi for residue i is only fixed once
+        # N(i+1) has been placed).
+        if current_chain_array.array_length() > 0:
+            _place_chain_peptide_plane_atoms(
+                current_chain_array, cyclic=cyclic and len(chain_sequences) == 1
+            )
 
         # Center the chain at its own origin before applying offset
         # This ensures offset_step correctly separates the mass centers.
@@ -2070,6 +2114,17 @@ def generate_pdb_content(
        "wrong" sequence to a "right" fold, a key test for discriminative models.
 
     """
+    if minimize_energy or equilibrate:
+        from . import physics
+
+        if not physics.HAS_OPENMM:
+            # Fail loudly: silently returning an un-minimized structure would leave
+            # a file whose provenance claims a minimization that never happened.
+            raise ImportError(
+                "Energy minimization/equilibration requires OpenMM, which is not "
+                'installed. Install it with: python -m pip install "synth-pdb[physics]"'
+            )
+
     if seed is not None and str(seed) != "<no value>":
         logger.info(f"Setting random seed to {seed} for reproducibility.")
         random.seed(seed)

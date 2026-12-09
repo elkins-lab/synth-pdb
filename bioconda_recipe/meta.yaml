@@ -1,5 +1,5 @@
 {% set name = "synth-pdb" %}
-{% set version = "1.33.0" %}
+{% set version = "2.0.0" %}
 
 package:
   name: {{ name|lower }}
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.io/packages/source/{{ name[0] }}/{{ name }}/{{ name | replace("-", "_") }}-{{ version }}.tar.gz
-  sha256: 48e5e6c4ce74166acef3babb95e83d3b8a85e6709286311a6cab44a9b5f229cb
+  sha256: 7290bdcd498c47e9732740f6153b1a2d5d798da81944b609f949b6d3b6ae19b9
 
 build:
   number: 0
@@ -20,15 +20,19 @@ requirements:
   host:
     - python >=3.10
     - pip
-    - setuptools
+    - setuptools >=61.0
+    - setuptools-scm >=8.0
+    - wheel
   run:
     - python >=3.10
-    - numpy >=1.20
+    - numpy >=1.26.4
     - biotite >=0.35.0
-    - openmm
-    - numba >=0.57.0
     - scipy >=1.7.0
-    - synth-nmr >=0.6.1
+    - synth-nmr >=0.9.0
+    # OpenMM is an optional extra on PyPI (synth-pdb[physics]) but is easy to
+    # install from conda-forge, so the conda package includes it to keep
+    # --minimize and docking preparation working out of the box.
+    - openmm >=8.1.0,!=8.5.0,!=8.5.1
 
 test:
   imports:
@@ -37,13 +41,13 @@ test:
     - synth-pdb --help
 
 about:
-  home: https://github.com/elkins/synth-pdb
+  home: https://github.com/elkins-lab/synth-pdb
   license: MIT
   license_family: MIT
   license_file: LICENSE
-  summary: Realistic Protein Structure Generator
-  doc_url: https://github.com/elkins/synth-pdb
-  dev_url: https://github.com/elkins/synth-pdb
+  summary: Reproducible synthetic protein structures for software testing, education, and benchmarks
+  doc_url: https://elkins-lab.github.io/synth-pdb/
+  dev_url: https://github.com/elkins-lab/synth-pdb
 
 extra:
   recipe-maintainers:

@@ -133,8 +133,8 @@ def save_mrc_file(
     """
     if not HAS_MRCFILE:
         raise ImportError(
-            "mrcfile is not installed. Please install it with `pip install mrcfile` "
-            "to save MRC files."
+            "mrcfile is not installed. Install it with "
+            '`python -m pip install "synth-pdb[cryo-em]"` to save MRC files.'
         )
 
     with mrcfile.new(path, overwrite=True) as mrc:

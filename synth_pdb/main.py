@@ -10,6 +10,7 @@ import argparse
 import datetime
 import logging
 import os
+import shlex
 import sys
 from typing import Any, cast
 
@@ -31,8 +32,7 @@ def _create_docking_prep(forcefield: str) -> Any:
         from .docking import DockingPrep
     except ImportError:
         logger.error(
-            "Docking preparation requires OpenMM. "
-            "Install it with `pip install synth-pdb[physics]`."
+            "Docking preparation requires OpenMM. Install it with `pip install synth-pdb[physics]`."
         )
         raise SystemExit(2) from None
     return DockingPrep(forcefield)
@@ -49,8 +49,17 @@ class CLIFormatter(logging.Formatter):
         return formatted_msg
 
 
-def _build_command_string(args: argparse.Namespace) -> str:
-    """Build a command string from parsed arguments for PDB header."""
+def _build_command_string(args: argparse.Namespace, argv: list[str] | None = None) -> str:
+    """Build the command string recorded in the PDB header (REMARK 3).
+
+    When ``argv`` (the real command-line arguments) is given, it is recorded
+    verbatim, so every flag the user passed is captured and the command can be
+    re-run exactly. The reconstruction from ``args`` below is a fallback for
+    callers that only have a parsed Namespace; it covers a subset of flags.
+    """
+    if argv is not None:
+        return shlex.join(["synth-pdb", *argv])
+
     cmd_parts = ["synth-pdb"]
     if args.sequence:
         cmd_parts.append(f"--sequence {args.sequence}")
@@ -138,10 +147,26 @@ def _build_command_string(args: argparse.Namespace) -> str:
     return " ".join(cmd_parts)
 
 
-def main() -> None:
-    """Main function to parse arguments and generate the PDB file."""
+def build_parser() -> argparse.ArgumentParser:
+    """Build the ``synth-pdb`` command-line parser.
+
+    Kept separate from :func:`main` so documentation tooling and tests can
+    inspect every option without running a generation.
+    """
+    from synth_pdb import __version__
+
     parser = argparse.ArgumentParser(
-        description="Generate a PDB file with a random linear amino acid sequence."
+        prog="synth-pdb",
+        description=(
+            "Generate reproducible synthetic protein structures (PDB/mmCIF) for "
+            "software testing, teaching and controlled benchmarks."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="Show the installed synth-pdb version and exit.",
     )
     parser.add_argument(
         "--length",
@@ -196,7 +221,7 @@ def main() -> None:
     parser.add_argument(
         "--validate",
         action="store_true",
-        help="Run validation checks (bond lengths and angles, Ramachandran) on the generated PDB.",
+        help="Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics are reported as notes and do not count as violations.",
     )
     parser.add_argument(
         "--guarantee-valid",
@@ -746,9 +771,14 @@ def main() -> None:
         "--seed",
         type=int,
         default=None,
-        help="Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file.",
+        help="Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version.",
     )
+    return parser
 
+
+def main() -> None:
+    """Main function to parse arguments and generate the PDB file."""
+    parser = build_parser()
     args = parser.parse_args()
 
     # Set the logging level based on user input
@@ -1043,6 +1073,16 @@ def main() -> None:
 
         from .batch_generator import BatchedGenerator
         from .cryo_em import generate_density_map, save_mrc_file
+        from .cryo_em import HAS_MRCFILE
+
+        if not HAS_MRCFILE:
+            # Check before the (potentially slow) map calculation, and avoid a traceback.
+            logger.error(
+                "Cryo-EM mode writes MRC maps and requires the optional 'mrcfile' package. "
+                'Install it with: python -m pip install "synth-pdb[cryo-em]"'
+            )
+            sys.exit(1)
+            return
 
         target_sequence = args.sequence
         if not target_sequence:
@@ -1166,6 +1206,7 @@ def main() -> None:
 
     final_content: str | bytes | None = None
     final_violations: list[str] = []
+    final_warnings: list[str] = []
     min_violations_count = float("inf")
 
     generation_attempts = (
@@ -1177,8 +1218,14 @@ def main() -> None:
     internal_format = "pdb" if args.format == "pdb" else "cif"
     for attempt_num in range(1, generation_attempts + 1):
         logger.info(f"Generation attempt {attempt_num}/{generation_attempts}.")
+        # Each retry needs a different random stream, otherwise --seed makes every
+        # --guarantee-valid / --best-of-N attempt identical. Offsetting the seed by
+        # the attempt number keeps the whole run reproducible, and attempt 1 uses
+        # the user's seed unchanged.
+        attempt_seed = None if args.seed is None else args.seed + attempt_num - 1
         current_content: str | bytes = ""
         current_violations = []
+        current_warnings: list[str] = []
 
         try:
             # EDUCATIONAL NOTE - Polyglot Internal Pipeline:
@@ -1199,7 +1246,7 @@ def main() -> None:
                 solvent_model=args.solvent,
                 solvent_padding=args.solvent_padding,
                 keep_solvent=args.keep_solvent,
-                seed=args.seed,
+                seed=attempt_seed,
                 ph=args.ph,
                 cap_termini=args.cap_termini,
                 equilibrate=args.equilibrate,
@@ -1232,6 +1279,7 @@ def main() -> None:
                     validator = PDBValidator(structure_obj)
                     validator.validate_all()
                     current_violations = validator.get_violations()
+                    current_warnings = validator.get_warnings()
                     logger.debug(
                         f"Validator returned {len(current_violations)} violations for attempt {attempt_num}."
                     )
@@ -1269,6 +1317,7 @@ def main() -> None:
                     )
                     final_content = current_content
                     final_violations = current_violations
+                    final_warnings = current_warnings
                     break  # Exit loop, valid structure found
                 else:
                     logger.warning(
@@ -1284,6 +1333,7 @@ def main() -> None:
                     min_violations_count = len(current_violations)
                     final_content = current_content
                     final_violations = current_violations
+                    final_warnings = current_warnings
                     logger.info(
                         f"Attempt {attempt_num} yielded {len(current_violations)} violations (new minimum)."
                     )
@@ -1294,6 +1344,7 @@ def main() -> None:
             else:  # No guarantee-valid or best-of-N, just take the first one
                 final_content = current_content
                 final_violations = current_violations
+                final_warnings = current_warnings
                 break
 
         except (ValueError, TypeError, RuntimeError, Exception) as e:
@@ -1454,7 +1505,7 @@ def main() -> None:
             final_to_write: str | bytes
             if args.format == "pdb":
                 # For PDB, we use the standard assembler to add REMARKs
-                cmd_string = _build_command_string(args)
+                cmd_string = _build_command_string(args, argv=sys.argv[1:])
                 # We need atomic content only for assemble_pdb_content
                 # If refinement was run, final_pdb_atomic_content is set.
                 # Otherwise use final_content directly.
@@ -1506,6 +1557,12 @@ def main() -> None:
                     logger.info(
                         f"No violations found in the final PDB for {os.path.abspath(output_filename)}."
                     )
+                if final_warnings:
+                    logger.info(
+                        f"Sequence notes ({len(final_warnings)}; informational, not structural violations):"
+                    )
+                    for note in final_warnings:
+                        logger.info(f"  {note}")
 
                 if args.scorecard:
                     logger.info("Generating Integrated Scientific Defense Scorecard...")

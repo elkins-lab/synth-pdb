@@ -91,9 +91,9 @@ Verify your installation:
 synth-pdb --version
 ```
 
-Expected output:
+Expected output (the number matches your installed release):
 ```
-synth-pdb version 1.39.0
+synth-pdb 2.0.0
 ```
 
 Test basic functionality:

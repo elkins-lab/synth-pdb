@@ -219,6 +219,41 @@ RAMACHANDRAN_PRESETS: dict[str, dict[str, float]] = {
     },
 }
 
+# EDUCATIONAL NOTE - Proline backbone restriction:
+# Proline's side chain bonds back to its own backbone nitrogen, forming a
+# five-membered ring that locks the N-CA rotation. Proline phi is therefore
+# restricted to roughly -65 +/- 15 degrees. The beta-strand preset (phi = -135)
+# is impossible for proline; real prolines in strands keep phi near -65 and
+# adopt an extended psi.
+PROLINE_PHI: float = -65.0
+PROLINE_PHI_TOLERANCE: float = 25.0
+
+
+def proline_compatible_phi(phi: float) -> float:
+    """Return ``phi`` if L-proline can adopt it, otherwise the proline value.
+
+    The alpha (-57) and PPII (-75) presets already fall inside the allowed
+    window and pass through unchanged; beta/extended presets are replaced.
+    """
+    if abs(phi - PROLINE_PHI) <= PROLINE_PHI_TOLERANCE:
+        return phi
+    return PROLINE_PHI
+
+
+def rotamer_backbone_class(phi: float | None) -> str | None:
+    """Classify a residue's backbone for the backbone-dependent rotamer library.
+
+    Shared by the generator (to choose rotamers) and the validator (to check
+    them) so both always agree. Residues with phi in [-90, -30] degrees use the
+    "alpha" rotamer set; other defined phi values use "beta". Returns ``None``
+    when phi is undefined (e.g. the N-terminal residue), meaning either set is
+    acceptable.
+    """
+    if phi is None:
+        return None
+    return "alpha" if -90.0 <= phi <= -30.0 else "beta"
+
+
 # --- Ramachandran Probability Regions for Random Sampling ---
 # Based on Lovell et al. (2003) Proteins: Structure, Function and Bioinformatics
 # Used for realistic random conformation sampling

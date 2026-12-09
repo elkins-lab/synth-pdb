@@ -15,12 +15,15 @@ from .data import (
     BOND_LENGTH_C_O,
     BOND_LENGTH_CA_C,
     BOND_LENGTH_N_CA,
+    BOND_LENGTH_N_H,
     ONE_TO_THREE_LETTER_CODE,
     RAMACHANDRAN_PRESETS,
+    proline_compatible_phi,
 )
 from .geometry import (
     calculate_rmsd_to_average,
     find_medoid,
+    place_peptide_plane_atoms,
     position_atoms_batch,
     superimpose_batch,
 )
@@ -423,6 +426,12 @@ class BatchedGenerator:
         psi = np.full((b, length), preset["psi"])
         omega = np.full((b, length), 180.0)
 
+        # Proline's ring cannot reach beta/extended preset phi values (see data.py).
+        # Applied before D-mirroring so D-proline receives the mirrored value.
+        for i, full_res_name in enumerate(self.sequence):
+            if full_res_name.replace("D-", "") == "PRO":
+                phi[:, i] = proline_compatible_phi(float(preset["phi"]))
+
         # Apply D-amino acid chirality mirroring batch-wise
         for i, full_res_name in enumerate(self.sequence):
             if full_res_name.startswith("D-"):
@@ -535,6 +544,25 @@ class BatchedGenerator:
                     np.full(b, 180.0),
                 )
 
+        # 2b. Peptide-plane atoms: now that every N(i+1) is known, place each
+        # carbonyl O(i) and amide H(i+1) in the plane of their peptide bond
+        # (identical rule to the serial generator; see place_peptide_plane_atoms).
+        # Full-atom mode repeats this below using the superimposed residue atoms
+        # that are actually written out.
+        chain_starts = set(self.chain_start_indices)
+        for i in range(length - 1):
+            if (i + 1) in chain_starts:
+                continue
+            o_i, _ = place_peptide_plane_atoms(
+                backbone_coords[:, i * 4 + 1],
+                backbone_coords[:, i * 4 + 2],
+                backbone_coords[:, (i + 1) * 4],
+                backbone_coords[:, (i + 1) * 4 + 1],
+                bond_c_o=BOND_LENGTH_C_O,
+                bond_n_h=BOND_LENGTH_N_H,
+            )
+            backbone_coords[:, i * 4 + 3] = o_i
+
         # 3. Batch Sidechain Superimposition (Full-Atom Mode)
         if self.full_atom:
             fa_coords = np.zeros((b, self.total_atoms, 3))
@@ -584,6 +612,26 @@ class BatchedGenerator:
                 res_atom_names = self.template_atom_names[i]
                 if "O" in res_atom_names:
                     fa_coords[:, offset + res_atom_names.index("O")] = target_o
+
+            # Peptide-plane O(i) / H(i+1) from the final full-atom N, CA, C
+            # (same rule and same input atoms as the serial generator).
+            for i in range(length - 1):
+                if (i + 1) in chain_starts:
+                    continue
+                names_i, names_j = self.template_atom_names[i], self.template_atom_names[i + 1]
+                off_i, off_j = self.offsets[i], self.offsets[i + 1]
+                o_i, h_j = place_peptide_plane_atoms(
+                    fa_coords[:, off_i + names_i.index("CA")],
+                    fa_coords[:, off_i + names_i.index("C")],
+                    fa_coords[:, off_j + names_j.index("N")],
+                    fa_coords[:, off_j + names_j.index("CA")],
+                    bond_c_o=BOND_LENGTH_C_O,
+                    bond_n_h=BOND_LENGTH_N_H,
+                )
+                if "O" in names_i:
+                    fa_coords[:, off_i + names_i.index("O")] = o_i
+                if "H" in names_j:
+                    fa_coords[:, off_j + names_j.index("H")] = h_j
 
             # Center structures that approach PDB coordinate limits (>500A)
             # (Protects against PDB coordinate field overflow for large ensembles)

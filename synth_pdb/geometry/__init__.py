@@ -10,6 +10,7 @@ from synth_pdb.geometry.dihedral import (
 )
 from synth_pdb.geometry.nerf import (
     place_atom,
+    place_peptide_plane_atoms,
     position_atom_3d_from_internal_coords,
 )
 from synth_pdb.geometry.rmsd import (
@@ -41,6 +42,7 @@ __all__ = [
     "calculate_dihedral_angle",
     "position_atom_3d_from_internal_coords",
     "place_atom",
+    "place_peptide_plane_atoms",
     "calculate_average_coords",
     "calculate_pairwise_rmsd",
     "calculate_rmsd",
