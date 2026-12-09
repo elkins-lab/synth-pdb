@@ -65,8 +65,8 @@ def _downstream_atoms(template: struc.AtomArray, pivot: int, anchor: int) -> np.
     while stack:
         current = stack.pop()
         partners, _ = bonds.get_bonds(current)
-        for partner in partners:
-            partner = int(partner)
+        for raw_partner in partners:
+            partner = int(raw_partner)
             if partner not in seen:
                 seen.add(partner)
                 moving.append(partner)
