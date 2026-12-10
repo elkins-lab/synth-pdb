@@ -3449,6 +3449,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label=" data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Functions:
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Functions:">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data.proline_compatible_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;proline_compatible_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data.rotamer_backbone_class" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rotamer_backbone_class
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -5525,6 +5570,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label=" data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Functions:
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Functions:">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data.proline_compatible_phi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;proline_compatible_phi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#synth_pdb.data.rotamer_backbone_class" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rotamer_backbone_class
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -5584,7 +5674,98 @@
 
 
 
+<h3 id="synth_pdb.data-functions">Functions:<a href="#synth_pdb.data-functions" class="headerlink" title="Permanent link">&para;</a></h3>
 
+<div class="doc doc-object doc-function">
+
+
+<h4 id="synth_pdb.data.proline_compatible_phi" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">proline_compatible_phi</span><span class="p">(</span><span class="n">phi</span><span class="p">)</span></code>
+
+<a href="#synth_pdb.data.proline_compatible_phi" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return <code>phi</code> if L-proline can adopt it, otherwise the proline value.</p>
+<p>The alpha (-57) and PPII (-75) presets already fall inside the allowed
+window and pass through unchanged; beta/extended presets are replaced.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>synth_pdb/data.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-232">232</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-233">233</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-234">234</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-235">235</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-236">236</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-237">237</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-238">238</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#synth_pdb.data.proline_compatible_phi--source--__codelineno-0-240">240</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-232"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-232" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-232"></a><span class="k">def</span><span class="w"> </span><span class="nf">proline_compatible_phi</span><span class="p">(</span><span class="n">phi</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-233"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-233" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-233"></a><span class="w">    </span><span class="sd">"""Return ``phi`` if L-proline can adopt it, otherwise the proline value.</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-234"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-234" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-234"></a>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-235"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-235" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-235"></a><span class="sd">    The alpha (-57) and PPII (-75) presets already fall inside the allowed</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-236"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-236" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-236"></a><span class="sd">    window and pass through unchanged; beta/extended presets are replaced.</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-237"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-237" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-237"></a><span class="sd">    """</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-238"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-238" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-238"></a>    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">phi</span> <span class="o">-</span> <span class="n">PROLINE_PHI</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">PROLINE_PHI_TOLERANCE</span><span class="p">:</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-239"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-239" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-239"></a>        <span class="k">return</span> <span class="n">phi</span>
+</span><span id="synth_pdb.data.proline_compatible_phi--source--__span-0-240"><a id="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-240" name="synth_pdb.data.proline_compatible_phi--source--__codelineno-0-240"></a>    <span class="k">return</span> <span class="n">PROLINE_PHI</span>
+</span></code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="synth_pdb.data.rotamer_backbone_class" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">rotamer_backbone_class</span><span class="p">(</span><span class="n">phi</span><span class="p">)</span></code>
+
+<a href="#synth_pdb.data.rotamer_backbone_class" class="headerlink" title="Permanent link">&para;</a></h4>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Classify a residue's backbone for the backbone-dependent rotamer library.</p>
+<p>Shared by the generator (to choose rotamers) and the validator (to check
+them) so both always agree. Residues with phi in [-90, -30] degrees use the
+"alpha" rotamer set; other defined phi values use "beta". Returns <code>None</code>
+when phi is undefined (e.g. the N-terminal residue), meaning either set is
+acceptable.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>synth_pdb/data.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-254">254</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-243"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-243" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-243"></a><span class="k">def</span><span class="w"> </span><span class="nf">rotamer_backbone_class</span><span class="p">(</span><span class="n">phi</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-244"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-244" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-244"></a><span class="w">    </span><span class="sd">"""Classify a residue's backbone for the backbone-dependent rotamer library.</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-245"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-245" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-245"></a>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-246"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-246" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-246"></a><span class="sd">    Shared by the generator (to choose rotamers) and the validator (to check</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-247"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-247" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-247"></a><span class="sd">    them) so both always agree. Residues with phi in [-90, -30] degrees use the</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-248"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-248" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-248"></a><span class="sd">    "alpha" rotamer set; other defined phi values use "beta". Returns ``None``</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-249"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-249" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-249"></a><span class="sd">    when phi is undefined (e.g. the N-terminal residue), meaning either set is</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-250"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-250" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-250"></a><span class="sd">    acceptable.</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-251"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-251" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-251"></a><span class="sd">    """</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-252"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-252" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-252"></a>    <span class="k">if</span> <span class="n">phi</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-253"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-253" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-253"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="synth_pdb.data.rotamer_backbone_class--source--__span-0-254"><a id="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-254" name="synth_pdb.data.rotamer_backbone_class--source--__codelineno-0-254"></a>    <span class="k">return</span> <span class="s2">"alpha"</span> <span class="k">if</span> <span class="o">-</span><span class="mf">90.0</span> <span class="o">&lt;=</span> <span class="n">phi</span> <span class="o">&lt;=</span> <span class="o">-</span><span class="mf">30.0</span> <span class="k">else</span> <span class="s2">"beta"</span>
+</span></code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
 
 
 

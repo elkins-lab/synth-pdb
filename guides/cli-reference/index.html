@@ -1131,6 +1131,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#complete-option-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Complete Option Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5818,6 +5829,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#complete-option-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Complete Option Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5839,13 +5861,16 @@
 
 
 <h1 id="command-line-reference">Command-Line Reference<a class="headerlink" href="#command-line-reference" title="Permanent link">&para;</a></h1>
-<p>This guide provides a comprehensive reference for the <code>synth-pdb</code> command-line interface.</p>
+<p>This guide summarizes the most-used <code>synth-pdb</code> options by task. The
+<a href="#complete-option-reference">Complete Option Reference</a> at the end lists <strong>every</strong>
+flag, generated directly from the CLI parser (<code>synth-pdb --help</code> shows the same
+information). Run <code>synth-pdb --version</code> to see which release you have installed.</p>
 <h2 id="basic-usage">Basic Usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h2>
 <p>The simplest way to use <code>synth-pdb</code> is to specify a sequence length:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>synth_pdb.main<span class="w"> </span>--length<span class="w"> </span><span class="m">20</span><span class="w"> </span>--output<span class="w"> </span>my_protein.pdb
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>synth-pdb<span class="w"> </span>--length<span class="w"> </span><span class="m">20</span><span class="w"> </span>--output<span class="w"> </span>my_protein.pdb
 </span></code></pre></div>
 <p>Or provide a specific amino acid sequence:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>synth_pdb.main<span class="w"> </span>--sequence<span class="w"> </span><span class="s2">"ALA-GLY-SER-THR-VAL"</span><span class="w"> </span>--output<span class="w"> </span>test.pdb
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>synth-pdb<span class="w"> </span>--sequence<span class="w"> </span><span class="s2">"ALA-GLY-SER-THR-VAL"</span><span class="w"> </span>--output<span class="w"> </span>test.pdb
 </span></code></pre></div>
 <h2 id="core-options">Core Options<a class="headerlink" href="#core-options" title="Permanent link">&para;</a></h2>
 <table>
@@ -5905,11 +5930,11 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>--validate</code></td>
-<td style="text-align: left;">Run validation checks (bond lengths, angles, Ramachandran).</td>
+<td style="text-align: left;">Run validation checks (bond lengths, angles, Ramachandran, clashes, rotamers). Sequence-composition heuristics are reported as notes, not violations.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--guarantee-valid</code></td>
-<td style="text-align: left;">Repeatedly generate until a valid structure is produced.</td>
+<td style="text-align: left;">Repeatedly generate until a structure with no violations is produced.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--max-attempts</code></td>
@@ -5929,7 +5954,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>--minimize</code></td>
-<td style="text-align: left;">Run physics-based energy minimization using OpenMM.</td>
+<td style="text-align: left;">Run physics-based energy minimization using OpenMM. Requires <code>pip install "synth-pdb[physics]"</code>; exits with an error if OpenMM is missing.</td>
 </tr>
 </tbody>
 </table>
@@ -6024,8 +6049,8 @@
 <ul>
 <li><code>generate</code>: (Default) Generate a single structure.</li>
 <li><code>decoys</code>: Generate an ensemble of structures (decoys).</li>
-<li><code>cryo-em</code>: Generate 3D density maps (MRC format) from structures or ensembles.</li>
-<li><code>saxs</code>: Simulate Small-Angle X-ray Scattering (SAXS) profiles.</li>
+<li><code>cryo-em</code>: Generate 3D density maps (MRC format) from structures or ensembles. Requires <code>pip install "synth-pdb[cryo-em]"</code>.</li>
+<li><code>saxs</code>: Simulate Small-Angle X-ray Scattering (SAXS) profiles. Requires <code>pip install "synth-pdb[saxs]"</code>.</li>
 <li><code>docking</code>: Prepare structures for docking (PQR format, charge assignment).</li>
 <li><code>pymol</code>: Generate PyMOL scripts for visualization.</li>
 <li><code>dataset</code>: Bulk generation for machine learning datasets.</li>
@@ -6047,14 +6072,14 @@
 <td style="text-align: left;">3.0</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>--grid-spacing</code></td>
-<td style="text-align: left;">Voxel size in Angstroms (Å).</td>
-<td style="text-align: left;">1.0</td>
+<td style="text-align: left;"><code>--n-decoys</code></td>
+<td style="text-align: left;">Number of ensemble members averaged into the map.</td>
+<td style="text-align: left;">10</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--mrc-output</code></td>
-<td style="text-align: left;">Filename for the output density map.</td>
-<td style="text-align: left;"><code>synthetic_map.mrc</code></td>
+<td style="text-align: left;">Filename for the output density map (voxel size is fixed at 1.0 Å).</td>
+<td style="text-align: left;"><code>synthetic_density.mrc</code></td>
 </tr>
 </tbody>
 </table>
@@ -6074,14 +6099,14 @@
 <td style="text-align: left;">0.5</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>--saxs-points</code></td>
-<td style="text-align: left;">Number of points in the <span class="arithmatex">\(I(q)\)</span> curve.</td>
-<td style="text-align: left;">51</td>
-</tr>
-<tr>
 <td style="text-align: left;"><code>--saxs-output</code></td>
 <td style="text-align: left;">Filename for the output <code>.dat</code> file.</td>
 <td style="text-align: left;"><code>synthetic_saxs.dat</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--plot-type</code></td>
+<td style="text-align: left;">SAXS plot type: <code>standard</code>, <code>kratky</code>, <code>guinier</code>, <code>all</code>.</td>
+<td style="text-align: left;"><code>standard</code></td>
 </tr>
 </tbody>
 </table>
@@ -6128,7 +6153,9 @@
 </tbody>
 </table>
 <h2 id="ai-training-benchmarking">AI Training &amp; Benchmarking<a class="headerlink" href="#ai-training-benchmarking" title="Permanent link">&para;</a></h2>
-<p><code>synth-pdb</code> includes a suite of scripts for training and validating GNN-based quality filters.</p>
+<p><code>synth-pdb</code> includes a suite of repository scripts (not installed with the package)
+for training and validating GNN-based quality filters. Their options belong to
+the scripts, not to the <code>synth-pdb</code> command.</p>
 <h3 id="gnn-training-scriptstrain_gnn_quality_filterpy">GNN Training (<code>scripts/train_gnn_quality_filter.py</code>)<a class="headerlink" href="#gnn-training-scriptstrain_gnn_quality_filterpy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -6167,8 +6194,493 @@
 </ul>
 <h2 id="visualization">Visualization<a class="headerlink" href="#visualization" title="Permanent link">&para;</a></h2>
 <p>Use the <code>--visualize</code> flag to open the generated structure in a browser-based 3D viewer (powered by 3Dmol.js).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>synth_pdb.main<span class="w"> </span>--sequence<span class="w"> </span><span class="s2">"MEELQK"</span><span class="w"> </span>--visualize
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>synth-pdb<span class="w"> </span>--sequence<span class="w"> </span><span class="s2">"MEELQK"</span><span class="w"> </span>--visualize
 </span></code></pre></div>
+<h2 id="complete-option-reference">Complete Option Reference<a class="headerlink" href="#complete-option-reference" title="Permanent link">&para;</a></h2>
+<!-- BEGIN GENERATED CLI OPTIONS (scripts/generate_cli_reference.py) -->
+
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Option</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: left;">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>-h</code>, <code>--help</code></td>
+<td style="text-align: left;">show this help message and exit</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--version</code></td>
+<td style="text-align: left;">Show the installed synth-pdb version and exit.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--length</code></td>
+<td style="text-align: left;">Length of the amino acid sequence (number of residues). Default: 10 (or inferred from --structure if provided).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--output</code></td>
+<td style="text-align: left;">Optional: Output filename. If not provided, a default name will be generated.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--format</code></td>
+<td style="text-align: left;">Output file format (pdb, cif, bcif). Default: pdb. Choices: <code>pdb</code>, <code>cif</code>, <code>bcif</code>.</td>
+<td style="text-align: left;"><code>pdb</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--log-level</code></td>
+<td style="text-align: left;">Set the logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL). Choices: <code>DEBUG</code>, <code>INFO</code>, <code>WARNING</code>, <code>ERROR</code>, <code>CRITICAL</code>.</td>
+<td style="text-align: left;"><code>INFO</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--prompt</code></td>
+<td style="text-align: left;">Natural language prompt to generate structures using an LLM.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--llm-backend</code></td>
+<td style="text-align: left;">Backend to use for --prompt. 'local' downloads and runs a model locally. 'openai' requires OPENAI_API_KEY. Choices: <code>local</code>, <code>openai</code>.</td>
+<td style="text-align: left;"><code>local</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--sequence</code></td>
+<td style="text-align: left;">Specify an amino acid sequence (e.g., 'AGV' or 'ALA-GLY-VAL'). Use ':' to separate multiple chains (e.g., 'ALA-GLY:SER-VAL'). Overrides random generation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--plausible-frequencies</code></td>
+<td style="text-align: left;">Use biologically plausible amino acid frequencies for random sequence generation (ignored if --sequence is provided).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--validate</code></td>
+<td style="text-align: left;">Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics are reported as notes and do not count as violations.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--guarantee-valid</code></td>
+<td style="text-align: left;">If set, repeatedly generate PDB files until a valid one (no violations) is produced. Implies --validate. Will stop after --max-attempts if no valid PDB is found.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--max-attempts</code></td>
+<td style="text-align: left;">Maximum number of regeneration attempts when --guarantee-valid is set.</td>
+<td style="text-align: left;"><code>100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--best-of-N</code></td>
+<td style="text-align: left;">Generate N PDBs, validate each, and select the one with the fewest violations. Implies --validate. Overrides --guarantee-valid.</td>
+<td style="text-align: left;"><code>1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--refine-clashes</code></td>
+<td style="text-align: left;">Number of iterations to refine generated PDB by minimally adjusting clashing atoms. Implies --validate. Applied after --guarantee-valid or --best-of-N selection.</td>
+<td style="text-align: left;"><code>0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--conformation</code></td>
+<td style="text-align: left;">Secondary structure conformation to generate. Options: alpha (default, alpha helix), beta (beta sheet), ppii (polyproline II), polyproline (alias for ppii), extended (stretched), random (random sampling). Choices: <code>alpha</code>, <code>beta</code>, <code>ppii</code>, <code>polyproline</code>, <code>extended</code>, <code>random</code>.</td>
+<td style="text-align: left;"><code>alpha</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--metal-ions</code></td>
+<td style="text-align: left;">Mechanism for handling metal cofactors (e.g. Zinc). 'auto' (default) scans for binding motifs and inserts ions. 'none' disables this. Choices: <code>auto</code>, <code>none</code>.</td>
+<td style="text-align: left;"><code>auto</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--structure</code></td>
+<td style="text-align: left;">Per-region conformation specification. Format: 'start-end:conformation,...'. Supports secondary structures (alpha, beta) and Turn types (typeI, typeII, typeVIII). Example: '1-10:alpha,11-14:typeII,15-20:beta'.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--restraints</code></td>
+<td style="text-align: left;">Optional: Path to an NMR NOE restraint file (.nef or .restraints) for RPF validation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--bmrb-id</code></td>
+<td style="text-align: left;">Optional: BMRB ID to fetch experimental NOE restraints for validation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--rdc-restraints</code></td>
+<td style="text-align: left;">Optional: Path to an NMR RDC restraint file for Q-factor validation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--shift-restraints</code></td>
+<td style="text-align: left;">Optional: Path to a chemical shift restraint file for validation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--scorecard</code></td>
+<td style="text-align: left;">Generate a comprehensive Integrated Scientific Defense Scorecard (Physics + ML + NMR + Interface).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--visualize</code></td>
+<td style="text-align: left;">Open generated structure in browser-based 3D viewer (uses 3Dmol.js). Interactive visualization with rotation, zoom, and style controls.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--optimize</code></td>
+<td style="text-align: left;">Run Monte Carlo side-chain optimization to minimize steric clashes (Advanced).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--minimize</code></td>
+<td style="text-align: left;">Run physics-based energy minimization using OpenMM (Phase 2). Requires 'openmm' installed.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cyclic</code></td>
+<td style="text-align: left;">Generate a head-to-tail cyclic peptide. Implies --minimize and disables --cap-termini.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--forcefield</code></td>
+<td style="text-align: left;">Forcefield to use for minimization (default: amber14-all.xml).</td>
+<td style="text-align: left;"><code>amber14-all.xml</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--platform</code></td>
+<td style="text-align: left;">Explicit OpenMM platform for hardware acceleration (default: auto-detect). Choices: <code>CUDA</code>, <code>Metal</code>, <code>OpenCL</code>, <code>CPU</code>, <code>Reference</code>.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--precision</code></td>
+<td style="text-align: left;">Numerical precision for GPU platforms (default: mixed for CUDA/OpenCL). Choices: <code>single</code>, <code>mixed</code>, <code>double</code>.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--solvent</code></td>
+<td style="text-align: left;">Solvent model for energy minimization and MD. Choices: <code>obc2</code>, <code>obc1</code>, <code>gbn</code>, <code>gbn2</code>, <code>hct</code>, <code>explicit</code>.</td>
+<td style="text-align: left;"><code>obc2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--solvent-padding</code></td>
+<td style="text-align: left;">Padding distance (nm) for the explicit water box (default: 1.0).</td>
+<td style="text-align: left;"><code>1.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--keep-solvent</code></td>
+<td style="text-align: left;">Retain explicit water (HOH) molecules in the final PDB. Default is to strip them.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--resolution</code></td>
+<td style="text-align: left;">Target resolution (Angstroms) for Cryo-EM density maps (for --mode cryo-em). Default 3.0A.</td>
+<td style="text-align: left;"><code>3.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--mrc-output</code></td>
+<td style="text-align: left;">Optional: Output MRC/CCP4 filename for Cryo-EM maps.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--q-max</code></td>
+<td style="text-align: left;">Maximum scattering vector q (A^-1) for SAXS profiles (for --mode saxs). Default 0.5.</td>
+<td style="text-align: left;"><code>0.5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--saxs-output</code></td>
+<td style="text-align: left;">Optional: Output .dat filename for synthetic SAXS profiles.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--plot-type</code></td>
+<td style="text-align: left;">Type of SAXS plot to generate with --visualize. Options: 'standard', 'kratky', 'guinier', 'all'. Choices: <code>standard</code>, <code>kratky</code>, <code>guinier</code>, <code>all</code>.</td>
+<td style="text-align: left;"><code>standard</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--mode</code></td>
+<td style="text-align: left;">Operation mode: 'generate' (default) single structure, 'decoys' ensemble, 'docking' preparation (PQR), 'pymol' visualization script, 'dataset' bulk generation, 'ai' structure interpolation/clustering, 'cryo-em' density map generation, 'saxs' scattering curve simulation. Choices: <code>generate</code>, <code>decoys</code>, <code>docking</code>, <code>pymol</code>, <code>dataset</code>, <code>ai</code>, <code>cryo-em</code>, <code>saxs</code>.</td>
+<td style="text-align: left;"><code>generate</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--n-decoys</code></td>
+<td style="text-align: left;">Number of decoys to generate (for --mode decoys).</td>
+<td style="text-align: left;"><code>10</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--rmsd-range</code></td>
+<td style="text-align: left;">Target RMSD range in Angstroms 'min-max' (for --mode decoys).</td>
+<td style="text-align: left;"><code>0.0-999.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--hard</code></td>
+<td style="text-align: left;">Enable 'hard decoy' mode (threading, shuffling, drift) for AI support.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--template-sequence</code></td>
+<td style="text-align: left;">Sequence to use for backbone folding when threading (for --mode decoys).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--shuffle-sequence</code></td>
+<td style="text-align: left;">Shuffle residue labels in the final decoy (for --mode decoys).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--drift</code></td>
+<td style="text-align: left;">Maximum torsion angle drift in degrees to apply for conformational noise.</td>
+<td style="text-align: left;"><code>0.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--input-pdb</code></td>
+<td style="text-align: left;">Input PDB file path (required for --mode docking and --mode pymol).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--input-nef</code></td>
+<td style="text-align: left;">Input NEF file path (required for --mode pymol).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--output-pml</code></td>
+<td style="text-align: left;">Output PyMOL script path (for --mode pymol).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-nef</code></td>
+<td style="text-align: left;">Generate synthetic NMR data (NOE restraints) in NEF format.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--noe-cutoff</code></td>
+<td style="text-align: left;">Distance cutoff (Angstroms) for synthetic NOEs (default 5.0).</td>
+<td style="text-align: left;"><code>5.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--nef-output</code></td>
+<td style="text-align: left;">Optional: Output NEF filename.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-pymol</code></td>
+<td style="text-align: left;">Generate a PyMOL script (.pml) to visualize the synthetic NEF restraints on the structure.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-relax</code></td>
+<td style="text-align: left;">Generate synthetic NMR relaxation data (R1, R2, NOE) in NEF format.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--field</code></td>
+<td style="text-align: left;">Proton Larmor frequency in MHz for relaxation calculation (default 600.0).</td>
+<td style="text-align: left;"><code>600.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--tumbling-time</code></td>
+<td style="text-align: left;">Global rotational correlation time (tau_m) in nanoseconds (default 10.0).</td>
+<td style="text-align: left;"><code>10.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-shifts</code></td>
+<td style="text-align: left;">Generate synthetic Chemical Shift data (H, N, CA, CB, C) based on secondary structure.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--shift-output</code></td>
+<td style="text-align: left;">Optional: Output NEF filename for chemical shifts.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--shift-predictor</code></td>
+<td style="text-align: left;">Chemical shift predictor to use with --gen-shifts. EDUCATIONAL NOTE - Predictor Selection: 'shiftx2' (default): prefers the SHIFTX2 external binary (Han et al., 2011, J Biomol NMR 50:43), falls back automatically to the empirical method if the SHIFTX2 binary is not installed. 'empirical': uses the SPARTA+-style empirical table method directly (Shen &amp; Bax, 2010, J Biomol NMR 48:13), always available with no external dependencies. Use 'empirical' for reproducible CI/CD pipelines. Choices: <code>shiftx2</code>, <code>empirical</code>.</td>
+<td style="text-align: left;"><code>shiftx2</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-couplings</code></td>
+<td style="text-align: left;">Generate synthetic 3J(HN-HA) scalar couplings based on phi angles.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--coupling-output</code></td>
+<td style="text-align: left;">Optional: Output CSV filename for J-couplings.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--output-rdcs</code></td>
+<td style="text-align: left;">Generate synthetic backbone N-H Residual Dipolar Coupling (RDC) data and export to a CSV file (columns: res_id, residue, RDC_NH_Hz). The structure must contain amide H atoms - use --minimize to add protons via OpenMM. Alignment tensor defaults: Da=10 Hz, R=0.1. Based on: Tjandra &amp; Bax (1997), Science 278:1111.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--rdc-da</code></td>
+<td style="text-align: left;">Axial component of the alignment tensor Da in Hz (default: 10.0). Da controls the overall magnitude of the RDC values. Typical experimental range: 5-25 Hz for dilute liquid crystal or phage-based alignment media (Tjandra &amp; Bax, 1997; Hansen et al., 2000, J Biomol NMR 14:85).</td>
+<td style="text-align: left;"><code>10.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--rdc-r</code></td>
+<td style="text-align: left;">Rhombicity R of the alignment tensor, 0 &lt;= R &lt;= 2/3 (default: 0.1). R=0 = axially symmetric tensor (simplest case; measurement in rod-like media). R=2/3 = maximum rhombicity. Increasing R breaks the degeneracy between bond vectors related by rotation about the tensor Z-axis, providing additional orientational information. Reference: Clore et al. (1998), J Magn Reson, 133, 216-221.</td>
+<td style="text-align: left;"><code>0.1</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-cd</code></td>
+<td style="text-align: left;">Generate synthetic Circular Dichroism (CD) spectrum based on secondary structure.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--export-constraints</code></td>
+<td style="text-align: left;">Export contact map constraints for modeling (e.g. AlphaFold, CASP). Specify output filename.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--constraint-format</code></td>
+<td style="text-align: left;">Format for constraint export (default: casp). casp=RR format. Choices: <code>casp</code>, <code>csv</code>.</td>
+<td style="text-align: left;"><code>casp</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--constraint-cutoff</code></td>
+<td style="text-align: left;">Distance cutoff (Angstroms) for binary contacts (default: 8.0).</td>
+<td style="text-align: left;"><code>8.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--export-torsion</code></td>
+<td style="text-align: left;">Export backbone torsion angles (Phi, Psi, Omega) to a file. Specify output filename.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--torsion-format</code></td>
+<td style="text-align: left;">Format for torsion angle export (default: csv). Choices: <code>csv</code>, <code>json</code>.</td>
+<td style="text-align: left;"><code>csv</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--gen-msa</code></td>
+<td style="text-align: left;">Generate synthetic Multiple Sequence Alignment (MSA) via simulated evolution.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--msa-depth</code></td>
+<td style="text-align: left;">Number of sequences to generate for MSA (default: 100).</td>
+<td style="text-align: left;"><code>100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--evolution-temp</code></td>
+<td style="text-align: left;">Thermal Noise of MSA MCMC evolution (default: 1.5). Higher means more sequence divergence.</td>
+<td style="text-align: left;"><code>1.5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--export-distogram</code></td>
+<td style="text-align: left;">Export NxN Distance Matrix (Distogram) to a file. Specify output filename.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--distogram-format</code></td>
+<td style="text-align: left;">Format for distogram export (default: json). Choices: <code>json</code>, <code>csv</code>, <code>npz</code>.</td>
+<td style="text-align: left;"><code>json</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cap-termini</code></td>
+<td style="text-align: left;">Add N-terminal Acetyl (ACE) and C-terminal N-methylamide (NME) caps.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--ph</code></td>
+<td style="text-align: left;">pH for determining protonation states (default: 7.4). Affects Histidine (HIS/HIP/HIE).</td>
+<td style="text-align: left;"><code>7.4</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--cis-proline-frequency</code></td>
+<td style="text-align: left;">Probability (0.0-1.0) of Proline adopting the Cis conformation (default: 0.05).</td>
+<td style="text-align: left;"><code>0.05</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--phosphorylation-rate</code></td>
+<td style="text-align: left;">Probability (0.0-1.0) of Ser/Thr/Tyr phosphorylation (default: 0.0).</td>
+<td style="text-align: left;"><code>0.0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--equilibrate</code></td>
+<td style="text-align: left;">Run Molecular Dynamics equilibration (at 300K) after minimization. Requires OpenMM.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--num-samples</code></td>
+<td style="text-align: left;">Number of samples to generate for the dataset (for --mode dataset). Default: 100.</td>
+<td style="text-align: left;"><code>100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--min-length</code></td>
+<td style="text-align: left;">Minimum sequence length for dataset samples (for --mode dataset). Default: 10.</td>
+<td style="text-align: left;"><code>10</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--max-length</code></td>
+<td style="text-align: left;">Maximum sequence length for dataset samples (for --mode dataset). Default: 50.</td>
+<td style="text-align: left;"><code>50</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--train-ratio</code></td>
+<td style="text-align: left;">Ratio of samples to split into training set (for --mode dataset). Default: 0.8.</td>
+<td style="text-align: left;"><code>0.8</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--md-steps</code></td>
+<td style="text-align: left;">Number of MD steps for equilibration (default: 1000 approx 2ps).</td>
+<td style="text-align: left;"><code>1000</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--dataset-format</code></td>
+<td style="text-align: left;">Output format for dataset generation (default: pdb). 'npz' produces compressed arrays. Choices: <code>pdb</code>, <code>npz</code>.</td>
+<td style="text-align: left;"><code>pdb</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--quality-filter</code>, <code>--include-ml</code></td>
+<td style="text-align: left;">Enable Random Forest-based structure quality filtering. Rejects structures that score below the cutoff on geometric quality metrics (Ramachandran, clashes, bond lengths).</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--quality-score-cutoff</code></td>
+<td style="text-align: left;">Minimum confidence score (0.0-1.0) for structure quality filter (default: 0.5).</td>
+<td style="text-align: left;"><code>0.5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--ai-op</code></td>
+<td style="text-align: left;">Operation to perform in 'ai' mode. Choices: <code>interpolate</code>, <code>cluster</code>.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--start-pdb</code></td>
+<td style="text-align: left;">Start PDB file for interpolation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--end-pdb</code></td>
+<td style="text-align: left;">End PDB file for interpolation.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--input-pattern</code></td>
+<td style="text-align: left;">Glob pattern for input PDB files (e.g., 'decoys/*.pdb') for clustering.</td>
+<td style="text-align: left;">-</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--n-clusters</code></td>
+<td style="text-align: left;">Number of clusters to form in 'ai' clustering mode (default: 5).</td>
+<td style="text-align: left;"><code>5</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--steps</code></td>
+<td style="text-align: left;">Number of steps for interpolation (default: 10).</td>
+<td style="text-align: left;"><code>10</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>--seed</code></td>
+<td style="text-align: left;">Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version.</td>
+<td style="text-align: left;">-</td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED CLI OPTIONS -->
 
 
 
