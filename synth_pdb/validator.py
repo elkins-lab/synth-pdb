@@ -22,6 +22,7 @@ from .data import (
     POSITIVE_AMINO_ACIDS,
     RAMACHANDRAN_POLYGONS,
     VAN_DER_WAALS_RADII,
+    rotamer_backbone_class,
 )
 from .geometry import (
     calculate_angle,
@@ -74,6 +75,7 @@ class PDBValidator:
         self.grouped_atoms = self._group_atoms_by_residue()
         self.sequences_by_chain = self._get_sequences_by_chain()
         self.violations = []  # Stores detected violations
+        self.warnings: list[str] = []  # Non-structural notes (sequence heuristics)
 
     @staticmethod
     def _parse_atom_array(array: "struc.AtomArray") -> list[dict[str, Any]]:
@@ -685,8 +687,16 @@ class PDBValidator:
         return float(calculate_dihedral(p1, p2, p3, p4))
 
     def get_violations(self) -> list[str]:
-        """Returns a list of detected violations."""
+        """Returns a list of detected structural violations."""
         return self.violations
+
+    def get_warnings(self) -> list[str]:
+        """Returns non-structural warnings, such as sequence-composition heuristics.
+
+        Warnings are reported but do not count as violations, so they do not cause
+        ``--guarantee-valid`` or ``--best-of-N`` to reject a structure.
+        """
+        return self.warnings
 
     def validate_bond_lengths(self, tolerance: float = 0.05) -> None:
         """Validates backbone bond lengths (N-CA, CA-C, C-O, C-N peptide bond) against standard values."""
@@ -1257,9 +1267,21 @@ class PDBValidator:
         max_consecutive_charged: int = 4,
         max_hydrophobic_stretch: int = 10,
         pro_pro_pro_rare: int = 2,
+        as_warnings: bool = False,
     ) -> None:
-        """Checks for biologically improbable amino acid sequence patterns."""
+        """Checks for biologically improbable amino acid sequence patterns.
+
+        These are statistical heuristics about the *sequence* (e.g. an odd number of
+        cysteines), not defects in the generated coordinates. Regenerating a structure
+        cannot change a user-supplied sequence, so ``validate_all`` records them as
+        warnings (see ``get_warnings``) rather than violations.
+
+        Args:
+            as_warnings: If True, append findings to ``self.warnings`` instead of
+                ``self.violations``.
+        """
         logger.info("Performing sequence improbability validation.")
+        findings = self.warnings if as_warnings else self.violations
 
         for chain_id, sequence in self.sequences_by_chain.items():
             if not sequence:
@@ -1272,7 +1294,7 @@ class PDBValidator:
                     consecutive_charged_count += 1
                 else:
                     if consecutive_charged_count > max_consecutive_charged:
-                        self.violations.append(
+                        findings.append(
                             f"Sequence improbability (Charge Cluster): Chain {chain_id}, "
                             f"Residues {i - consecutive_charged_count + 1} to {i} contain "
                             f"{consecutive_charged_count} consecutive charged residues."
@@ -1280,7 +1302,7 @@ class PDBValidator:
                     consecutive_charged_count = 0
             # Check after loop for sequences ending with charged cluster
             if consecutive_charged_count > max_consecutive_charged:
-                self.violations.append(
+                findings.append(
                     f"Sequence improbability (Charge Cluster): Chain {chain_id}, "
                     f"Residues {len(sequence) - consecutive_charged_count + 1} to {len(sequence)} contain "
                     f"{consecutive_charged_count} consecutive charged residues."
@@ -1305,7 +1327,7 @@ class PDBValidator:
                             and res2 in POSITIVE_AMINO_ACIDS
                             and res3 in NEGATIVE_AMINO_ACIDS
                         ):
-                            self.violations.append(
+                            findings.append(
                                 f"Sequence improbability (Alternating Charges): Chain {chain_id}, "
                                 f"Residues {i + 1}-{i + 3} show alternating charges: {res1}-{res2}-{res3}."
                             )
@@ -1317,7 +1339,7 @@ class PDBValidator:
                     consecutive_hydrophobic_count += 1
                 else:
                     if consecutive_hydrophobic_count > max_hydrophobic_stretch:
-                        self.violations.append(
+                        findings.append(
                             f"Sequence improbability (Hydrophobic Stretch): Chain {chain_id}, "
                             f"Residues {i - consecutive_hydrophobic_count + 1} to {i} contain "
                             f"{consecutive_hydrophobic_count} consecutive hydrophobic residues."
@@ -1325,7 +1347,7 @@ class PDBValidator:
                     consecutive_hydrophobic_count = 0
             # Check after loop for sequences ending with hydrophobic stretch
             if consecutive_hydrophobic_count > max_hydrophobic_stretch:
-                self.violations.append(
+                findings.append(
                     f"Sequence improbability (Hydrophobic Stretch): Chain {chain_id}, "
                     f"Residues {len(sequence) - consecutive_hydrophobic_count + 1} to {len(sequence)} contain "
                     f"{consecutive_hydrophobic_count} consecutive hydrophobic residues."
@@ -1350,7 +1372,7 @@ class PDBValidator:
                             and res2 in HYDROPHOBIC_AMINO_ACIDS
                             and res3 in POLAR_UNCHARGED_AMINO_ACIDS
                         ):
-                            self.violations.append(
+                            findings.append(
                                 f"Sequence improbability (Alternating H-P): Chain {chain_id}, "
                                 f"Residues {i + 1}-{i + 3} show alternating Hydrophobic-Polar pattern: {res1}-{res2}-{res3}."
                             )
@@ -1362,14 +1384,14 @@ class PDBValidator:
                     consecutive_proline_count += 1
                 else:
                     if consecutive_proline_count > pro_pro_pro_rare:  # More than 2 consecutive Pro
-                        self.violations.append(
+                        findings.append(
                             f"Sequence improbability (Proline Cluster): Chain {chain_id}, "
                             f"Residues {i - consecutive_proline_count + 1} to {i} contain "
                             f"{consecutive_proline_count} consecutive Prolines (> {pro_pro_pro_rare})."
                         )
                     consecutive_proline_count = 0
             if consecutive_proline_count > pro_pro_pro_rare:
-                self.violations.append(
+                findings.append(
                     f"Sequence improbability (Proline Cluster): Chain {chain_id}, "
                     f"Residues {len(sequence) - consecutive_proline_count + 1} to {len(sequence)} contain "
                     f"{consecutive_proline_count} consecutive Prolines (> {pro_pro_pro_rare})."
@@ -1378,7 +1400,7 @@ class PDBValidator:
             # Proline after Glycine (GP) is uncommon
             for i in range(len(sequence) - 1):
                 if sequence[i] == "GLY" and sequence[i + 1] == "PRO":
-                    self.violations.append(
+                    findings.append(
                         f"Sequence improbability (Gly-Pro): Chain {chain_id}, "
                         f"Residue {i + 1}-{i + 2} shows uncommon Glycine-Proline sequence."
                     )
@@ -1389,7 +1411,7 @@ class PDBValidator:
                 if res_name == "CYS":
                     cysteine_count += 1
             if cysteine_count % 2 != 0:
-                self.violations.append(
+                findings.append(
                     f"Sequence improbability (Cysteine Count): Chain {chain_id} contains "
                     f"an odd number of Cysteine residues ({cysteine_count}). Odd Cys residues are rare without disulfide partners."
                 )
@@ -1397,7 +1419,7 @@ class PDBValidator:
             # Cys-Cys sequences (without geometry check for now)
             for i in range(len(sequence) - 1):
                 if sequence[i] == "CYS" and sequence[i + 1] == "CYS":
-                    self.violations.append(
+                    findings.append(
                         f"Sequence improbability (Cys-Cys): Chain {chain_id}, "
                         f"Residues {i + 1}-{i + 2} contains consecutive Cysteine residues. "
                         f"Requires careful geometry for disulfide bonds."
@@ -1407,13 +1429,13 @@ class PDBValidator:
             for i in range(len(sequence) - 1):
                 pair = (sequence[i], sequence[i + 1])
                 if pair == ("PRO", "GLY"):
-                    self.violations.append(
+                    findings.append(
                         f"Sequence improbability (Pro-Gly Turn Motif): Chain {chain_id}, "
                         f"Residues {i + 1}-{i + 2} shows uncommon Proline-Glycine motif (PG). "
                         f"Usually (GP) for beta-turns."
                     )
                 if pair == ("ASN", "GLY"):
-                    self.violations.append(
+                    findings.append(
                         f"Sequence improbability (Asn-Gly Turn Motif): Chain {chain_id}, "
                         f"Residues {i + 1}-{i + 2} shows uncommon Asparagine-Glycine motif (NG). "
                         f"Often found in beta-turns, but flagging for review."
@@ -1582,11 +1604,11 @@ class PDBValidator:
                             current_res["C"]["coords"],
                         )
 
-                # Classify Backbone:
-                # -30 to -90 implies Alpha Helix. Everything else treated as Beta/Other for now.
-                backbone_type = "beta"
-                if phi is not None and -90.0 <= phi <= -30.0:
-                    backbone_type = "alpha"
+                # Classify Backbone with the same rule the generator uses:
+                # phi in [-90, -30] -> alpha set; other phi -> beta set; no phi
+                # (N-terminus) -> either set is acceptable.
+                backbone_class = rotamer_backbone_class(phi)
+                backbone_type = backbone_class or "undefined"
 
                 # 2. Calculate Measure Chi Angles
                 measured_chis = {}
@@ -1620,9 +1642,13 @@ class PDBValidator:
 
                 # 3. Check against Library
                 # library_entry is a list of valid rotamers: [{'chi1': [-60], ...}, ...]
-                library_entry = BACKBONE_DEPENDENT_ROTAMER_LIBRARY.get(res_name, {}).get(
-                    backbone_type
-                )
+                residue_library = BACKBONE_DEPENDENT_ROTAMER_LIBRARY.get(res_name, {})
+                if backbone_class is None:
+                    library_entry = residue_library.get("alpha", []) + residue_library.get(
+                        "beta", []
+                    )
+                else:
+                    library_entry = residue_library.get(backbone_class, [])
 
                 if not library_entry:
                     # Fallback or skip if not found
@@ -2048,11 +2074,12 @@ class PDBValidator:
         """Run all validation checks."""
         logger.info("Running all validation checks.")
         self.violations = []  # Reset violations before running all checks
+        self.warnings = []
         self.validate_bond_lengths()
         self.validate_bond_angles()
         self.validate_ramachandran()
         self.validate_steric_clashes()
         self.validate_peptide_plane()
-        self.validate_sequence_improbabilities()
+        self.validate_sequence_improbabilities(as_warnings=True)
         self.validate_chirality()
         self.validate_side_chain_rotamers()

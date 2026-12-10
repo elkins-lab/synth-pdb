@@ -152,48 +152,75 @@ class TestGenerateDatasetBalance(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Test 4: "Good" vs "random" conformations are feature-separable
+# Test 4: "Good" structures are feature-separable from genuinely bad ones
 # ---------------------------------------------------------------------------
 
 
+def _distorted(pdb_text: str, rng: np.random.Generator) -> str:
+    """Apply the same 0.5 A coordinate noise the training script uses for its
+    'Bad (Distorted)' class."""
+    import io
+
+    import biotite.structure.io.pdb as pdb_io
+
+    structure = pdb_io.PDBFile.read(io.StringIO(pdb_text)).get_structure(model=1)
+    structure.coord += rng.normal(0, 0.5, structure.coord.shape)
+    out = io.StringIO()
+    pdb_file = pdb_io.PDBFile()
+    pdb_file.set_structure(structure)
+    pdb_file.write(out)
+    return out.getvalue()
+
+
 class TestFeatureSeparability(unittest.TestCase):
-    """Validates the medium-severity concern: 'random' conformation must produce
-    measurably worse Ramachandran statistics than 'alpha' (Good).
-    Fails if the two classes are indistinguishable on the primary feature.
+    """The primary quality feature (Ramachandran favored %) must separate good
+    structures from genuinely bad ones.
+
+    History: this test originally used conformation="random" as the bad class.
+    That only worked because of a generator bug (phi and psi drawn from
+    different Ramachandran basins). Random coils are now sampled from favored
+    regions as intended, so they are valid structures, not negative examples.
     """
 
-    def test_good_vs_random_ramachandran_separation(self):
+    def test_good_vs_distorted_ramachandran_separation(self):
         from synth_pdb.generator import generate_pdb_content
         from synth_pdb.quality.features import extract_quality_features
 
-        n_each = 5  # Small - this is a unit test, not a training run
+        rng = np.random.default_rng(0)
         good_rama = []
         bad_rama = []
-
-        for _ in range(n_each):
-            pdb = generate_pdb_content(length=20, conformation="alpha", minimize_energy=False)
-            feat = extract_quality_features(pdb)
-            good_rama.append(feat[0])  # ramachandran_favored_pct
-
-        for _ in range(n_each):
-            pdb = generate_pdb_content(length=20, conformation="random", minimize_energy=False)
-            feat = extract_quality_features(pdb)
-            bad_rama.append(feat[0])
+        for seed in range(5):  # Small - this is a unit test, not a training run
+            clean = generate_pdb_content(
+                length=20, conformation="alpha", minimize_energy=False, seed=seed
+            )
+            good_rama.append(extract_quality_features(clean)[0])
+            bad_rama.append(extract_quality_features(_distorted(clean, rng))[0])
 
         mean_good = np.mean(good_rama)
         mean_bad = np.mean(bad_rama)
-
         self.assertGreater(
             mean_good,
-            mean_bad + 5.0,
+            mean_bad + 30.0,
             msg=(
                 f"Ramachandran favored % is not clearly separated: "
-                f"Good mean={mean_good:.1f}%, Random mean={mean_bad:.1f}%. "
-                "The 'random' conformation does not produce meaningfully worse "
-                "Ramachandran statistics than 'alpha'. Consider a different or "
-                "additional 'bad' conformation for training data diversity."
+                f"Good mean={mean_good:.1f}%, Distorted mean={mean_bad:.1f}%."
             ),
         )
+
+    def test_random_coil_is_ramachandran_favored(self):
+        """Random coils sample favored regions, so they should not look 'bad'."""
+        from synth_pdb.generator import generate_pdb_content
+        from synth_pdb.quality.features import extract_quality_features
+
+        favored = [
+            extract_quality_features(
+                generate_pdb_content(
+                    length=20, conformation="random", minimize_energy=False, seed=seed
+                )
+            )[0]
+            for seed in range(5)
+        ]
+        self.assertGreaterEqual(np.mean(favored), 85.0, msg=f"favored %: {favored}")
 
 
 if __name__ == "__main__":

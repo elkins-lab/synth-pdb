@@ -36,6 +36,16 @@ def extract_atomic_content(full_pdb_content: str) -> str:
     return "\n".join(atomic_lines)
 
 
+def _package_version() -> str:
+    """Return the installed synth-pdb version (``"unknown"`` if unavailable)."""
+    try:
+        from synth_pdb import __version__
+
+        return str(__version__)
+    except ImportError:  # pragma: no cover - only during partial installs
+        return "unknown"
+
+
 def create_pdb_header(
     sequence_length: int,
     date: str | None = None,
@@ -64,11 +74,13 @@ def create_pdb_header(
         "REMARK 2  Coordinates are idealized and do not reflect real-world physics."
     )
 
-    # Add command-line arguments for reproducibility (REMARK 3)
+    # Provenance (REMARK 3): the generating synth-pdb version is always recorded,
+    # because the same command can produce different coordinates in other
+    # releases. The exact command line is added when known (CLI runs).
+    header_lines.append("REMARK 3  ")
+    header_lines.append("REMARK 3  GENERATION PARAMETERS:")
+    header_lines.append(f"REMARK 3  SYNTH-PDB VERSION: {_package_version()}")
     if command_args:
-        header_lines.append("REMARK 3  ")
-        header_lines.append("REMARK 3  GENERATION PARAMETERS:")
-
         # Split command into multiple lines if needed (PDB REMARK lines are max 80 chars)
         # Format: "REMARK 3  " = 10 chars, leaving 70 chars for content
         if len(command_args) <= 68:  # 10 + 68 = 78, leaving some margin
@@ -81,7 +93,7 @@ def create_pdb_header(
                 chunk = command_args[i : i + 68]
                 header_lines.append(f"REMARK 3    {chunk}")
 
-        header_lines.append("REMARK 3  ")
+    header_lines.append("REMARK 3  ")
 
     header_lines.append(
         f"COMPND    MOL_ID: 1; MOLECULE: LINEAR PEPTIDE; CHAIN: A; LENGTH: {sequence_length};"

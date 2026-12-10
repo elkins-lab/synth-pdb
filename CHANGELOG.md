@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Generated coordinates for a given seed differ from 2.0.0 because of the
+geometry fixes below. Each PDB header now records the synth-pdb version, so
+older files remain traceable.
+
+### Fixed
+- **Side-chain rotamers**: the generator now applies every chi angle of the
+  selected rotamer (chi1-chi4), not only chi1. Previously chi2+ were left at the
+  ideal-template values, so the built-in validator flagged most default
+  structures as rotamer outliers.
+- **Peptide-plane geometry**: the carbonyl O(i) and amide H(i+1) are now placed
+  in the plane of their peptide bond in both `generate_pdb_content` and
+  `BatchedGenerator`. A fixed N-CA-C-O dihedral of 180 degrees pushed O out of
+  plane (into the next residue's H for beta strands).
+- **Random conformations**: the psi chosen for each residue is now reused when
+  placing the next residue. It was previously re-sampled, pairing phi from one
+  Ramachandran basin with psi from another; the same bug meant `--drift`
+  noise on psi never reached the coordinates.
+- **Proline phi**: preset conformations no longer give proline the
+  physically impossible beta/extended phi (-135/-120 degrees); proline uses
+  phi = -65 degrees where the preset falls outside its allowed range.
+- **Rotamer library selection**: generator and validator now use one shared
+  rule (`rotamer_backbone_class`) to choose alpha vs beta rotamer sets; the
+  validator accepts either set for residues with undefined phi (N-terminus).
+- Together these take default 15-residue structures from 4-22 validator
+  violations to ~0, so `--guarantee-valid` succeeds in a few attempts instead
+  of exhausting `--max-attempts`.
+- `--minimize` / `--equilibrate` without OpenMM now exit with an error
+  (`ImportError` from the Python API) instead of writing an un-minimized file
+  whose header claimed minimization.
+- `--mode cryo-em` without `mrcfile` now exits with an install hint instead of a
+  traceback; SAXS and cryo-EM errors point to the matching extras.
+- Cap scikit-learn below 1.10 in the `ai`, `gnn`, `full` and `dev` extras: the
+  bundled quality-filter model cannot be loaded by scikit-learn 1.10, which made
+  `--quality-filter` silently skip filtering.
+
+### Added
+- `synth-pdb --version`.
+- PDB headers record the synth-pdb version and the exact command line
+  (previously a partial reconstruction that omitted many flags).
+- `PDBValidator.get_warnings()`: sequence-composition heuristics (e.g. odd
+  cysteine count) are reported as warnings by `validate_all()` and no longer
+  count as structural violations, so they cannot block `--guarantee-valid`.
+- `synth_pdb.main.build_parser()`, a generated "Complete Option Reference" in
+  the CLI docs (`scripts/generate_cli_reference.py`), and a test that fails if
+  the docs mention flags the CLI does not accept.
+
+### Changed
+- Requires Python 3.11+ (3.10 reached end of life and was not tested in CI).
+- Package metadata points to the `elkins-lab` repository and documentation
+  site; `CITATION.cff` and the bioconda recipe are updated to 2.0.0.
+
+### Removed
+- Documentation for flags the CLI never accepted: `--minimization-k`,
+  `--minimization-max-iter`, `--mutation-rate` and `--rmsd-max` (README) and
+  `--grid-spacing` and `--saxs-points` (CLI reference).
+
+## [2.0.0] - 2026-12-07
+
 ### Added
 - Added scientific scope guidance distinguishing synthetic construction targets from experimental native structures.
 - Added optional `physics`, `saxs`, `cryo-em`, and `acceleration` install extras, plus a `full` extra for users who need the broader integrations.
@@ -17,6 +75,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated release instructions and helper tooling for tag-based `setuptools_scm` versions and PyPI Trusted Publishing.
 - Updated batch generation, benchmark, and performance documentation to qualify what current metrics establish.
 - Included compatibility fixes for current Biotite and typing APIs.
+
+### Documentation
+- Corrected API examples to match the current `PeptideGenerator` / `generate_pdb_content`, `PeptideResult.pdb` / `save()`, and `PDBValidator` interfaces.
+- **Documentation history:** Earlier examples used `generate_structure`, `validate_structure`, `PeptideResult.to_pdb()`, and validation report keys such as `ramachandran_favoured`, `rotamer_outliers`, and `clashscore`. These names and report fields are not part of the current public API. The current validator reports detailed violations through `PDBValidator.get_violations()`; the earlier examples have been replaced rather than retained as runnable instructions.
+- Corrected the browser viewer description: the current initial display is cartoon / spectrum, not B-factor coloring. B-factors remain present in generated structures and are discussed in the relevant scientific documentation.
 
 ## [1.39.0] - 2026-06-29
 

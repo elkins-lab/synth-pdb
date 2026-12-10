@@ -49,4 +49,6 @@ else:
 
     def plot_saxs_results(*args: Any, **kwargs: Any) -> Any:  # type: ignore[no-redef]
         """Fallback for plot_saxs_results when synth-saxs is missing."""
-        raise ImportError("plot_saxs_results requires synth-saxs. Run: pip install synth-saxs")
+        raise ImportError(
+            'plot_saxs_results requires synth-saxs. Run: python -m pip install "synth-pdb[saxs]"'
+        )
