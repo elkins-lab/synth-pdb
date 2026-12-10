@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-10
+
 Generated coordinates for a given seed differ from 2.0.0 because of the
 geometry fixes below. Each PDB header now records the synth-pdb version, so
 older files remain traceable.
