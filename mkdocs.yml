@@ -42,6 +42,7 @@ theme:
 nav:
   - Home: index.md
   - Documentation Map: documentation-map.md
+  - Feature Overview: features.md
   - Getting Started:
     - Installation: getting-started/installation.md
     - Quick Start: getting-started/quickstart.md
@@ -53,6 +54,8 @@ nav:
     - For AI/ML Researchers: guides/ml-researchers.md
     - For NMR Spectroscopists: guides/nmr-spectroscopists.md
     - Command-Line Reference: guides/cli-reference.md
+    - CLI Options Explained: guides/cli-options-explained.md
+    - Understanding the PDB Output: guides/pdb-output.md
     - Prompt-to-Protein Interface: guides/prompt-interface.md
     - Publication Figures: guides/publication-figures.md
     - Visualization: visualization.md
@@ -61,6 +64,7 @@ nav:
     - NMR Observables: nmr.md
     - Technical Notes: technical_notes.md
   - Tutorials:
+    - Catalog & Learning Paths: tutorial-catalog.md
     - Interactive Tutorials:
       - IDP Conformational Ensembles: tutorials/idp_ensemble_validation.ipynb
       - AlphaFold Confidence vs NMR S²: tutorials/alphafold_vs_nmr_dynamics.ipynb
@@ -115,6 +119,7 @@ nav:
       - Defensibility Dashboard: tutorials/structure_defensibility_dashboard.ipynb
   - Examples:
     - Gallery: examples/gallery.md
+    - CLI Cookbook: examples/cookbook.md
     - Dark Proteome & Pathologies: examples/dark_proteome.md
     - Biologically-Inspired: examples/biological.md
     - Visualization Examples: examples/visualization.md
@@ -172,6 +177,7 @@ nav:
       - export: api/export.md
   - Scientific Background:
     - Scope and Limitations: science/scope-and-limitations.md
+    - Context & Limitations (Detailed): science/limitations-and-context.md
     - Ground Truth Philosophy: science/ground-truth-philosophy.md
     - Scientific Benchmarking: science/benchmarking.md
     - GNN Structure Scoring: science/gnn-structure-scoring.md
@@ -187,10 +193,14 @@ nav:
     - Energy Minimization: science/energy-minimization.md
     - Protein Language Models: science/plm.md
     - Co-Evolution & MSAs: science/coevolution.md
+    - Biophysics 101: science/biophysics-101.md
+    - Glossary: science/glossary.md
+    - References & Related Projects: science/references.md
   - Development:
     - Contributing: development/contributing.md
     - Architecture: development/architecture.md
     - Testing: development/testing.md
+    - Running Tests & Project Structure: development/project-structure.md
     - AI Integration Strategy: development/ai_strategy.md
     - Release Process: development/release.md
   - About:

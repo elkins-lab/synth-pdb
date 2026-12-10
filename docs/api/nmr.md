@@ -6,7 +6,7 @@ API reference for the `synth_pdb` NMR-data modules.
 
 ### Overview
 
-Re-exports `calculate_rdcs` from [`synth-nmr`](https://github.com/elkins/synth-nmr).
+Re-exports `calculate_rdcs` from [`synth-nmr`](https://github.com/elkins-lab/synth-nmr).
 RDCs encode the orientation of backbone N–H bond vectors relative to a global alignment
 frame and are therefore complementary to local-distance NOE restraints.
 
@@ -46,7 +46,7 @@ for res_id, rdc_val in sorted(rdcs.items()):
 ## `synth_pdb.chemical_shifts` — Chemical Shift Prediction
 
 Re-exports `predict_chemical_shifts` and `predict_empirical_shifts` from
-[`synth-nmr`](https://github.com/elkins/synth-nmr).
+[`synth-nmr`](https://github.com/elkins-lab/synth-nmr).
 
 ### `predict_chemical_shifts(structure, use_shiftx2=True)`
 

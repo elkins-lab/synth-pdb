@@ -36,7 +36,7 @@ Optional integrations are available as package extras:
 For development or to get the latest features:
 
 ```bash
-git clone https://github.com/elkins/synth-pdb.git
+git clone https://github.com/elkins-lab/synth-pdb.git
 cd synth-pdb
 pip install -e .
 ```
@@ -48,7 +48,7 @@ The `-e` flag installs in "editable" mode, so changes to the source code are imm
 To install with development dependencies (testing, linting, etc.):
 
 ```bash
-git clone https://github.com/elkins/synth-pdb.git
+git clone https://github.com/elkins-lab/synth-pdb.git
 cd synth-pdb
 pip install -e ".[dev]"
 ```

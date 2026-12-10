@@ -377,15 +377,17 @@ class TestDocumentationIntegrity(unittest.TestCase):
         self._check_file_contains(viewer_path, required_notes)
 
     def test_readme_educational_notes(self) -> None:
-        """Ensure README.md retains key academic notes."""
-        readme_path = os.path.join(self.base_dir, "README.md")
-        required_notes = [
-            'Academic Note - "Amphipathic"',
-            "Hydrophobic Face",
-            "Hydrophilic Face",
-            "Atomic Records & B-Factors",
-        ]
-        self._check_file_contains(readme_path, required_notes)
+        """Ensure the academic notes that used to live in README.md are retained.
+
+        They moved to the docs site when the README became a short landing page.
+        """
+        cookbook_path = os.path.join(self.base_dir, "docs", "examples", "cookbook.md")
+        self._check_file_contains(
+            cookbook_path,
+            ['Academic Note - "Amphipathic"', "Hydrophobic Face", "Hydrophilic Face"],
+        )
+        pdb_output_path = os.path.join(self.base_dir, "docs", "guides", "pdb-output.md")
+        self._check_file_contains(pdb_output_path, ["Atomic Records & B-Factors"])
 
     def test_dataset_educational_notes(self) -> None:
         """Ensure dataset.py retains key educational blocks."""
