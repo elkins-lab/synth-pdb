@@ -1,57 +1,64 @@
 # Release Process
 
-This document outlines the procedures for releasing new versions of `synth-pdb`.
+The authoritative, step-by-step release guide is
+[`PUBLISHING.md`](https://github.com/elkins-lab/synth-pdb/blob/master/PUBLISHING.md) in the
+repository root. This page summarizes it.
 
-## Versioning Scheme
+## Versioning
 
-We follow [Semantic Versioning (SemVer)](https://semver.org/). Version numbers are formatted as `MAJOR.MINOR.PATCH`:
+synth-pdb follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
--   **MAJOR:** Significant changes, potentially breaking API compatibility.
--   **MINOR:** New features added in a backwards-compatible manner.
--   **PATCH:** Backwards-compatible bug fixes and small improvements.
+The version is **not** written in `pyproject.toml`. It is derived from Git tags by
+`setuptools_scm`: the tag `v2.1.0` produces package version `2.1.0`, and commits after a
+tag get development versions such as `2.1.1.dev3+g1234abc`. Do not add a static
+`version = ...` field.
 
-The version number is centrally defined in `pyproject.toml`.
+## Release workflow
 
-## Release Workflow
+1. **Prepare a pull request** that moves the `CHANGELOG.md` "Unreleased" entries under the
+   new version heading and updates `version` / `date-released` in `CITATION.cff`. Merge it
+   once all CI checks pass.
+2. **Check the build locally (optional):** `./publish.sh` builds the wheel and sdist in a
+   temporary directory and runs `twine check`. It never uploads anything.
+3. **Tag the merged commit** on `master`:
 
-A typical release involves the following steps:
+    ```bash
+    git switch master
+    git pull --ff-only
+    git tag -a vX.Y.Z -m "Release vX.Y.Z"
+    git push origin vX.Y.Z
+    ```
 
-1.  **Preparation:**
-    -   Ensure all tests are passing.
-    -   Update the `CHANGELOG.md` with a summary of changes since the last release.
-    -   Increment the version number in `pyproject.toml`.
+4. **Create a GitHub Release** for that tag. Publishing the release triggers
+   `.github/workflows/publish.yml`, which builds the distributions and uploads them to
+   PyPI through Trusted Publishing (no API token is stored in the repository).
+5. **Verify:** confirm both files on [PyPI](https://pypi.org/project/synth-pdb/), install
+   the release in a clean virtual environment and run a CLI smoke test
+   (`synth-pdb --version`, a small generation).
+6. **Downstream:** Zenodo archives the GitHub Release automatically. Update
+   `bioconda_recipe/meta.yaml` with the new version and the sdist's SHA-256 from PyPI.
 
-2.  **Tagging:**
-    -   Create a new Git tag for the release:
-      ```bash
-      git tag -a vX.Y.Z -m "Release vX.Y.Z"
-      git push origin vX.Y.Z
-      ```
+PyPI files are immutable. If a published artifact is wrong, release a new version rather
+than trying to replace it.
 
-3.  **Documentation Deployment:**
-    -   The `Publish Docs` GitHub Actions workflow (`.github/workflows/deploy_docs.yaml`) automatically builds and deploys the documentation to GitHub Pages whenever a change is pushed to the `main` branch.
-    -   You can manually trigger a deployment using `mkdocs gh-deploy`.
+## Documentation deployment
 
-4.  **PyPI Publication:**
-    -   Building and uploading to PyPI (if applicable):
-      ```bash
-      python -m build
-      python -m twine upload dist/*
-      ```
+The `Deploy Documentation` workflow (`.github/workflows/docs.yml`) builds the site with
+`mkdocs build --strict` and publishes it to
+[https://elkins-lab.github.io/synth-pdb/](https://elkins-lab.github.io/synth-pdb/) on every
+push to `master`.
 
-## Automated Documentation
-
-The documentation website ([https://elkins.github.io/synth-pdb](https://elkins.github.io/synth-pdb)) is built using [MkDocs](https://www.mkdocs.org/) with the [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) theme.
-
-### Key Plugins Used:
--   **mkdocstrings:** Automatically generates API documentation from Python docstrings.
--   **mkdocs-jupyter:** Renders Jupyter notebooks within the documentation.
--   **search:** Provides site-wide search functionality.
-
-To preview the documentation locally:
+To preview locally:
 
 ```bash
+python -m pip install -r requirements-docs.txt
 mkdocs serve
 ```
 
-This will start a local server at [http://127.0.0.1:8000](http://127.0.0.1:8000) that automatically reloads when you make changes.
+This starts a server at <http://127.0.0.1:8000> that reloads as you edit.
+
+### Key plugins
+
+- **mkdocstrings**: generates API documentation from Python docstrings.
+- **mkdocs-jupyter**: renders the tutorial notebooks.
+- **search**: site-wide search.

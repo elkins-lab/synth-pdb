@@ -4,8 +4,8 @@ authors:
 - family-names: "Elkins"
   given-names: "George"
 title: "synth-pdb: Realistic Protein Structure Generator"
-version: 2.0.0
-date-released: "2026-12-07"
+version: 2.1.0
+date-released: "2026-12-10"
 doi: 10.5281/zenodo.18357242
 abstract: "A command-line tool and API for generating realistic PDB files with mixed secondary structures, biophysically-inspired conformations and comprehensive geometric validation.  Supports per-region conformation control, Ramachandran-based sampling, macrocyclization, metal coordination and generation of multi-modal machine learning training datasets (NPZ, Distograms)."
 url: "https://elkins-lab.github.io/synth-pdb/"
