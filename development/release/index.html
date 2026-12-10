@@ -5526,10 +5526,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#versioning-scheme" class="md-nav__link">
+  <a href="#versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Versioning Scheme
+        Versioning
       
     </span>
   </a>
@@ -5540,7 +5540,7 @@
   <a href="#release-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Release Workflow
+        Release workflow
       
     </span>
   </a>
@@ -5548,22 +5548,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#automated-documentation" class="md-nav__link">
+  <a href="#documentation-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Automated Documentation
+        Documentation deployment
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Automated Documentation">
+    <nav class="md-nav" aria-label="Documentation deployment">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#key-plugins-used" class="md-nav__link">
+  <a href="#key-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Key Plugins Used:
+        Key plugins
       
     </span>
   </a>
@@ -5791,10 +5791,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#versioning-scheme" class="md-nav__link">
+  <a href="#versioning" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Versioning Scheme
+        Versioning
       
     </span>
   </a>
@@ -5805,7 +5805,7 @@
   <a href="#release-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Release Workflow
+        Release workflow
       
     </span>
   </a>
@@ -5813,22 +5813,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#automated-documentation" class="md-nav__link">
+  <a href="#documentation-deployment" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Automated Documentation
+        Documentation deployment
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Automated Documentation">
+    <nav class="md-nav" aria-label="Documentation deployment">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#key-plugins-used" class="md-nav__link">
+  <a href="#key-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Key Plugins Used:
+        Key plugins
       
     </span>
   </a>
@@ -5861,64 +5861,59 @@
 
 
 <h1 id="release-process">Release Process<a class="headerlink" href="#release-process" title="Permanent link">&para;</a></h1>
-<p>This document outlines the procedures for releasing new versions of <code>synth-pdb</code>.</p>
-<h2 id="versioning-scheme">Versioning Scheme<a class="headerlink" href="#versioning-scheme" title="Permanent link">&para;</a></h2>
-<p>We follow <a href="https://semver.org/">Semantic Versioning (SemVer)</a>. Version numbers are formatted as <code>MAJOR.MINOR.PATCH</code>:</p>
-<ul>
-<li><strong>MAJOR:</strong> Significant changes, potentially breaking API compatibility.</li>
-<li><strong>MINOR:</strong> New features added in a backwards-compatible manner.</li>
-<li><strong>PATCH:</strong> Backwards-compatible bug fixes and small improvements.</li>
-</ul>
-<p>The version number is centrally defined in <code>pyproject.toml</code>.</p>
-<h2 id="release-workflow">Release Workflow<a class="headerlink" href="#release-workflow" title="Permanent link">&para;</a></h2>
-<p>A typical release involves the following steps:</p>
+<p>The authoritative, step-by-step release guide is
+<a href="https://github.com/elkins-lab/synth-pdb/blob/master/PUBLISHING.md"><code>PUBLISHING.md</code></a> in the
+repository root. This page summarizes it.</p>
+<h2 id="versioning">Versioning<a class="headerlink" href="#versioning" title="Permanent link">&para;</a></h2>
+<p>synth-pdb follows <a href="https://semver.org/">Semantic Versioning</a> (<code>MAJOR.MINOR.PATCH</code>).</p>
+<p>The version is <strong>not</strong> written in <code>pyproject.toml</code>. It is derived from Git tags by
+<code>setuptools_scm</code>: the tag <code>v2.1.0</code> produces package version <code>2.1.0</code>, and commits after a
+tag get development versions such as <code>2.1.1.dev3+g1234abc</code>. Do not add a static
+<code>version = ...</code> field.</p>
+<h2 id="release-workflow">Release workflow<a class="headerlink" href="#release-workflow" title="Permanent link">&para;</a></h2>
 <ol>
+<li><strong>Prepare a pull request</strong> that moves the <code>CHANGELOG.md</code> "Unreleased" entries under the
+   new version heading and updates <code>version</code> / <code>date-released</code> in <code>CITATION.cff</code>. Merge it
+   once all CI checks pass.</li>
+<li><strong>Check the build locally (optional):</strong> <code>./publish.sh</code> builds the wheel and sdist in a
+   temporary directory and runs <code>twine check</code>. It never uploads anything.</li>
 <li>
-<p><strong>Preparation:</strong></p>
-<ul>
-<li>Ensure all tests are passing.</li>
-<li>Update the <code>CHANGELOG.md</code> with a summary of changes since the last release.</li>
-<li>Increment the version number in <code>pyproject.toml</code>.</li>
-</ul>
-</li>
-<li>
-<p><strong>Tagging:</strong></p>
-<ul>
-<li>Create a new Git tag for the release:
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>vX.Y.Z<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Release vX.Y.Z"</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y.Z
-</span></code></pre></div></li>
-</ul>
-</li>
-<li>
-<p><strong>Documentation Deployment:</strong></p>
-<ul>
-<li>The <code>Publish Docs</code> GitHub Actions workflow (<code>.github/workflows/deploy_docs.yaml</code>) automatically builds and deploys the documentation to GitHub Pages whenever a change is pushed to the <code>main</code> branch.</li>
-<li>You can manually trigger a deployment using <code>mkdocs gh-deploy</code>.</li>
-</ul>
-</li>
-<li>
-<p><strong>PyPI Publication:</strong></p>
-<ul>
-<li>Building and uploading to PyPI (if applicable):
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>build
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>-m<span class="w"> </span>twine<span class="w"> </span>upload<span class="w"> </span>dist/*
-</span></code></pre></div></li>
-</ul>
-</li>
-</ol>
-<h2 id="automated-documentation">Automated Documentation<a class="headerlink" href="#automated-documentation" title="Permanent link">&para;</a></h2>
-<p>The documentation website (<a href="https://elkins.github.io/synth-pdb">https://elkins.github.io/synth-pdb</a>) is built using <a href="https://www.mkdocs.org/">MkDocs</a> with the <a href="https://squidfunk.github.io/mkdocs-material/">Material for MkDocs</a> theme.</p>
-<h3 id="key-plugins-used">Key Plugins Used:<a class="headerlink" href="#key-plugins-used" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>mkdocstrings:</strong> Automatically generates API documentation from Python docstrings.</li>
-<li><strong>mkdocs-jupyter:</strong> Renders Jupyter notebooks within the documentation.</li>
-<li><strong>search:</strong> Provides site-wide search functionality.</li>
-</ul>
-<p>To preview the documentation locally:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdocs<span class="w"> </span>serve
+<p><strong>Tag the merged commit</strong> on <code>master</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>switch<span class="w"> </span>master
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>pull<span class="w"> </span>--ff-only
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>tag<span class="w"> </span>-a<span class="w"> </span>vX.Y.Z<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Release vX.Y.Z"</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>vX.Y.Z
 </span></code></pre></div>
-<p>This will start a local server at <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> that automatically reloads when you make changes.</p>
+</li>
+<li>
+<p><strong>Create a GitHub Release</strong> for that tag. Publishing the release triggers
+   <code>.github/workflows/publish.yml</code>, which builds the distributions and uploads them to
+   PyPI through Trusted Publishing (no API token is stored in the repository).</p>
+</li>
+<li><strong>Verify:</strong> confirm both files on <a href="https://pypi.org/project/synth-pdb/">PyPI</a>, install
+   the release in a clean virtual environment and run a CLI smoke test
+   (<code>synth-pdb --version</code>, a small generation).</li>
+<li><strong>Downstream:</strong> Zenodo archives the GitHub Release automatically. Update
+   <code>bioconda_recipe/meta.yaml</code> with the new version and the sdist's SHA-256 from PyPI.</li>
+</ol>
+<p>PyPI files are immutable. If a published artifact is wrong, release a new version rather
+than trying to replace it.</p>
+<h2 id="documentation-deployment">Documentation deployment<a class="headerlink" href="#documentation-deployment" title="Permanent link">&para;</a></h2>
+<p>The <code>Deploy Documentation</code> workflow (<code>.github/workflows/docs.yml</code>) builds the site with
+<code>mkdocs build --strict</code> and publishes it to
+<a href="https://elkins-lab.github.io/synth-pdb/">https://elkins-lab.github.io/synth-pdb/</a> on every
+push to <code>master</code>.</p>
+<p>To preview locally:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-docs.txt
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mkdocs<span class="w"> </span>serve
+</span></code></pre></div>
+<p>This starts a server at <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> that reloads as you edit.</p>
+<h3 id="key-plugins">Key plugins<a class="headerlink" href="#key-plugins" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>mkdocstrings</strong>: generates API documentation from Python docstrings.</li>
+<li><strong>mkdocs-jupyter</strong>: renders the tutorial notebooks.</li>
+<li><strong>search</strong>: site-wide search.</li>
+</ul>
 
 
 
