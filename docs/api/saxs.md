@@ -2,7 +2,7 @@
 
 The `saxs` module enables the simulation of Small-Angle X-ray Scattering (SAXS) profiles from atomic structures and ensembles.
 
-> **Note**: As of version 1.38.0, the SAXS calculation engine is powered by the standalone [**synth-saxs**](https://github.com/elkins/synth-saxs) package. This module serves as a backward-compatible shim.
+> **Note**: As of version 1.38.0, the SAXS calculation engine is powered by the standalone [**synth-saxs**](https://github.com/elkins-lab/synth-saxs) package. This module serves as a backward-compatible shim.
 
 ## Overview
 

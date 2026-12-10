@@ -288,9 +288,9 @@ Explore these interactive notebooks:
 
 ## Framework-Specific Examples
 
-- [JAX Handover](https://github.com/elkins/synth-pdb/blob/master/examples/ml_loading/jax_handover.ipynb)
-- [PyTorch Handover](https://github.com/elkins/synth-pdb/blob/master/examples/ml_loading/pytorch_handover.ipynb)
-- [MLX Handover](https://github.com/elkins/synth-pdb/blob/master/examples/ml_loading/mlx_handover.ipynb) (Apple Silicon)
+- [JAX Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/jax_handover.ipynb)
+- [PyTorch Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/pytorch_handover.ipynb)
+- [MLX Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/mlx_handover.ipynb) (Apple Silicon)
 
 ## Performance Tips
 
@@ -372,3 +372,34 @@ For the API reference see [api/plm](../api/plm.md).
 - [Science: Protein Language Models](../science/plm.md)
 - [Examples: Advanced Features](../examples/advanced.md)
 - [Scientific Background: Ramachandran Plots](../science/ramachandran.md)
+
+## ML Integration (AI Research)
+
+**synth-pdb** is designed to be a high-performance "Data Factory" for Training Protein AI models. It can generate thousands of unique, physically plausible protein structures in seconds—bypassing the bottleneck of parsing millions of PDB files from disk.
+
+### 🤖 The Batch Walk (Vectorized Performance)
+Using the `BatchedGenerator` module, the tool uses SIMD/Vectorized math (NeRF algorithm) to build peptide backbones in parallel.
+
+### ⚡ Zero-Copy Handover
+Transition from biological coordinates to Deep Learning tensors instantly. Our `BatchedPeptide` output is **C-Contiguous**, allowing tools like PyTorch and JAX to map the memory without copying data.
+
+```python
+from synth_pdb.batch_generator import BatchedGenerator
+import torch
+
+# Generate 1,000 structures in milliseconds
+bg = BatchedGenerator("ALA-GLY-SER-TRP", n_batch=1000)
+batch = bg.generate_batch()
+
+# Instant PyTorch Handover (Shared RAM)
+coords_tensor = torch.from_numpy(batch.coords).float()
+```
+
+### 🚀 Try it in the Cloud
+- **AI Protein Data Factory:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/ml_handover_demo.ipynb)
+
+### 🧩 Framework Specifics
+For detailed examples of how to load generated data into your favorite framework without any performance overhead, see our specialized handover notebooks:
+- [JAX Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/jax_handover.ipynb) - Zero-copy using `jax.numpy.asarray`.
+- [PyTorch Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/pytorch_handover.ipynb) - Unified memory mapping with `torch.from_numpy`.
+- [MLX Handover](https://github.com/elkins-lab/synth-pdb/blob/master/examples/ml_loading/mlx_handover.ipynb) - Optimized for Apple Silicon (M-series CPUs/GPUs).

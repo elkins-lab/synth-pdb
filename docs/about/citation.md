@@ -1,34 +1,37 @@
 # Citation
 
-If you use synth-pdb in your research, please cite it using the following:
+If you use synth-pdb in your research, please cite it. The repository's
+[`CITATION.cff`](https://github.com/elkins-lab/synth-pdb/blob/master/CITATION.cff) is the
+authoritative record (GitHub's "Cite this repository" button reads it).
+
+The DOI below is Zenodo's *concept* DOI, which always resolves to the latest release. To
+cite the exact version you used, follow the DOI and pick that version's own DOI, and give
+the version shown by `synth-pdb --version` (it is also recorded in every generated PDB
+header).
 
 ## BibTeX
 
 ```bibtex
-@software{elkins2026synthpdb,
-  author = {Elkins, George},
-  title = {synth-pdb: High-Performance Protein Structure Generator for AI/ML and Education},
-  year = {2026},
-  url = {https://github.com/elkins/synth-pdb},
-  version = {1.39.0}
+@software{synth_pdb,
+  author    = {Elkins, George},
+  title     = {synth-pdb: Realistic Protein Structure Generator},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.18357242},
+  url       = {https://github.com/elkins-lab/synth-pdb}
 }
 ```
 
 ## APA
 
-Elkins, G. (2026). *synth-pdb: High-Performance Protein Structure Generator for AI/ML and Education* (Version 1.39.0) [Computer software]. https://github.com/elkins/synth-pdb
+Elkins, G. *synth-pdb: Realistic Protein Structure Generator* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.18357242
 
 ## MLA
 
-Elkins, George. *synth-pdb: High-Performance Protein Structure Generator for AI/ML and Education*. Version 1.39.0, 2026, https://github.com/elkins/synth-pdb.
+Elkins, George. *synth-pdb: Realistic Protein Structure Generator*. Zenodo, https://doi.org/10.5281/zenodo.18357242.
 
 ## Chicago
 
-Elkins, George. 2026. *synth-pdb: High-Performance Protein Structure Generator for AI/ML and Education*. Version 1.39.0. https://github.com/elkins/synth-pdb.
-
-## Zenodo DOI
-
-To create a DOI for this project, visit [Zenodo](https://zenodo.org) and link your GitHub repository. Once created, add the DOI badge here.
+Elkins, George. *synth-pdb: Realistic Protein Structure Generator*. Zenodo. https://doi.org/10.5281/zenodo.18357242.
 
 ## Acknowledgments
 

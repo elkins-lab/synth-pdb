@@ -28,7 +28,7 @@ FLAG = re.compile(r"(?<![\w-])--[a-zA-Z][\w-]*")
 # or the legacy `python main.py ...` form.
 INVOKE = re.compile(r"(^|[\s`$(])(synth-pdb|python3? -m synth_pdb\.main|python3? main\.py)(\s|$)")
 # Pages whose bullet lists / tables document CLI options as "- `--flag ...`".
-OPTION_LIST_PAGES = {"README.md", "cli-reference.md", "usage.md"}
+OPTION_LIST_PAGES = {"README.md", "cli-reference.md", "cli-options-explained.md", "usage.md"}
 # Sections documenting repository scripts (with their own flags), not the CLI.
 SCRIPT_SECTIONS = re.compile(r"## AI Training & Benchmarking.*?(?=\n## )", re.S)
 

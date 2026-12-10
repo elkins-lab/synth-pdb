@@ -11,7 +11,8 @@ from synth_pdb.main import main
 
 
 class TestReadmeExamples:
-    """Test suite executing examples specifically mentioned in README.md."""
+    """Test suite executing the CLI examples documented in docs/examples/cookbook.md
+    (formerly in README.md)."""
 
     @pytest.fixture(autouse=True)
     def mock_visualize(self):

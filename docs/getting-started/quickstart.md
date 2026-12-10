@@ -13,7 +13,7 @@ Get up and running with synth-pdb in 5 minutes.
 === "From Source"
 
     ```bash
-    git clone https://github.com/elkins/synth-pdb.git
+    git clone https://github.com/elkins-lab/synth-pdb.git
     cd synth-pdb
     pip install .
     ```
@@ -164,5 +164,5 @@ This factory leverages the **900x faster vectorized walker** to produce labeled 
 !!! question "Need help?"
     
     - 📖 Check the [User Guides](../guides/beginners.md)
-    - 💬 Ask questions on [GitHub Discussions](https://github.com/elkins/synth-pdb/discussions)
-    - 🐛 Report bugs on [GitHub Issues](https://github.com/elkins/synth-pdb/issues)
+    - 💬 Ask questions on [GitHub Discussions](https://github.com/elkins-lab/synth-pdb/discussions)
+    - 🐛 Report bugs on [GitHub Issues](https://github.com/elkins-lab/synth-pdb/issues)

@@ -4,12 +4,12 @@
   <a href="https://pypi.org/project/synth-pdb/"><img src="https://img.shields.io/pypi/v/synth-pdb.svg?label=pypi%20package&color=brightgreen" alt="PyPI version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="https://doi.org/10.5281/zenodo.18357242"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.18357242-blue" alt="DOI"></a>
-  <a href="https://github.com/elkins/synth-pdb/actions/workflows/test.yml"><img src="https://github.com/elkins/synth-pdb/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <a href="https://codecov.io/gh/elkins/synth-pdb"><img src="https://codecov.io/gh/elkins/synth-pdb/branch/master/graph/badge.svg" alt="codecov"></a>
+  <a href="https://github.com/elkins-lab/synth-pdb/actions/workflows/test.yml"><img src="https://github.com/elkins-lab/synth-pdb/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="https://codecov.io/gh/elkins-lab/synth-pdb"><img src="https://codecov.io/gh/elkins-lab/synth-pdb/branch/master/graph/badge.svg" alt="codecov"></a>
   <a href="https://www.bestpractices.dev/projects/13127"><img src="https://www.bestpractices.dev/projects/13127/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
-**Generate realistic PDB files with mixed secondary structures for bioinformatics testing, education, and tool development.**
+**Generate reproducible synthetic protein structures, plus matching NMR, SAXS and cryo-EM data, for testing software, teaching structural biology and building controlled ML benchmarks.**
 
 > ⚠️ **Important**: The generated structures use idealized geometries and may contain violations of standard structural constraints. These files are intended for **testing computational tools** and **educational demonstrations**, not for simulation or experimental validation.
 
@@ -29,7 +29,7 @@ New to the project? Use this map (full detail on the [Documentation Map](documen
 | Understand the science | [Scientific Background](science/ground-truth-philosophy.md) |
 | Look up Python APIs | [API Reference](api/overview.md) |
 
-The root GitHub `README.md` remains a complete single-file overview; this site organizes the same material into navigable sections and adds walkthroughs such as viewer-only usage.
+The root GitHub `README.md` is a short landing page; this site holds the full material, including everything that used to live in the README (see the [Documentation Map](documentation-map.md#relationship-to-the-root-readme)).
 
 ---
 
@@ -81,28 +81,28 @@ Explore `synth-pdb` through our curated interactive tutorials. Each notebook can
 ### 🔬 Core Biophysics & NMR
 | Tutorial | Difficulty | Time | Action |
 | :--- | :--- | :---: | :--- |
-| [**The Virtual NMR Spectrometer**](tutorials/virtual_nmr_spectrometer.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/virtual_nmr_spectrometer.ipynb) |
-| [**Cryo-EM & SAXS Lab**](tutorials/cryo_em_saxs_lab.ipynb) | ⭐ | 20 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/cryo_em_saxs_lab.ipynb) |
-| [**BMRB Validation Pipeline**](tutorials/bmrb_validation.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/bmrb_validation.ipynb) |
-| [**Ubiquitin Validation Suite**](tutorials/ubiquitin_chemical_shift_validation.ipynb) | ⭐⭐⭐ | 45 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/ubiquitin_chemical_shift_validation.ipynb) |
-| [**RDC Alignment Tensor Explorer**](tutorials/rdc_alignment_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/rdc_alignment_explorer.ipynb) |
-| [**RPF Score Validation**](tutorials/nmr_validation_rpf.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/nmr_validation_rpf.ipynb) |
-| [**NeRF Geometry Lab**](tutorials/nerf_geometry_lab.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/nerf_geometry_lab.ipynb) |
-| [**Modern Formats: mmCIF & BCIF**](tutorials/modern_formats_lab.ipynb) | ⭐⭐ | 15 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/modern_formats_lab.ipynb) |
-| [**The GFP Molecular Forge**](tutorials/gfp_molecular_forge.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/gfp_molecular_forge.ipynb) |
-| [**IDP Conformational Ensembles**](tutorials/idp_ensemble_validation.ipynb) | ⭐⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/idp_ensemble_validation.ipynb) |
-| [**AlphaFold pLDDT vs NMR S²**](tutorials/alphafold_vs_nmr_dynamics.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/alphafold_vs_nmr_dynamics.ipynb) |
-| [**GNN pLDDT Explorer**](tutorials/gnn_plddt_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/gnn_plddt_explorer.ipynb) |
+| [**The Virtual NMR Spectrometer**](tutorials/virtual_nmr_spectrometer.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/virtual_nmr_spectrometer.ipynb) |
+| [**Cryo-EM & SAXS Lab**](tutorials/cryo_em_saxs_lab.ipynb) | ⭐ | 20 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/cryo_em_saxs_lab.ipynb) |
+| [**BMRB Validation Pipeline**](tutorials/bmrb_validation.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/bmrb_validation.ipynb) |
+| [**Ubiquitin Validation Suite**](tutorials/ubiquitin_chemical_shift_validation.ipynb) | ⭐⭐⭐ | 45 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/ubiquitin_chemical_shift_validation.ipynb) |
+| [**RDC Alignment Tensor Explorer**](tutorials/rdc_alignment_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/rdc_alignment_explorer.ipynb) |
+| [**RPF Score Validation**](tutorials/nmr_validation_rpf.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/nmr_validation_rpf.ipynb) |
+| [**NeRF Geometry Lab**](tutorials/nerf_geometry_lab.ipynb) | ⭐⭐ | 25 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/nerf_geometry_lab.ipynb) |
+| [**Modern Formats: mmCIF & BCIF**](tutorials/modern_formats_lab.ipynb) | ⭐⭐ | 15 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/modern_formats_lab.ipynb) |
+| [**The GFP Molecular Forge**](tutorials/gfp_molecular_forge.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/gfp_molecular_forge.ipynb) |
+| [**IDP Conformational Ensembles**](tutorials/idp_ensemble_validation.ipynb) | ⭐⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/idp_ensemble_validation.ipynb) |
+| [**AlphaFold pLDDT vs NMR S²**](tutorials/alphafold_vs_nmr_dynamics.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/alphafold_vs_nmr_dynamics.ipynb) |
+| [**GNN pLDDT Explorer**](tutorials/gnn_plddt_explorer.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/gnn_plddt_explorer.ipynb) |
 
 ### 🤖 ML & AI Integration
 | Tutorial | Difficulty | Time | Action |
 | :--- | :--- | :---: | :--- |
-| [**Bulk Dataset Factory**](tutorials/dataset_factory.ipynb) | ⭐ | 15 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/ml_integration/dataset_factory.ipynb) |
-| [**Hard Decoy Challenge**](tutorials/hard_decoy_challenge.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/ml_integration/hard_decoy_challenge.ipynb) |
-| [**PLM Embeddings (ESM-2)**](tutorials/plm_embeddings.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/ml_integration/plm_embeddings.ipynb) |
-| [**Co-evolution Factory**](tutorials/coevolution_msa_factory.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/interactive_tutorials/coevolution_msa_factory.ipynb) |
-| [**6D Orientogram Lab**](tutorials/orientogram_lab.ipynb) | ⭐⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/ml_integration/orientogram_lab.ipynb) |
-| [**Drug Discovery Pipeline**](tutorials/drug_discovery_pipeline.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins/synth-pdb/blob/master/examples/ml_integration/drug_discovery_pipeline.ipynb) |
+| [**Bulk Dataset Factory**](tutorials/dataset_factory.ipynb) | ⭐ | 15 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/dataset_factory.ipynb) |
+| [**Hard Decoy Challenge**](tutorials/hard_decoy_challenge.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/hard_decoy_challenge.ipynb) |
+| [**PLM Embeddings (ESM-2)**](tutorials/plm_embeddings.ipynb) | ⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/plm_embeddings.ipynb) |
+| [**Co-evolution Factory**](tutorials/coevolution_msa_factory.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/coevolution_msa_factory.ipynb) |
+| [**6D Orientogram Lab**](tutorials/orientogram_lab.ipynb) | ⭐⭐⭐ | 30 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/orientogram_lab.ipynb) |
+| [**Drug Discovery Pipeline**](tutorials/drug_discovery_pipeline.ipynb) | ⭐⭐⭐ | 35 min | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/ml_integration/drug_discovery_pipeline.ipynb) |
 
 ### 🎓 Learning Paths
 
@@ -165,7 +165,7 @@ If you use `synth-pdb` in your research, please cite it:
 @software{elkins_synth_pdb_2026,
   author = {Elkins, George},
   title = {synth-pdb: High-Performance Protein Structure Generator},
-  url = {https://github.com/elkins/synth-pdb},
+  url = {https://github.com/elkins-lab/synth-pdb},
   version = {1.39.0},
   year = {2026}
 }

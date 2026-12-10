@@ -6,7 +6,7 @@ We welcome contributions to `synth-pdb`! Whether you're fixing bugs, adding new 
 
 There are many ways to contribute to `synth-pdb`:
 
-*   **Report Bugs:** If you find a bug, please open an issue on our [GitHub repository](https://github.com/elkins/synth-pdb/issues). Provide clear steps to reproduce the bug, expected behavior, and actual behavior.
+*   **Report Bugs:** If you find a bug, please open an issue on our [GitHub repository](https://github.com/elkins-lab/synth-pdb/issues). Provide clear steps to reproduce the bug, expected behavior, and actual behavior.
 *   **Suggest Features:** Have an idea for a new feature or improvement? Open an issue on GitHub to discuss it.
 *   **Improve Documentation:** Spotted a typo, an unclear explanation, or want to add a new example? Documentation contributions are highly valued!
 *   **Write Code:** Implement new features, fix bugs, or refactor existing code.

@@ -53,6 +53,17 @@ older files remain traceable.
   the CLI docs (`scripts/generate_cli_reference.py`), and a test that fails if
   the docs mention flags the CLI does not accept.
 
+### Documentation
+- Rewrote the README as a short landing page (pitch, install, quick start, Python API,
+  audiences, starter tutorials, citation). It renders on both GitHub and PyPI.
+- Moved all former README-only material, unchanged apart from link updates, to the docs
+  site: Feature Overview, Tutorial Catalog & Learning Paths, Understanding the PDB Output,
+  CLI Options Explained, CLI Cookbook, Biophysics 101, Glossary, References, detailed
+  limitations and project structure. The Documentation Map lists where each section went.
+- Docs home page, documentation map and citation page updated to match; citation page now
+  uses the CITATION.cff title and Zenodo DOI. Remaining `github.com/elkins/...` links
+  point to `elkins-lab`.
+
 ### Changed
 - Requires Python 3.11+ (3.10 reached end of life and was not tested in CI).
 - Package metadata points to the `elkins-lab` repository and documentation

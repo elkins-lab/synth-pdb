@@ -4,7 +4,7 @@ The `chemical_shifts` module provides utilities for predicting NMR chemical shif
 
 ## Overview
 
-Chemical shifts are highly sensitive indicators of local secondary structure and environment. This module provides shims to [synth-nmr](https://github.com/elkins/synth-nmr) for predicting these values.
+Chemical shifts are highly sensitive indicators of local secondary structure and environment. This module provides shims to [synth-nmr](https://github.com/elkins-lab/synth-nmr) for predicting these values.
 
 ## Main Functions
 

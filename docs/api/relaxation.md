@@ -4,7 +4,7 @@ The `relaxation` module provides utilities for calculating NMR relaxation rates 
 
 ## Overview
 
-NMR relaxation is a primary source of information about protein dynamics. This module provides tools to calculate these rates from synthetic structures, leveraging the [synth-nmr](https://github.com/elkins/synth-nmr) engine.
+NMR relaxation is a primary source of information about protein dynamics. This module provides tools to calculate these rates from synthetic structures, leveraging the [synth-nmr](https://github.com/elkins-lab/synth-nmr) engine.
 
 ## Main Functions
 
