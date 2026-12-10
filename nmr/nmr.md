@@ -3,7 +3,7 @@
 `synth-pdb` generates a complete suite of synthetic NMR observables for testing assignment software, structure calculation pipelines, and AI/ML models — all physically grounded in the real NMR experiment.
 
 > [!NOTE]
-> As of v1.16.0, detailed NMR prediction is implemented in the separate [`synth-nmr`](https://github.com/elkins/synth-nmr) package. `synth-pdb` provides the CLI flags and Python shims described here, delegating computation to `synth-nmr ≥ 0.9.0`.
+> As of v1.16.0, detailed NMR prediction is implemented in the separate [`synth-nmr`](https://github.com/elkins-lab/synth-nmr) package. `synth-pdb` provides the CLI flags and Python shims described here, delegating computation to `synth-nmr ≥ 0.9.0`.
 
 ---
 
