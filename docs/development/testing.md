@@ -35,6 +35,8 @@ To run a specific test file:
 pytest tests/test_generator.py
 ```
 
+When tests run in parallel, `tests/conftest.py` pins OpenMM to the CPU platform with one thread per worker. Several processes sharing a GPU through OpenCL can deadlock on macOS. Serial runs keep normal GPU auto-detection.
+
 Markers registered in `pyproject.toml`: `slow`, `network`, `gnn` and `benchmark`. Mark any test that takes more than a few seconds with `@pytest.mark.slow`, so the quick tier stays quick.
 
 ## Coverage
