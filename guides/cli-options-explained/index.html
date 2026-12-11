@@ -6534,8 +6534,10 @@ As of version 1.17.0, all NMR-related functionality (NOE calculation, relaxation
 </li>
 <li>Default: <code>None</code> (Random)</li>
 <li>Example: <code>--seed 42</code></li>
+<li>Guarantees identical output for the same command, with the same synth-pdb version on the same machine.</li>
+<li>With <code>--minimize</code> or <code>--equilibrate</code>, a seed also makes the physics reproducible. OpenMM then runs single-threaded on the CPU, because multi-threaded and GPU platforms add up forces in varying order. Expect seeded minimization to take 2–4× longer than unseeded on a CPU-only machine, and 10–20× longer where unseeded runs would use a GPU.</li>
 <li>
-<p>Guarantees identical output for the same command.</p>
+<p>To keep GPU speed and accept small run-to-run differences (typically 0.03–0.2 Å), name the platform: <code>--seed 42 --minimize --platform CUDA</code>. synth-pdb logs a warning that the result may not be reproducible.</p>
 </li>
 <li>
 <p><code>--help</code>: Show the help message and exit.</p>
