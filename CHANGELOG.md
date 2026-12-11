@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Retrained the `--quality-filter` model (`quality_filter_v2.npz`, replacing
+  `quality_filter_v1.joblib`); scores differ from 2.1.0. The previous model had only
+  alpha helices as good examples, and labelled `random` coils as bad even though
+  they are valid structures since 2.1.0. Its perturbed bad examples also lost their
+  B-factors, so one feature leaked the label. The new training set has validator-clean
+  alpha, beta, PPII and random-coil structures as good examples. Its bad examples are
+  coordinate noise, steric clashes, and scrambled or heavily drifted torsions. Held-out
+  accuracy is 98%, and every sample kind is at least 91%.
+- The quality-filter model is stored as plain NumPy arrays and evaluated with NumPy.
+  `--quality-filter` now works with the base install, loading it never unpickles, and
+  scikit-learn upgrades can no longer break it. The `scikit-learn<1.10` cap is removed.
+  scikit-learn (`synth-pdb[ai]`) is only needed to retrain the model or to load a custom
+  `.joblib` model.
 - The source distribution no longer includes `bioconda_recipe/` (new `MANIFEST.in`). The
   recipe pins the published sdist's SHA-256, so the bundled copy was always one release
   behind; Bioconda builds from its own recipe.

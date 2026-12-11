@@ -3,20 +3,17 @@ import unittest
 
 import biotite.structure as struc
 import numpy as np
-import pytest
 from biotite.structure.io.pdb import PDBFile
 
-joblib = pytest.importorskip("joblib", reason="joblib not installed; install synth-pdb[ai]")
-
-from synth_pdb.generator import generate_pdb_content  # noqa: E402
-from synth_pdb.quality.classifier import ProteinQualityClassifier  # noqa: E402
+from synth_pdb.generator import generate_pdb_content
+from synth_pdb.quality.classifier import ProteinQualityClassifier
 
 
 class TestQualityFilterDeep(unittest.TestCase):
     def setUp(self) -> None:
         self.classifier = ProteinQualityClassifier()
-        if self.classifier.model is None:
-            self.skipTest("Quality classifier model not found. Skipping deep quality tests.")
+        # The model ships with the package and loads with NumPy alone.
+        self.assertIsNotNone(self.classifier.model, "Bundled quality model failed to load")
 
     def test_high_quality_helix(self) -> None:
         """Test that a perfect alpha helix is classified as High Quality."""

@@ -80,17 +80,28 @@ class PDBValidator:
     @staticmethod
     def _parse_atom_array(array: "struc.AtomArray") -> list[dict[str, Any]]:
         """Converts a Biotite AtomArray into the validator's internal list-of-dicts format."""
+        # Optional annotations: use them when present, else PDB-writer defaults,
+        # so get_pdb_content() can serialise validators built from an AtomArray.
+        annotations = set(array.get_annotation_categories())
+        b_factor = array.b_factor if "b_factor" in annotations else None
+        occupancy = array.occupancy if "occupancy" in annotations else None
+        ins_code = array.ins_code if "ins_code" in annotations else None
         parsed_atoms = []
         for i in range(array.array_length()):
             atom = {
                 "record_name": "HETATM" if array.hetero[i] else "ATOM",
                 "atom_number": i + 1,
                 "atom_name": array.atom_name[i],
+                "alt_loc": "",
                 "residue_name": array.res_name[i],
                 "chain_id": array.chain_id[i],
                 "residue_number": array.res_id[i],
+                "insertion_code": str(ins_code[i]) if ins_code is not None else "",
                 "coords": array.coord[i],
+                "occupancy": float(occupancy[i]) if occupancy is not None else 1.0,
+                "temp_factor": float(b_factor[i]) if b_factor is not None else 0.0,
                 "element": array.element[i],
+                "charge": "",
             }
             parsed_atoms.append(atom)
         return parsed_atoms
@@ -587,7 +598,8 @@ class PDBValidator:
 
             clf = ProteinQualityClassifier()
             if clf.model is not None:
-                is_good, prob, _ = clf.predict(self.pdb_content)
+                # get_pdb_content() also covers validators built from atoms/AtomArrays
+                is_good, prob, _ = clf.predict(self.get_pdb_content())
                 ml_stats = {"ml_is_plausible": bool(is_good), "ml_score": float(prob)}
 
         # 8. Interface Metrics (if multichain)

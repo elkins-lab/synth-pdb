@@ -1303,10 +1303,8 @@ def main() -> None:
                             logger.info(
                                 f"Quality Filter Pass (Attempt {attempt_num}): Score {prob:.2f}"
                             )
-                    except ImportError:
-                        logger.warning(
-                            "Quality Filter enabled but dependencies missing. Install `synth-pdb[ai]`. Skipping filter."
-                        )
+                    except ImportError as e:
+                        logger.warning(f"Quality Filter unavailable ({e}). Skipping filter.")
                     except Exception as e:
                         logger.warning(f"Quality Filter failed: {e}. Skipping.")
 

@@ -121,7 +121,7 @@ class TestGenerateDatasetBalance(unittest.TestCase):
         spec.loader.exec_module(mod)
 
         n_samples = 20
-        x_data, y = mod.generate_dataset(n_samples=n_samples)
+        x_data, y, kinds = mod.generate_dataset(n_samples=n_samples)
 
         self.assertIsInstance(x_data, np.ndarray, "x_data must be a numpy array")
         self.assertIsInstance(y, np.ndarray, "y must be a numpy array")
@@ -141,6 +141,11 @@ class TestGenerateDatasetBalance(unittest.TestCase):
         unique_labels = set(y.tolist())
         self.assertIn(1, unique_labels, "No 'Good' (label=1) samples were generated")
         self.assertIn(0, unique_labels, "No 'Bad' (label=0) samples were generated")
+
+        # Every sample is tagged with its kind, and every bad kind is represented
+        self.assertEqual(len(kinds), len(y))
+        for bad_kind in ("noise", "clash", "scrambled", "drift"):
+            self.assertIn(f"bad:{bad_kind}", set(kinds.tolist()))
 
         # Feature matrix must be 2D with the correct number of features (8)
         self.assertEqual(x_data.ndim, 2, "Feature matrix x_data must be 2D")

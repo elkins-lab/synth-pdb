@@ -1,259 +1,292 @@
+"""Train the Random Forest structure-quality filter used by ``--quality-filter``.
+
+Usage::
+
+    python scripts/train_quality_filter.py                    # writes the bundled model
+    python scripts/train_quality_filter.py --n-samples 200 --output /tmp/model.npz
+
+Training needs scikit-learn (``pip install synth-pdb[ai]``). The model is saved as
+plain NumPy arrays (``.npz``, see ``synth_pdb/quality/forest.py``), so using it
+needs neither scikit-learn nor pickle, and no scikit-learn upgrade can break it.
+
+Dataset (labels: 1 = good, 0 = bad), half good and half bad:
+
+Good
+    alpha, beta, PPII and random-coil structures of 10-40 residues that pass the
+    built-in validator (``PDBValidator.validate_all`` reports no violations).
+    Random coils are sampled from favored Ramachandran regions, so they are
+    valid structures, not negative examples.
+
+Bad, in four equal parts, each a distinct defect:
+    noise      Gaussian coordinate noise (sigma 0.2-1.0 A) on a good structure:
+               broken bond lengths, angles and peptide planes.
+    clash      1-3 C-alpha atoms moved onto C-alpha atoms of residues at least
+               three positions away: steric clashes with otherwise ideal geometry.
+    scrambled  phi/psi drawn uniformly from the whole torsion circle: ideal
+               covalent geometry but many Ramachandran outliers.
+    drift      alpha/beta backbones with large uniform torsion drift (90-180 deg):
+               a second, structured route to Ramachandran outliers.
+
+Coordinates are perturbed in place in the PDB text, so B-factors and every
+other column are kept; re-writing through a structure library would reset
+B-factors to zero and let the model separate classes by that artefact.
+"""
+
+from __future__ import annotations
+
 import argparse
 import logging
 import os
+from collections.abc import Callable
 
-import joblib
 import numpy as np
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report
-from sklearn.model_selection import train_test_split
 
 from synth_pdb.generator import generate_pdb_content
 from synth_pdb.quality.features import extract_quality_features, get_feature_names
+from synth_pdb.validator import PDBValidator
 
 logger = logging.getLogger(__name__)
 
+GOOD_CONFORMATIONS = ("alpha", "beta", "ppii", "random")
+BAD_KINDS = ("noise", "clash", "scrambled", "drift")
+MIN_LENGTH, MAX_LENGTH = 10, 40
+DEFAULT_OUTPUT = "synth_pdb/quality/models/quality_filter_v2.npz"
 
-def generate_dataset(n_samples=200, random_state=42):
-    """Generates a balanced dataset of Good and Bad structures.
 
-    Args:
-        n_samples: Total number of samples to generate.
-        random_state: Seed for reproducible distortion in the Bad (Distorted) class.
+# ---------------------------------------------------------------------------
+# Sample generators
+# ---------------------------------------------------------------------------
 
-    Returns:
-        Tuple[np.ndarray, np.ndarray]: Feature matrix X (shape: [n, 8]) and label
-        vector y (1 = Good, 0 = Bad).
 
-    Raises:
-        RuntimeError: If fewer than 50% of requested samples were successfully generated,
-            indicating a systemic generation or feature-extraction failure.
+def perturb_coordinates(
+    pdb_text: str, fn: Callable[[np.ndarray, list[str], list[int]], np.ndarray]
+) -> str:
+    """Return ``pdb_text`` with ATOM/HETATM coordinates replaced by ``fn(xyz, names, resnums)``.
 
+    Only columns 31-54 change, so B-factors and all other fields are preserved.
     """
-    logger.info("Generating training data (%d samples)...", n_samples)
+    lines = pdb_text.splitlines()
+    idx = [i for i, ln in enumerate(lines) if ln.startswith(("ATOM  ", "HETATM"))]
+    xyz = np.array(
+        [[float(lines[i][30:38]), float(lines[i][38:46]), float(lines[i][46:54])] for i in idx]
+    )
+    names = [lines[i][12:16].strip() for i in idx]
+    resnums = [int(lines[i][22:26]) for i in idx]
+    new_xyz = fn(xyz, names, resnums)
+    for k, i in enumerate(idx):
+        x, y, z = new_xyz[k]
+        lines[i] = f"{lines[i][:30]}{x:8.3f}{y:8.3f}{z:8.3f}{lines[i][54:]}"
+    return "\n".join(lines) + "\n"
 
-    import io
 
-    import biotite.structure.io.pdb as pdb
+def make_good(rng: np.random.Generator, conformation: str, max_tries: int = 10) -> str:
+    """A generated structure that passes the built-in validator."""
+    for _ in range(max_tries):
+        pdb_text = generate_pdb_content(
+            length=int(rng.integers(MIN_LENGTH, MAX_LENGTH + 1)),
+            conformation=conformation,
+            seed=int(rng.integers(2**31)),
+        )
+        validator = PDBValidator(pdb_text)
+        validator.validate_all()
+        if not validator.get_violations():
+            return pdb_text
+    raise RuntimeError(f"No valid {conformation} structure in {max_tries} attempts")
 
-    rng = np.random.default_rng(random_state)
 
-    # Target: 40% Good, 20% Bad (Random), 20% Bad (Distorted), 20% Bad (Clashing)
-    n_good = int(n_samples * 0.4)
-    n_bad_random = int(n_samples * 0.2)
-    n_bad_distorted = int(n_samples * 0.2)
-    n_bad_clash = n_samples - n_good - n_bad_random - n_bad_distorted
+def make_noise(rng: np.random.Generator) -> str:
+    sigma = float(rng.uniform(0.2, 1.0))
+    base = make_good(rng, str(rng.choice(GOOD_CONFORMATIONS)))
+    return perturb_coordinates(base, lambda xyz, _n, _r: xyz + rng.normal(0.0, sigma, xyz.shape))
 
-    logger.info(
-        "Dataset split: %d Good, %d Random, %d Distorted, %d Clashing",
-        n_good,
-        n_bad_random,
-        n_bad_distorted,
-        n_bad_clash,
+
+def make_clash(rng: np.random.Generator) -> str:
+    base = make_good(rng, str(rng.choice(GOOD_CONFORMATIONS)))
+
+    def overlap_ca(xyz: np.ndarray, names: list[str], resnums: list[int]) -> np.ndarray:
+        xyz = xyz.copy()
+        ca = [k for k, name in enumerate(names) if name == "CA"]
+        for _ in range(int(rng.integers(1, 4))):
+            a, b = rng.choice(len(ca), 2, replace=False)
+            if abs(resnums[ca[a]] - resnums[ca[b]]) < 3:
+                continue  # neighbours: the clash check deliberately skips them
+            xyz[ca[a]] = xyz[ca[b]] + rng.normal(0.0, 0.3, 3)
+        return xyz
+
+    for _ in range(10):
+        pdb_text = perturb_coordinates(base, overlap_ca)
+        if pdb_text != base:
+            return pdb_text
+    raise RuntimeError("Could not place a non-adjacent clash")
+
+
+def make_scrambled(rng: np.random.Generator) -> str:
+    length = int(rng.integers(MIN_LENGTH, MAX_LENGTH + 1))
+    return generate_pdb_content(
+        length=length,
+        phi_list=[float(v) for v in rng.uniform(-180.0, 180.0, length)],
+        psi_list=[float(v) for v in rng.uniform(-180.0, 180.0, length)],
+        seed=int(rng.integers(2**31)),
     )
 
-    X = []
-    y = []
-    failure_counts = {"good": 0, "random": 0, "distorted": 0, "clash": 0}
 
-    # ------------------------------------------------------------------
-    # 1. Good (Alpha Helix)
-    # ------------------------------------------------------------------
-    for i in range(n_good):
-        if i % 10 == 0:
-            logger.info("  Good %d/%d", i, n_good)
+def make_drift(rng: np.random.Generator) -> str:
+    return generate_pdb_content(
+        length=int(rng.integers(MIN_LENGTH, MAX_LENGTH + 1)),
+        conformation=str(rng.choice(["alpha", "beta"])),
+        drift=float(rng.uniform(90.0, 180.0)),
+        seed=int(rng.integers(2**31)),
+    )
+
+
+BAD_MAKERS: dict[str, Callable[[np.random.Generator], str]] = {
+    "noise": make_noise,
+    "clash": make_clash,
+    "scrambled": make_scrambled,
+    "drift": make_drift,
+}
+
+
+# ---------------------------------------------------------------------------
+# Dataset
+# ---------------------------------------------------------------------------
+
+
+def generate_dataset(
+    n_samples: int = 1000, random_state: int = 42
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Generate a balanced, reproducible dataset.
+
+    Returns:
+        X: feature matrix, shape (n, 8).
+        y: labels, 1 = good, 0 = bad.
+        kinds: sample kind per row ("good:alpha", ..., "bad:noise", ...).
+
+    Raises:
+        RuntimeError: if fewer than half of the requested samples were produced.
+
+    """
+    rng = np.random.default_rng(random_state)
+    n_good = n_samples // 2
+    plan: list[tuple[str, str]] = [
+        ("good", GOOD_CONFORMATIONS[i % len(GOOD_CONFORMATIONS)]) for i in range(n_good)
+    ]
+    plan += [("bad", BAD_KINDS[i % len(BAD_KINDS)]) for i in range(n_samples - n_good)]
+
+    logger.info("Generating %d samples (%d good, %d bad)...", n_samples, n_good, len(plan) - n_good)
+    X, y, kinds = [], [], []
+    failures: dict[str, int] = {}
+    for i, (label, kind) in enumerate(plan):
+        if i % 100 == 0:
+            logger.info("  %d/%d", i, n_samples)
         try:
-            pdb_content = generate_pdb_content(
-                length=20, conformation="alpha", minimize_energy=False
-            )
-            X.append(extract_quality_features(pdb_content))
-            y.append(1)
+            if label == "good":
+                pdb_text = make_good(rng, kind)
+            else:
+                pdb_text = BAD_MAKERS[kind](rng)
+            X.append(extract_quality_features(pdb_text))
+            y.append(1 if label == "good" else 0)
+            kinds.append(f"{label}:{kind}")
         except Exception as e:
-            failure_counts["good"] += 1
-            logger.warning("Good sample %d failed: %s", i, e, exc_info=True)
+            failures[kind] = failures.get(kind, 0) + 1
+            logger.warning("Sample %d (%s:%s) failed: %s", i, label, kind, e, exc_info=True)
 
-    # ------------------------------------------------------------------
-    # 2. Bad (Random)
-    # ------------------------------------------------------------------
-    for i in range(n_bad_random):
-        if i % 10 == 0:
-            logger.info("  Random %d/%d", i, n_bad_random)
-        try:
-            pdb_content = generate_pdb_content(
-                length=20, conformation="random", minimize_energy=False
-            )
-            X.append(extract_quality_features(pdb_content))
-            y.append(0)
-        except Exception as e:
-            failure_counts["random"] += 1
-            logger.warning("Random sample %d failed: %s", i, e, exc_info=True)
+    if failures:
+        logger.warning("Generation failures by kind: %s", failures)
 
-    # ------------------------------------------------------------------
-    # 3. Bad (Distorted)
-    # ------------------------------------------------------------------
-    for i in range(n_bad_distorted):
-        if i % 10 == 0:
-            logger.info("  Distorted %d/%d", i, n_bad_distorted)
-        try:
-            clean = generate_pdb_content(length=20, conformation="alpha", minimize_energy=False)
-            f = io.StringIO(clean)
-            struc_obj = pdb.PDBFile.read(f).get_structure(model=1)
-            struc_obj.coord += rng.normal(0, 0.5, struc_obj.coord.shape)
-            f_out = io.StringIO()
-            pdb_file = pdb.PDBFile()
-            pdb_file.set_structure(struc_obj)
-            pdb_file.write(f_out)
-            X.append(extract_quality_features(f_out.getvalue()))
-            y.append(0)
-        except Exception as e:
-            failure_counts["distorted"] += 1
-            logger.warning("Distorted sample %d failed: %s", i, e, exc_info=True)
-
-    # ------------------------------------------------------------------
-    # 4. Bad (Single Clash)
-    # ------------------------------------------------------------------
-    for i in range(n_bad_clash):
-        if i % 10 == 0:
-            logger.info("  Clashing %d/%d", i, n_bad_clash)
-        try:
-            clean = generate_pdb_content(length=20, conformation="alpha", minimize_energy=False)
-            f = io.StringIO(clean)
-            struc_obj = pdb.PDBFile.read(f).get_structure(model=1)
-
-            # Move a backbone atom (CA) to overlap another to ensure detection
-            ca_indices = [j for j, a in enumerate(struc_obj) if a.atom_name == "CA"]
-            if len(ca_indices) >= 5:
-                # Move CA of residue 2 to CA of residue 5 (clash!)
-                struc_obj.coord[ca_indices[1]] = struc_obj.coord[ca_indices[4]]
-
-            f_out = io.StringIO()
-            pdb_file = pdb.PDBFile()
-            pdb_file.set_structure(struc_obj)
-            pdb_file.write(f_out)
-            X.append(extract_quality_features(f_out.getvalue()))
-            y.append(0)
-        except Exception as e:
-            failure_counts["clash"] += 1
-            logger.warning("Clash sample %d failed: %s", i, e, exc_info=True)
-
-    # ------------------------------------------------------------------
-    # Failure summary
-    # ------------------------------------------------------------------
-    total_failures = sum(failure_counts.values())
-    if total_failures > 0:
-        logger.warning(
-            "Generation failures: Good=%d, Random=%d, Distorted=%d, Clash=%d (total=%d)",
-            failure_counts["good"],
-            failure_counts["random"],
-            failure_counts["distorted"],
-            failure_counts["clash"],
-            total_failures,
-        )
-    else:
-        logger.info("All samples generated successfully (0 failures).")
-
-    if not X:
-        raise RuntimeError("No samples were generated. Check generator and feature extractor.")
-
-    X = np.array(X)
-    y = np.array(y)
-
-    # Enforce minimum yield: abort if more than half the requested samples failed.
-    min_required = int(n_samples * 0.5)
+    min_required = n_samples // 2
     if len(X) < min_required:
         raise RuntimeError(
-            f"Only {len(X)} of {n_samples} samples generated successfully "
-            f"(minimum required: {min_required}). Failures: {failure_counts}. "
-            "Inspect WARNING logs above for root causes."
+            f"Only {len(X)} of {n_samples} samples generated (minimum {min_required}). "
+            f"Failures: {failures}. Inspect the warnings above."
         )
 
-    # ------------------------------------------------------------------
-    # Feature statistics (diagnostic)
-    # ------------------------------------------------------------------
-    logger.info("\nFeature Statistics (Mean):")
-    feature_names = get_feature_names()
-    header = f"{'Feature':<30} | {'Good':<10} | {'Bad':<10}"
-    logger.info(header)
-    logger.info("-" * 56)
-
-    good_means = []
-    bad_means = []
-    for i, name in enumerate(feature_names):
-        good_mean = np.mean(X[y == 1][:, i]) if np.any(y == 1) else 0.0
-        bad_mean = np.mean(X[y == 0][:, i]) if np.any(y == 0) else 0.0
-        good_means.append(good_mean)
-        bad_means.append(bad_mean)
-        logger.info("%-30s | %-10.4f | %-10.4f", name, good_mean, bad_mean)
-
-    # Warn if the primary discriminating feature shows insufficient separation.
-    rama_idx = feature_names.index("ramachandran_favored_pct")
-    if good_means[rama_idx] <= bad_means[rama_idx] + 5.0:
-        logger.warning(
-            "Low Ramachandran separation: Good=%.1f%% vs Bad=%.1f%%. "
-            "The 'random' conformation may not be sufficiently distinct. "
-            "Consider reviewing the Bad class composition.",
-            good_means[rama_idx],
-            bad_means[rama_idx],
-        )
-    else:
-        logger.info(
-            "Ramachandran separation OK: Good=%.1f%% vs Bad=%.1f%%",
-            good_means[rama_idx],
-            bad_means[rama_idx],
-        )
-
-    return X, y
+    X_arr, y_arr, kinds_arr = np.array(X), np.array(y), np.array(kinds)
+    _log_feature_means(X_arr, kinds_arr)
+    return X_arr, y_arr, kinds_arr
 
 
-def train_model(output_path, n_samples=200):
-    X, y = generate_dataset(n_samples=n_samples)
+def _log_feature_means(X: np.ndarray, kinds: np.ndarray) -> None:
+    names = get_feature_names()
+    groups = sorted(set(kinds.tolist()))
+    logger.info("\nFeature means by sample kind:")
+    logger.info("%-16s" + "%14s" * len(names), "kind", *[n[:13] for n in names])
+    for g in groups:
+        logger.info("%-16s" + "%14.2f" * len(names), g, *X[kinds == g].mean(axis=0))
 
-    if X.ndim != 2 or X.shape[0] == 0:
-        raise RuntimeError(
-            f"Feature matrix has unexpected shape {X.shape}. Expected a non-empty 2D array."
-        )
 
-    logger.info("\nTraining RandomForest Classifier...")
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+# ---------------------------------------------------------------------------
+# Training
+# ---------------------------------------------------------------------------
 
+
+def train_model(output_path: str, n_samples: int = 1000, random_state: int = 42) -> None:
+    import sklearn
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.metrics import classification_report
+    from sklearn.model_selection import train_test_split
+
+    import synth_pdb
+    from synth_pdb.quality.forest import TreeEnsemble
+
+    X, y, kinds = generate_dataset(n_samples=n_samples, random_state=random_state)
+
+    X_train, X_test, y_train, y_test, _, kinds_test = train_test_split(
+        X, y, kinds, test_size=0.2, random_state=random_state, stratify=kinds
+    )
+
+    logger.info("\nTraining RandomForest classifier...")
     clf = RandomForestClassifier(
         n_estimators=100,
         max_depth=None,
+        min_samples_leaf=2,
         max_features="sqrt",  # sklearn default for classifiers; explicit for clarity
-        random_state=42,
+        random_state=random_state,
     )
     clf.fit(X_train, y_train)
 
-    # ------------------------------------------------------------------
-    # Evaluation
-    # ------------------------------------------------------------------
+    # Held-out evaluation, overall and per kind (a single weak kind is easy to
+    # hide behind a good overall accuracy).
     y_pred = clf.predict(X_test)
-    logger.info("\nModel Evaluation:")
-    try:
-        acc = accuracy_score(y_test, y_pred)
-        logger.info("Accuracy: %.2f", acc)
-        report = classification_report(y_test, y_pred, target_names=["Bad", "Good"], labels=[0, 1])
-        logger.info("\n%s", report)
-    except Exception as e:
-        logger.warning("Evaluation warning: %s", e)
+    logger.info(
+        "\n%s",
+        classification_report(y_test, y_pred, target_names=["Bad", "Good"], labels=[0, 1]),
+    )
+    per_kind = {}
+    for kind in sorted(set(kinds_test.tolist())):
+        mask = kinds_test == kind
+        per_kind[kind] = float(np.mean(y_pred[mask] == y_test[mask]))
+        logger.info("  %-16s accuracy %.3f  (n=%d)", kind, per_kind[kind], int(mask.sum()))
 
-    # ------------------------------------------------------------------
-    # Feature importance
-    # ------------------------------------------------------------------
-    feature_names = get_feature_names()
-    importances = clf.feature_importances_
-    logger.info("\nFeature Importance:")
+    names = get_feature_names()
+    logger.info("\nFeature importance:")
     for name, imp in sorted(
-        zip(feature_names, importances, strict=False), key=lambda x: x[1], reverse=True
+        zip(names, clf.feature_importances_, strict=True), key=lambda t: t[1], reverse=True
     ):
-        logger.info("  %-35s %.4f", name, imp)
+        logger.info("  %-30s %.4f", name, imp)
 
-    # ------------------------------------------------------------------
-    # Save
-    # ------------------------------------------------------------------
-    logger.info("\nSaving model to %s...", output_path)
-    joblib.dump(clf, output_path)
-    logger.info("Done!")
+    ensemble = TreeEnsemble.from_sklearn(
+        clf,
+        feature_names=names,
+        metadata={
+            "trained_with": {
+                "synth_pdb": synth_pdb.__version__,
+                "scikit_learn": sklearn.__version__,
+            },
+            "n_samples": int(len(X)),
+            "random_state": random_state,
+            "test_accuracy": float(np.mean(y_pred == y_test)),
+            "test_accuracy_by_kind": per_kind,
+        },
+    )
+    # The exported model must score exactly like the scikit-learn one.
+    np.testing.assert_allclose(
+        ensemble.predict_proba(X_test), clf.predict_proba(X_test), rtol=0, atol=1e-12
+    )
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    ensemble.save(output_path)
+    logger.info("\nSaved model to %s", output_path)
 
 
 if __name__ == "__main__":
@@ -262,25 +295,13 @@ if __name__ == "__main__":
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-
     parser = argparse.ArgumentParser(
-        description="Train Structure Quality Filter Model (Random Forest classifier)"
+        description="Train the structure quality filter (Random Forest classifier)"
     )
-    parser.add_argument(
-        "--output",
-        default="synth_pdb/quality/models/quality_filter_v1.joblib",
-        help="Output path for model",
-    )
-    parser.add_argument("--n-samples", type=int, default=200, help="Number of samples to generate")
-    parser.add_argument(
-        "--random-state",
-        type=int,
-        default=42,
-        help="Random seed for reproducible distortion in Bad (Distorted) class",
-    )
+    parser.add_argument("--output", default=DEFAULT_OUTPUT, help="Output path (.npz)")
+    parser.add_argument("--n-samples", type=int, default=1000, help="Number of samples")
+    parser.add_argument("--random-state", type=int, default=42, help="Seed for the whole run")
     args = parser.parse_args()
-
-    # Ensure directory exists
-    os.makedirs(os.path.dirname(args.output), exist_ok=True)
-
-    train_model(args.output, n_samples=args.n_samples)
+    if not args.output.endswith(".npz"):
+        parser.error("--output must end in .npz")
+    train_model(args.output, n_samples=args.n_samples, random_state=args.random_state)

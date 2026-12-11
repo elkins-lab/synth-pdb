@@ -27,8 +27,7 @@ class TestClassifierInit:
         with caplog.at_level(logging.WARNING, logger="synth_pdb.quality.classifier"):
             clf = ProteinQualityClassifier()
 
-        # Model should be None because there's no .joblib file in the package
-        # (in CI / fresh checkouts the model file is not bundled)
+        # os.path.exists is patched to False, so the bundled model is "missing"
         if clf.model is None:
             assert any("No model found" in r.message for r in caplog.records), (
                 "Expected a 'No model found' warning when no model file exists"

@@ -96,12 +96,14 @@ my_training_data/
 #### **Structure Quality Filter (Random Forest)**
 
 > [!NOTE]
-> Despite the flag name history, this feature uses a **classical Random Forest classifier** (scikit-learn), not a neural network or generative AI. It scores structures on geometric quality metrics derived from Ramachandran angles, steric clashes, bond lengths, and radius of gyration.
+> Despite the flag name history, this feature uses a **classical Random Forest classifier**, not a neural network or generative AI. It scores structures on eight geometric features: Ramachandran favored and outlier percentages, steric clashes, bond-length, bond-angle and peptide-plane violations, radius of gyration and mean B-factor.
 
 - `--quality-filter`: Enable the **Structure Quality Filter** to screen generated structures.
-  - Using a Random Forest classifier trained on thousands of samples, this filter automatically rejects "low quality" structures (clashing, distorted geometry).
-  - It considers Ramachandran angles, steric clashes, bond lengths, and radius of gyration.
-  - Useful for filtering out failed minimization attempts in bulk generation.
+  - Works with the base install: the bundled model is stored as plain NumPy arrays and needs neither scikit-learn nor pickle.
+  - Rejects "low quality" structures: clashes, distorted covalent geometry and Ramachandran outliers.
+  - Trained on about 1,000 generated structures. Good examples are alpha, beta, PPII and random-coil structures that pass the built-in validator. Bad examples are those structures with coordinate noise or overlapping atoms, plus backbones with scrambled or heavily drifted torsion angles. Held-out accuracy is 98%.
+  - Retrain with `python scripts/train_quality_filter.py` (needs `synth-pdb[ai]`).
+  - Useful for filtering out failed attempts in bulk generation.
 
 - `--quality-score-cutoff <FLOAT>`: Minimum probability score (0.0-1.0) for a structure to be considered "Good".
   - Higher values = stricter filtering (fewer false positives, more false negatives).
