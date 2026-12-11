@@ -20,6 +20,7 @@ class TestSolventConsistency:
     consistent and physically plausible results.
     """
 
+    @pytest.mark.slow
     def test_solvent_energy_and_rmsd_stability(self) -> None:
         """
         Compare TRP-CAGE minimization across OBC2, GBn2, and Explicit solvent.

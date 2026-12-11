@@ -46,6 +46,7 @@ def test_salt_bridge_detection_in_minimization(caplog: pytest.LogCaptureFixture)
             os.remove(tmp_out_path)
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not HAS_OPENMM, reason="OpenMM not installed")
 def test_hetatm_restoration(caplog: pytest.LogCaptureFixture) -> None:
     """Test that HETATMs (like ZN) are restored if culled by OpenMM.
@@ -132,6 +133,7 @@ def test_minimizer_empty_topology(caplog: pytest.LogCaptureFixture) -> None:
             os.remove(tmp_path)
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not HAS_OPENMM, reason="OpenMM not installed")
 def test_explicit_solvent_minimization(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
@@ -218,6 +220,7 @@ def test_physics_health_check_nan(monkeypatch: pytest.MonkeyPatch) -> None:
     pass
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not HAS_OPENMM, reason="OpenMM not installed")
 def test_cyclic_annealing_log(caplog: pytest.LogCaptureFixture) -> None:
     """Verify that cyclic peptides trigger the simulated annealing (jiggling) logic."""

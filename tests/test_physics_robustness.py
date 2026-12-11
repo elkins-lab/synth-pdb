@@ -85,6 +85,7 @@ class TestPhysicsCoverage:
                 assert "SEC" in content
                 assert "SE" in content
 
+    @pytest.mark.slow
     def test_ion_stripping(self, caplog):
         pdb_content = generate_pdb_content(
             sequence_str="CPYCKKRFHSH", metal_ions="auto", minimize_energy=False
@@ -107,6 +108,7 @@ class TestPhysicsCoverage:
             success = minimizer.equilibrate(valid_pdb_path, out_path, steps=5)
             assert success is True
 
+    @pytest.mark.slow
     def test_cyclic_minimization(self):
         pdb_content = generate_pdb_content(sequence_str="ALA-GLY-ALA", minimize_energy=False)
         with tempfile.TemporaryDirectory() as tmpdir:

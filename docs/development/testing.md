@@ -17,10 +17,16 @@ The `tests/` directory is organized into several subdirectories based on the typ
 
 ## Running Tests
 
-To run the full test suite, execute the following command from the project root:
+Run tests in parallel with `pytest-xdist` (part of the `dev` extra). While you work, run the quick tier, which skips tests marked `slow` and is what CI runs on pull requests:
 
 ```bash
-pytest
+pytest -n auto -m "not slow"
+```
+
+Before opening a pull request, run everything:
+
+```bash
+pytest -n auto
 ```
 
 To run a specific test file:
@@ -29,11 +35,7 @@ To run a specific test file:
 pytest tests/test_generator.py
 ```
 
-To run tests with a specific marker (if available):
-
-```bash
-pytest -m "not slow"
-```
+Markers registered in `pyproject.toml`: `slow`, `network`, `gnn` and `benchmark`. Mark any test that takes more than a few seconds with `@pytest.mark.slow`, so the quick tier stays quick.
 
 ## Coverage
 
@@ -49,12 +51,13 @@ This will generate a summary in the terminal showing the coverage percentage for
 
 ## Continuous Integration (CI)
 
-Our CI pipeline is managed through GitHub Actions. Every push and pull request to the `main` branch triggers a suite of automated tests across different operating systems (Linux, macOS) and Python versions (3.10, 3.11, 3.12).
+CI runs on GitHub Actions (`.github/workflows/test.yml`) in two tiers:
 
-The CI workflow (`.github/workflows/test.yml`) includes:
--   **Static Analysis:** Linting with `ruff` and type checking with `mypy`.
--   **Test Execution:** Running the full `pytest` suite.
--   **Coverage Upload:** Uploading coverage reports to Codecov for tracking.
+-   **Pull requests (quick tier):** four jobs: Ubuntu with Python 3.11 and 3.14, plus one macOS and one Windows job. Each runs `pytest -n auto -m "not slow"`. A new push to a pull request cancels its previous run.
+-   **Pushes to `master`, nightly, and manual runs (full tier):** the full 16-job matrix (Linux, macOS, Windows × Python 3.11–3.14 × NumPy 1.26/2.2/2.3) runs every test with coverage, uploaded to Codecov.
+-   **Static analysis:** one job runs `mypy` and `ruff` on every run.
+
+A failure that only the full tier catches, such as one specific to an OS or NumPy version, shows up on `master` or in the nightly run within a day.
 
 ## Writing New Tests
 

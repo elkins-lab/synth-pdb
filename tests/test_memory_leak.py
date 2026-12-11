@@ -16,6 +16,7 @@ class TestMemoryStability:
     Focuses on identifying leaks in OpenMM Contexts or file handles.
     """
 
+    @pytest.mark.slow
     def test_minimization_memory_leak(self) -> None:
         """
         Generate multiple peptides with energy minimization and monitor RSS memory.

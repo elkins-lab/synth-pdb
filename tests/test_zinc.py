@@ -4,6 +4,7 @@ from synth_pdb.generator import generate_pdb_content
 from synth_pdb.validator import PDBValidator
 
 
+@pytest.mark.slow
 def test_zinc_finger_generation():
     """Test that a Zinc Finger motif generates a structure with a ZN ion."""
     # Classical Zinc-finger motif CCHH: CPYCKKRFHSH (standard sequences usually have H too)
@@ -32,6 +33,7 @@ def test_zinc_finger_generation():
     assert "ZN" in reconstructed
 
 
+@pytest.mark.slow
 def test_zinc_coordination_restraints_detection():
     """Test that ligands are detected and restrained correctly."""
     # We check if the physics.py logic actually runs without crashing
@@ -48,6 +50,7 @@ def test_zinc_coordination_restraints_detection():
         pytest.fail(f"Zinc finger generation crashed: {e}")
 
 
+@pytest.mark.slow
 def test_no_metal_ions_flag():
     """Test that --metal-ions none actually prevents ion injection."""
     sequence = "CPYCKKRFHSH"

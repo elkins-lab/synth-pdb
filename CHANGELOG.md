@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it now passes a seed.
 
 ### Changed
+- CI runs in two tiers. Pull requests run 4 jobs with tests in parallel and without
+  tests marked `slow` (44 tests). Pushes to `master`, a nightly schedule and manual runs
+  use the full 16-job matrix with every test. Lint and type checks run once per workflow
+  instead of in every job, and a new push to a PR cancels its stale run. `pytest-xdist`
+  is in the `dev` extra; CONTRIBUTING and the testing guide describe the quick
+  (`pytest -n auto -m "not slow"`) and full (`pytest -n auto`) runs.
 - Retrained the `--quality-filter` model (`quality_filter_v2.npz`, replacing
   `quality_filter_v1.joblib`); scores differ from 2.1.0. The previous model had only
   alpha helices as good examples, and labelled `random` coils as bad even though

@@ -2,6 +2,7 @@ import subprocess
 import sys
 
 from synth_pdb.validator import PDBValidator
+import pytest
 
 
 # Helper to run the CLI command
@@ -11,6 +12,7 @@ def run_synth_pdb(args):
 
 
 class TestEducationalExamples:
+    @pytest.mark.slow
     def test_glucagon_alpha_helix(self, tmp_path):
         """Test Glucagon (29 residues) as an alpha-helical hormone.
         Verifies that the generated PDB has low Ramachandran violations for an alpha helix.
@@ -40,6 +42,7 @@ class TestEducationalExamples:
         sequences = validator._get_sequences_by_chain()
         assert len(sequences.get("A", "")) == 29
 
+    @pytest.mark.slow
     def test_melittin_bent_helix(self, tmp_path):
         """Test Melittin (26 residues) with a bent helix structure.
         Uses --structure to define regions.
@@ -74,6 +77,7 @@ class TestEducationalExamples:
         sequences = validator._get_sequences_by_chain()
         assert len(sequences.get("A", "")) == 26
 
+    @pytest.mark.slow
     def test_bpti_disulfide_bonds(self, tmp_path):
         """Test BPTI (58 residues) for disulfide bond detection.
         BPTI has 3 disulfide bonds.
@@ -128,6 +132,7 @@ class TestEducationalExamples:
                     break
             assert sg_bonded, "SSBOND present but no SG atoms found in CONECT records"
 
+    @pytest.mark.slow
     def test_ubiquitin_complex_structure(self, tmp_path):
         """Test Ubiquitin (76 residues) with mixed alpha/beta structure.
         Good stress test for clashes.
@@ -160,6 +165,7 @@ class TestEducationalExamples:
         sequences = validator._get_sequences_by_chain()
         assert len(sequences.get("A", "")) == 76
 
+    @pytest.mark.slow
     def test_human_egf_disulfides(self, tmp_path):
         """Test Human EGF (53 residues) for disulfide bond detection.
         hEGF has 3 disulfide bonds (6-20, 14-31, 33-42).

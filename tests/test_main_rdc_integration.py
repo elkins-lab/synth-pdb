@@ -3,11 +3,13 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+import pytest
 
 # Save the absolute path to the project root at the module level
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 
+@pytest.mark.slow
 def test_main_rdc_validation_cli(tmp_path: Path, monkeypatch: Any) -> None:
     """
     TDD Test: CLI Integration of RDC Q-factor.

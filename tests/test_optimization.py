@@ -6,6 +6,7 @@ import numpy as np
 from synth_pdb.generator import generate_pdb_content
 from synth_pdb.packing import SideChainPacker, optimize_sidechains
 from synth_pdb.scoring import calculate_clash_score
+import pytest
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,7 @@ def test_clash_score_calculation():
     assert score_far == 0, "Clash score should be zero for distant atoms"
 
 
+@pytest.mark.slow
 def test_optimization_improves_score():
     # Set seed for reproducibility in CI
     np.random.seed(42)

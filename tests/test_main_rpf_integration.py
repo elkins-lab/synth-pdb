@@ -2,11 +2,13 @@ import os
 import subprocess
 import sys
 from typing import Any
+import pytest
 
 # Save the absolute path to the project root at the module level
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 
+@pytest.mark.slow
 def test_main_rpf_validation_cli(tmp_path: Any, monkeypatch: Any) -> None:
     """
     TDD Test: CLI Integration of RPF Score.
@@ -50,6 +52,7 @@ def test_main_rpf_validation_cli(tmp_path: Any, monkeypatch: Any) -> None:
     assert "F-measure:" in result.stdout or "F-measure:" in result.stderr
 
 
+@pytest.mark.slow
 def test_main_rpf_validation_nef_cli(tmp_path: Any, monkeypatch: Any) -> None:
     """
     Ensures that the CLI correctly validates against a standard NEF file.

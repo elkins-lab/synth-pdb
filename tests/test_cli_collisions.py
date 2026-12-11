@@ -81,6 +81,7 @@ main()
         # This should trigger the length validation
         assert code != 0
 
+    @pytest.mark.slow
     def test_cyclic_vs_capping_priority(self, tmp_path: Path) -> None:
         """
         Verify that --cyclic correctly disables --cap-termini internally.

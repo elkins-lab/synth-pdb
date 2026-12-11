@@ -73,6 +73,7 @@ class TestPTMMutationRobustness:
         )
         assert abs(imp_dal) > 20
 
+    @pytest.mark.slow
     def test_all_d_amino_sweep(self) -> None:
         """
         Test that every supported D-amino acid can be generated and minimized.
@@ -91,6 +92,7 @@ class TestPTMMutationRobustness:
             except Exception as e:
                 pytest.fail(f"Failed to generate/minimize D-{l_aa}: {e}")
 
+    @pytest.mark.slow
     def test_cyclic_ptm_robustness(self) -> None:
         """
         Test PTMs in a cyclic peptide.

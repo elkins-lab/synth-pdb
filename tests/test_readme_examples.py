@@ -218,6 +218,7 @@ class TestReadmeExamples:
             main()
         assert output_file.exists()
 
+    @pytest.mark.slow
     def test_sfti1_example(self, tmp_path: Path) -> None:
         """Example: SFTI-1 (Cyclic + Disulfide).
 
@@ -243,6 +244,7 @@ class TestReadmeExamples:
         assert "CONECT" in content
         assert "SSBOND" in content
 
+    @pytest.mark.slow
     def test_gramicidin_s_example(self, tmp_path: Path) -> None:
         """Example: Gramicidin S (D-Amino Acid Antibiotic)."""
         output_file = tmp_path / "gramicidin_s.pdb"
@@ -301,6 +303,7 @@ class TestReadmeExamples:
             main()
         assert output_file.exists()
 
+    @pytest.mark.slow
     def test_giant_coiled_coil_example(self, tmp_path: Path) -> None:
         """Example: Giant Coiled-Coil."""
         output_file = tmp_path / "long_coil.pdb"
