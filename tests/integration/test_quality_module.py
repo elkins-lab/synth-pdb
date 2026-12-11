@@ -3,9 +3,6 @@ import tempfile
 import unittest
 
 import numpy as np
-import pytest
-
-joblib = pytest.importorskip("joblib", reason="joblib not installed; install synth-pdb[ai]")
 
 from synth_pdb.generator import generate_pdb_content
 from synth_pdb.quality.classifier import ProteinQualityClassifier
@@ -44,11 +41,8 @@ class TestQualityModules(unittest.TestCase):
 
     def test_classifier(self):
         print("\nTesting Quality Classifier...")
-        # Ensure model exists (it should have been trained by previous step)
-        model_path = "synth_pdb/quality/models/quality_filter_v1.joblib"
-        if not os.path.exists(model_path):
-            print(f"Model not found at {model_path}, skipping classifier test.")
-            return
+        model_path = "synth_pdb/quality/models/quality_filter_v2.npz"
+        self.assertTrue(os.path.exists(model_path), f"Bundled model missing: {model_path}")
 
         clf = ProteinQualityClassifier(model_path=model_path)
         is_good, prob, feats = clf.predict(self.pdb1_content)

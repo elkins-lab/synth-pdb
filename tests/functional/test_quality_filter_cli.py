@@ -76,11 +76,9 @@ class TestQualityFilterCLI(unittest.TestCase):
             "synth_pdb",
             "quality",
             "models",
-            "quality_filter_v1.joblib",
+            "quality_filter_v2.npz",
         )
-        if not os.path.exists(model_path):
-            print("Skipping Quality Filter CLI test because model file is missing.")
-            return
+        self.assertTrue(os.path.exists(model_path), f"Bundled model missing: {model_path}")
 
         cmd = [
             "--length",
@@ -95,7 +93,6 @@ class TestQualityFilterCLI(unittest.TestCase):
         result = self.run_command(cmd)
 
         if result.returncode != 0:
-            # It might fail if scikit-learn not installed (but we are running this test..)
             print("STDERR:", result.stderr)
 
         self.assertEqual(result.returncode, 0)

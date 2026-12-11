@@ -57,7 +57,7 @@ Add optional integrations only when you need them:
 | `synth-pdb[physics]` | OpenMM energy minimization, MD equilibration, docking prep |
 | `synth-pdb[saxs]` / `synth-pdb[cryo-em]` | SAXS profiles / MRC density maps |
 | `synth-pdb[viz]` | Plotting and notebook 3D viewers |
-| `synth-pdb[ai]` | Random-forest quality filter |
+| `synth-pdb[ai]` | Structure clustering (`--mode ai --ai-op cluster`) and retraining the quality filter |
 | `synth-pdb[acceleration]` | Numba JIT for geometry kernels |
 | `synth-pdb[full]` | Everything above, plus GNN, protein language model and local LLM support |
 

@@ -72,7 +72,7 @@ full = [
     "mrcfile>=1.5.0",
     "matplotlib>=3.8.0",
     "py3Dmol",
-    "scikit-learn>=1.0.0,<1.10",
+    "scikit-learn>=1.0.0",
     "joblib>=1.1.0",
     "pandas>=1.3.0",
     "torch>=2.0.0",
@@ -95,7 +95,7 @@ dev = [
     "pytest-mock>=3.10.0",
     "psutil>=5.9.0",
     "pre-commit>=3.0.0",
-    "scikit-learn>=1.0.0,<1.10",
+    "scikit-learn>=1.0.0",
     "joblib>=1.1.0",
     "pandas>=1.3.0",
     "torch>=2.0.0",
@@ -115,17 +115,14 @@ test = [
     "hypothesis>=6.0.0",
 ]
 ai = [
-    # The bundled quality-filter model (quality/models/*.joblib) was saved with
-    # scikit-learn 1.8 and cannot be unpickled by 1.10+. Remove this cap after
-    # the model is retrained or stored in a version-independent format.
-    "scikit-learn>=1.0.0,<1.10",
+    "scikit-learn>=1.0.0",
     "joblib>=1.1.0",
     "pandas>=1.3.0",
 ]
 gnn = [
     "torch>=2.0.0",
     "torch_geometric>=2.4.0",
-    "scikit-learn>=1.0.0,<1.10",  # for train/test split and classification_report in training script
+    "scikit-learn>=1.0.0",  # for train/test split and classification_report in training script
     "joblib>=1.1.0",        # for saving/loading the Random Forest model alongside GNN artefacts
 ]
 plm = [
@@ -160,7 +157,7 @@ where = ["."]
 exclude = ["tests*", "scratch*", "benchmarks*", "examples*", "scripts*", "docs*"]
 
 [tool.setuptools.package-data]
-synth_pdb = ["py.typed", "quality/models/*.joblib", "quality/models/*.pt"]
+synth_pdb = ["py.typed", "quality/models/*.npz", "quality/models/*.pt"]
 
 [tool.black]
 line-length = 100
