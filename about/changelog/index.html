@@ -8688,6 +8688,19 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Retrained the <code>--quality-filter</code> model (<code>quality_filter_v2.npz</code>, replacing
+  <code>quality_filter_v1.joblib</code>); scores differ from 2.1.0. The previous model had only
+  alpha helices as good examples, and labelled <code>random</code> coils as bad even though
+  they are valid structures since 2.1.0. Its perturbed bad examples also lost their
+  B-factors, so one feature leaked the label. The new training set has validator-clean
+  alpha, beta, PPII and random-coil structures as good examples. Its bad examples are
+  coordinate noise, steric clashes, and scrambled or heavily drifted torsions. Held-out
+  accuracy is 98%, and every sample kind is at least 91%.</li>
+<li>The quality-filter model is stored as plain NumPy arrays and evaluated with NumPy.
+  <code>--quality-filter</code> now works with the base install, loading it never unpickles, and
+  scikit-learn upgrades can no longer break it. The <code>scikit-learn&lt;1.10</code> cap is removed.
+  scikit-learn (<code>synth-pdb[ai]</code>) is only needed to retrain the model or to load a custom
+  <code>.joblib</code> model.</li>
 <li>The source distribution no longer includes <code>bioconda_recipe/</code> (new <code>MANIFEST.in</code>). The
   recipe pins the published sdist's SHA-256, so the bundled copy was always one release
   behind; Bioconda builds from its own recipe.</li>

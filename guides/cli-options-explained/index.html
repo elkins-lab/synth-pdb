@@ -6283,14 +6283,16 @@ short landing page. The content is unchanged apart from link updates.</p>
 <h4 id="structure-quality-filter-random-forest"><strong>Structure Quality Filter (Random Forest)</strong><a class="headerlink" href="#structure-quality-filter-random-forest" title="Permanent link">&para;</a></h4>
 <blockquote>
 <p>[!NOTE]
-Despite the flag name history, this feature uses a <strong>classical Random Forest classifier</strong> (scikit-learn), not a neural network or generative AI. It scores structures on geometric quality metrics derived from Ramachandran angles, steric clashes, bond lengths, and radius of gyration.</p>
+Despite the flag name history, this feature uses a <strong>classical Random Forest classifier</strong>, not a neural network or generative AI. It scores structures on eight geometric features: Ramachandran favored and outlier percentages, steric clashes, bond-length, bond-angle and peptide-plane violations, radius of gyration and mean B-factor.</p>
 </blockquote>
 <ul>
 <li><code>--quality-filter</code>: Enable the <strong>Structure Quality Filter</strong> to screen generated structures.</li>
-<li>Using a Random Forest classifier trained on thousands of samples, this filter automatically rejects "low quality" structures (clashing, distorted geometry).</li>
-<li>It considers Ramachandran angles, steric clashes, bond lengths, and radius of gyration.</li>
+<li>Works with the base install: the bundled model is stored as plain NumPy arrays and needs neither scikit-learn nor pickle.</li>
+<li>Rejects "low quality" structures: clashes, distorted covalent geometry and Ramachandran outliers.</li>
+<li>Trained on about 1,000 generated structures. Good examples are alpha, beta, PPII and random-coil structures that pass the built-in validator. Bad examples are those structures with coordinate noise or overlapping atoms, plus backbones with scrambled or heavily drifted torsion angles. Held-out accuracy is 98%.</li>
+<li>Retrain with <code>python scripts/train_quality_filter.py</code> (needs <code>synth-pdb[ai]</code>).</li>
 <li>
-<p>Useful for filtering out failed minimization attempts in bulk generation.</p>
+<p>Useful for filtering out failed attempts in bulk generation.</p>
 </li>
 <li>
 <p><code>--quality-score-cutoff &lt;FLOAT&gt;</code>: Minimum probability score (0.0-1.0) for a structure to be considered "Good".</p>
