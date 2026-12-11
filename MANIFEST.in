@@ -1,0 +1,7 @@
+# setuptools_scm adds every git-tracked file to the source distribution; these
+# rules remove files that should not ship in it.
+
+# The conda recipe pins the SHA-256 of the published sdist, so the copy inside
+# any sdist is necessarily one release behind. Bioconda builds from its own
+# recipe in bioconda/bioconda-recipes.
+prune bioconda_recipe

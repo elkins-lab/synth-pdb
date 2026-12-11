@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The source distribution no longer includes `bioconda_recipe/` (new `MANIFEST.in`). The
+  recipe pins the published sdist's SHA-256, so the bundled copy was always one release
+  behind; Bioconda builds from its own recipe.
+
 ## [2.1.0] - 2026-12-10
 
 Generated coordinates for a given seed differ from 2.0.0 because of the
