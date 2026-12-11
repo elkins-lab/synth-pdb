@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Seeded energy minimization and equilibration are now reproducible.** Two
+  `--minimize --seed N` runs used to differ by 0.03–0.2 Å per atom. OpenMM's
+  `Modeller.addHydrogens` placed hydrogens using Python's global `random`, on a
+  platform synth-pdb didn't choose. The macrocycle "jiggle" step used `np.random`.
+  The Langevin integrator was unseeded, and multi-threaded and GPU platforms add up
+  forces in varying order. Seeded runs now seed all of these, then restore the
+  caller's random state. They run single-threaded on the CPU platform unless
+  `--platform` is given. This makes seeded minimization 2–4× slower on CPU-only
+  machines, and 10–20× slower where unseeded runs would use a GPU. Pass
+  `--platform CUDA` (or another GPU platform) to keep the speed, with a warning that
+  results may not repeat exactly. Unseeded runs are unchanged.
+- `test_sfti1_example` failed intermittently in CI (no `SSBOND` in an unseeded run);
+  it now passes a seed.
+
 ### Changed
 - Retrained the `--quality-filter` model (`quality_filter_v2.npz`, replacing
   `quality_filter_v1.joblib`); scores differ from 2.1.0. The previous model had only
