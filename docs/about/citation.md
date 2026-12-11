@@ -14,7 +14,7 @@ header).
 ```bibtex
 @software{synth_pdb,
   author    = {Elkins, George},
-  title     = {synth-pdb: Realistic Protein Structure Generator},
+  title     = {synth-pdb: Reproducible Synthetic Protein Structures and Simulated Experimental Data},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.18357242},
   url       = {https://github.com/elkins-lab/synth-pdb}
@@ -23,15 +23,15 @@ header).
 
 ## APA
 
-Elkins, G. *synth-pdb: Realistic Protein Structure Generator* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.18357242
+Elkins, G. *synth-pdb: Reproducible Synthetic Protein Structures and Simulated Experimental Data* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.18357242
 
 ## MLA
 
-Elkins, George. *synth-pdb: Realistic Protein Structure Generator*. Zenodo, https://doi.org/10.5281/zenodo.18357242.
+Elkins, George. *synth-pdb: Reproducible Synthetic Protein Structures and Simulated Experimental Data*. Zenodo, https://doi.org/10.5281/zenodo.18357242.
 
 ## Chicago
 
-Elkins, George. *synth-pdb: Realistic Protein Structure Generator*. Zenodo. https://doi.org/10.5281/zenodo.18357242.
+Elkins, George. *synth-pdb: Reproducible Synthetic Protein Structures and Simulated Experimental Data*. Zenodo. https://doi.org/10.5281/zenodo.18357242.
 
 ## Acknowledgments
 

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scikit-learn upgrades can no longer break it. The `scikit-learn<1.10` cap is removed.
   scikit-learn (`synth-pdb[ai]`) is only needed to retrain the model or to load a custom
   `.joblib` model.
+- Citation title is now "synth-pdb: Reproducible Synthetic Protein Structures and
+  Simulated Experimental Data" (was "Realistic Protein Structure Generator"), with the
+  abstract and keywords updated to match, in `CITATION.cff`, `.zenodo.json`, the README
+  and the docs. Zenodo applies the new title from the next release; earlier versions
+  keep their titles.
 - The source distribution no longer includes `bioconda_recipe/` (new `MANIFEST.in`). The
   recipe pins the published sdist's SHA-256, so the bundled copy was always one release
   behind; Bioconda builds from its own recipe.
