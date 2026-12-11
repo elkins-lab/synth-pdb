@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="High-Performance Protein Structure Generator for AI/ML and Education">
+        <meta name="description" content="Reproducible synthetic protein structures and simulated NMR, SAXS and cryo-EM data for software testing, teaching and ML benchmarks">
       
       
         <meta name="author" content="George Elkins">
@@ -8701,6 +8701,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   scikit-learn upgrades can no longer break it. The <code>scikit-learn&lt;1.10</code> cap is removed.
   scikit-learn (<code>synth-pdb[ai]</code>) is only needed to retrain the model or to load a custom
   <code>.joblib</code> model.</li>
+<li>Citation title is now "synth-pdb: Reproducible Synthetic Protein Structures and
+  Simulated Experimental Data" (was "Realistic Protein Structure Generator"), with the
+  abstract and keywords updated to match, in <code>CITATION.cff</code>, <code>.zenodo.json</code>, the README
+  and the docs. Zenodo applies the new title from the next release; earlier versions
+  keep their titles.</li>
 <li>The source distribution no longer includes <code>bioconda_recipe/</code> (new <code>MANIFEST.in</code>). The
   recipe pins the published sdist's SHA-256, so the bundled copy was always one release
   behind; Bioconda builds from its own recipe.</li>
