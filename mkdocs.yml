@@ -2,7 +2,7 @@ site_name: synth-pdb
 site_url: https://elkins-lab.github.io/synth-pdb
 repo_url: https://github.com/elkins-lab/synth-pdb
 repo_name: elkins-lab/synth-pdb
-site_description: High-Performance Protein Structure Generator for AI/ML and Education
+site_description: Reproducible synthetic protein structures and simulated NMR, SAXS and cryo-EM data for software testing, teaching and ML benchmarks
 site_author: George Elkins
 copyright: Copyright &copy; 2026 George Elkins
 

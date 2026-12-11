@@ -1,6 +1,6 @@
 {
-    "title": "synth-pdb: Realistic Protein Structure Generator",
-    "description": "A command-line tool for generating realistic PDB files with mixed secondary structures, biologically-inspired conformations, and comprehensive validation. Supports per-region conformation control, Ramachandran-based sampling, chirality validation, and quality control features.",
+    "title": "synth-pdb: Reproducible Synthetic Protein Structures and Simulated Experimental Data",
+    "description": "A Python library and command-line tool that generates reproducible synthetic protein structures, plus matching simulated NMR, SAXS and cryo-EM data, for testing software, teaching structural biology and building controlled machine-learning benchmarks. Structures are built from ideal geometry with per-region secondary-structure control, Ramachandran-based sampling and rotamer side chains, and are checked by a built-in geometric validator. Generated PDB files record the version and command that produced them.",
     "creators": [
         {
             "name": "Elkins, George",
@@ -27,7 +27,12 @@
         "Ramachandran plot",
         "secondary structure",
         "educational tool",
-        "testing framework"
+        "testing framework",
+        "synthetic data",
+        "reproducibility",
+        "NMR",
+        "SAXS",
+        "cryo-EM"
     ],
     "upload_type": "software"
 }
