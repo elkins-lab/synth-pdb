@@ -33,6 +33,7 @@ def test_seeded_minimization_is_reproducible():
     assert runs[0] == runs[1]
 
 
+@pytest.mark.slow
 def test_seeded_cyclic_disulfide_minimization_is_reproducible():
     """SFTI-1: cyclic closure plus a disulfide exercises the jiggling step."""
     runs = [
