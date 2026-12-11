@@ -22,11 +22,12 @@ from synth_pdb.physics import (  # noqa: E402
 )
 
 
-def _atom_lines(pdb_text: str) -> list[str]:
+def _atom_lines(pdb_text: str | bytes | None) -> list[str]:
+    assert isinstance(pdb_text, str)
     return [ln for ln in pdb_text.splitlines() if ln.startswith(("ATOM", "HETATM", "SSBOND"))]
 
 
-def test_seeded_minimization_is_reproducible():
+def test_seeded_minimization_is_reproducible() -> None:
     runs = [
         _atom_lines(generate_pdb_content(length=8, minimize_energy=True, seed=11)) for _ in range(2)
     ]
@@ -34,7 +35,7 @@ def test_seeded_minimization_is_reproducible():
 
 
 @pytest.mark.slow
-def test_seeded_cyclic_disulfide_minimization_is_reproducible():
+def test_seeded_cyclic_disulfide_minimization_is_reproducible() -> None:
     """SFTI-1: cyclic closure plus a disulfide exercises the jiggling step."""
     runs = [
         _atom_lines(
@@ -48,7 +49,7 @@ def test_seeded_cyclic_disulfide_minimization_is_reproducible():
     assert any(ln.startswith("SSBOND") for ln in runs[0])
 
 
-def test_seeded_physics_leaves_caller_state_untouched():
+def test_seeded_physics_leaves_caller_state_untouched() -> None:
     cpu = mm.Platform.getPlatformByName("CPU")
     threads_before = cpu.getPropertyDefaultValue("Threads")
     random.seed(1234)
@@ -67,19 +68,19 @@ def test_seeded_physics_leaves_caller_state_untouched():
 
 
 @pytest.mark.parametrize("seed", [0, 1, -5, 2**40])
-def test_openmm_seed_is_valid_and_nonzero(seed):
+def test_openmm_seed_is_valid_and_nonzero(seed: int) -> None:
     # OpenMM treats a random-number seed of 0 as "pick one at random".
     value = _openmm_seed(seed)
     assert 0 < value < 2**31
 
 
-def test_seeded_integrator_has_fixed_seed():
+def test_seeded_integrator_has_fixed_seed() -> None:
     minimizer = EnergyMinimizer(seed=42)
     assert minimizer._new_integrator().getRandomNumberSeed() == _openmm_seed(42)
     assert EnergyMinimizer()._new_integrator().getRandomNumberSeed() == 0
 
 
-def test_nondeterministic_platform_with_seed_warns(caplog):
+def test_nondeterministic_platform_with_seed_warns(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.WARNING, logger="synth_pdb.physics"):
         EnergyMinimizer(platform_name="OpenCL", seed=1)
     assert any("not bit-for-bit deterministic" in r.message for r in caplog.records)
