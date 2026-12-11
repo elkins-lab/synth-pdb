@@ -121,7 +121,7 @@ class TestPhysicsExpansion:
 
         mock_repaired_topo = MagicMock()
 
-        def side_effect_add_hydrogens(ff: Any) -> None:
+        def side_effect_add_hydrogens(ff: Any, **kwargs: Any) -> None:
             mock_modeller.topology = mock_repaired_topo
 
         mock_modeller.addHydrogens.side_effect = side_effect_add_hydrogens
@@ -131,7 +131,8 @@ class TestPhysicsExpansion:
         assert system == "mock_system_repaired"
         # modeller.delete should have been called with the [mock_atom_h]
         mock_modeller.delete.assert_called_once_with([mock_atom_h])
-        mock_modeller.addHydrogens.assert_called_once_with(minimizer.forcefield)
+        # platform=None (OpenMM's default) for unseeded runs; seeded runs pin a platform.
+        mock_modeller.addHydrogens.assert_called_once_with(minimizer.forcefield, platform=None)
 
     @patch("synth_pdb.physics.HAS_OPENMM", True)
     @patch("synth_pdb.physics.app")

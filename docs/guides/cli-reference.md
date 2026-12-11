@@ -238,6 +238,6 @@ synth-pdb --sequence "MEELQK" --visualize
 | `--input-pattern` | Glob pattern for input PDB files (e.g., 'decoys/*.pdb') for clustering. | - |
 | `--n-clusters` | Number of clusters to form in 'ai' clustering mode (default: 5). | `5` |
 | `--steps` | Number of steps for interpolation (default: 10). | `10` |
-| `--seed` | Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version. | - |
+| `--seed` | Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version, including --minimize/--equilibrate, which then run single-threaded on the CPU (slower; pass --platform to trade reproducibility for speed). | - |
 
 <!-- END GENERATED CLI OPTIONS -->

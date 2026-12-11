@@ -1,4 +1,7 @@
+import contextlib
 import logging
+import random
+from collections.abc import Iterator
 from typing import Any, cast
 
 try:
@@ -32,6 +35,55 @@ _FORCEFIELD_CACHE: dict[tuple[str, ...], "app.ForceField"] = {}
 # Global cache for the best available platform to avoid repeated failed initializations
 # of platforms that are registered but not functional (e.g. OpenCL with broken drivers).
 _BEST_PLATFORM_CACHE: dict[str, Any] = {"platform": None, "props": {}}
+
+# Platforms whose results are bit-for-bit repeatable when run single-threaded.
+_DETERMINISTIC_PLATFORMS = ("CPU", "Reference")
+
+
+def _openmm_seed(seed: int) -> int:
+    """Map any integer seed to a valid, non-zero OpenMM random seed (0 means 'random')."""
+    return (int(seed) % 2_147_483_646) + 1
+
+
+@contextlib.contextmanager
+def _reproducible_physics(seed: int) -> Iterator[None]:
+    """Make OpenMM work inside this block repeatable for a given seed.
+
+    EDUCATIONAL NOTE - Why seeded minimization was not reproducible:
+    ----------------------------------------------------------------
+    Three sources of run-to-run variation sit outside synth-pdb's own RNG:
+    1. ``Modeller.addHydrogens`` drops new hydrogens at random positions using
+       Python's global ``random`` module, then relaxes them.
+    2. Our "thermal jiggling" step for macrocycle closure uses ``np.random``.
+    3. OpenMM's multi-threaded CPU platform (and GPU platforms) sum forces in a
+       varying order, so floating-point rounding differs between runs.
+
+    This block seeds (1) and (2), then restores the caller's RNG state on exit so
+    nothing leaks, and makes the CPU platform single-threaded for (3). Single
+    threading is 2-4x slower, which is why only seeded runs pay for it. Results
+    are identical on the same machine and software versions; other CPUs or
+    OpenMM builds may still differ in the last bits.
+    """
+    py_state = random.getstate()
+    np_state = np.random.get_state()
+    cpu = None
+    previous_threads = None
+    if HAS_OPENMM:
+        try:
+            cpu = mm.Platform.getPlatformByName("CPU")
+            previous_threads = cpu.getPropertyDefaultValue("Threads")
+            cpu.setPropertyDefaultValue("Threads", "1")
+        except Exception:
+            cpu = None
+    random.seed(seed)
+    np.random.seed(seed % 2**32)
+    try:
+        yield
+    finally:
+        random.setstate(py_state)
+        np.random.set_state(np_state)
+        if cpu is not None and previous_threads is not None:
+            cpu.setPropertyDefaultValue("Threads", previous_threads)
 
 
 if HAS_OPENMM:
@@ -114,6 +166,7 @@ class EnergyMinimizer:
         disable_cache: bool = False,
         platform_name: str | None = None,
         precision: str | None = None,
+        seed: int | None = None,
     ) -> None:
         """Initialize the Minimizer with a Forcefield and Solvent Model.
 
@@ -129,6 +182,11 @@ class EnergyMinimizer:
             disable_cache:   If True, reloads ForceField from scratch (used for testing).
             platform_name:   Optional: Explicit OpenMM platform ('CUDA', 'Metal', 'OpenCL', 'CPU').
             precision:       Optional: Numerical precision ('single', 'mixed', 'double').
+            seed:            Optional: makes minimization and equilibration reproducible.
+                             Seeds hydrogen placement, closure jiggling and the Langevin
+                             integrator, and runs on the single-threaded CPU platform unless
+                             ``platform_name`` is given (2-4x slower; see
+                             ``_reproducible_physics``).
 
         ### EDUCATIONAL NOTE - Explicit vs. Implicit Solvent:
         ---------------------------------------------------
@@ -192,6 +250,13 @@ class EnergyMinimizer:
         self.box_size = box_size * unit.nanometers
         self.platform_name = platform_name
         self.precision = precision
+        self.seed = seed
+        if seed is not None and platform_name and platform_name not in _DETERMINISTIC_PLATFORMS:
+            logger.warning(
+                f"A seed was given but platform '{platform_name}' is not bit-for-bit "
+                "deterministic; minimized coordinates may differ between runs. "
+                "Use the CPU platform for reproducible physics."
+            )
 
         # Flatten forcefield files list
         if isinstance(self.forcefield_name, list):
@@ -541,7 +606,7 @@ class EnergyMinimizer:
                         ]
                         if h_atoms:
                             modeller.delete(h_atoms)
-                        modeller.addHydrogens(self.forcefield)
+                        modeller.addHydrogens(self.forcefield, platform=self._hydrogen_platform())
                         current_topo = modeller.topology
                         current_pos = modeller.positions
                         return cast(tuple[Any, Any, Any], _try_create(current_topo, **kwargs))
@@ -1039,7 +1104,7 @@ class EnergyMinimizer:
                 except Exception as e:
                     logger.debug(f"Pre-hydrogen cyclic welding failed: {e}")
 
-                modeller.addHydrogens(pH=7.0)
+                modeller.addHydrogens(pH=7.0, platform=self._hydrogen_platform())
 
                 # Remove extra terminal hydrogens and oxygens
                 try:
@@ -1062,7 +1127,7 @@ class EnergyMinimizer:
                 except Exception as e:
                     logger.debug(f"Cyclic atom purge failed: {e}")
             else:
-                modeller.addHydrogens(self.forcefield, pH=7.0)
+                modeller.addHydrogens(self.forcefield, pH=7.0, platform=self._hydrogen_platform())
 
         # EDUCATIONAL NOTE - CYX Renaming & Thiol Stripping:
         # -------------------------------------------------
@@ -1415,18 +1480,22 @@ class EnergyMinimizer:
         # A 2 fs timestep is only stable because we passed `app.HBonds` to `constraints` earlier,
         # which rigidly locks all R-H bond lengths, removing the fastest vibrations from the system.
         # Build Simulation
-        integrator = mm.LangevinIntegrator(
-            300 * unit.kelvin, 1.0 / unit.picosecond, 2.0 * unit.femtoseconds
-        )
+        integrator = self._new_integrator()
 
         platform = None
         props: dict = {}
 
-        # Use explicit platform if requested
-        if self.platform_name:
+        if self.seed is not None and not self.platform_name:
+            # Reproducible physics: single-threaded CPU (see _reproducible_physics).
+            platform = mm.Platform.getPlatformByName("CPU")
+            props = {"Threads": "1"}
+            logger.info("Seeded run: using single-threaded CPU platform for reproducible physics.")
+        elif self.platform_name:
             try:
                 platform = mm.Platform.getPlatformByName(self.platform_name)
                 logger.info(f"Using Explicit OpenMM Platform: {self.platform_name}")
+                if self.seed is not None and self.platform_name == "CPU":
+                    props["Threads"] = "1"
                 if self.precision:
                     props["Precision"] = self.precision
                 elif self.platform_name in ["CUDA", "OpenCL"]:
@@ -1498,9 +1567,7 @@ class EnergyMinimizer:
                 platform = None
                 # Create a fresh integrator and system as they might be tainted by the failed call
                 # Re-using them often fails with 'Integrator already bound to context'
-                integrator = mm.LangevinIntegrator(
-                    300 * unit.kelvin, 1.0 / unit.picosecond, 2.0 * unit.femtoseconds
-                )
+                integrator = self._new_integrator()
 
         if not platform:
             simulation = app.Simulation(topology, system, integrator)
@@ -1736,7 +1803,38 @@ class EnergyMinimizer:
         del state
         return True
 
-    def _run_simulation(
+    def _run_simulation(self, *args: Any, **kwargs: Any) -> float | None:
+        """Internal engine. Returns final_energy if successful, else None.
+
+        With a seed, the whole run happens inside ``_reproducible_physics`` so it
+        is repeatable; otherwise it runs at full speed on the fastest platform.
+        """
+        if self.seed is None:
+            return self._run_simulation_unseeded(*args, **kwargs)
+        with _reproducible_physics(self.seed):
+            return self._run_simulation_unseeded(*args, **kwargs)
+
+    def _hydrogen_platform(self) -> Any:
+        """Platform for ``Modeller.addHydrogens``' internal relaxation.
+
+        ``None`` lets OpenMM choose (fastest, possibly a GPU); seeded runs pin a
+        deterministic platform, matching the one used for the simulation.
+        """
+        if self.seed is None or not HAS_OPENMM:
+            return None
+        name = self.platform_name if self.platform_name in _DETERMINISTIC_PLATFORMS else "CPU"
+        return mm.Platform.getPlatformByName(name)
+
+    def _new_integrator(self) -> Any:
+        """Langevin integrator (NVT, 300 K, 1/ps, 2 fs), seeded when the run is seeded."""
+        integrator = mm.LangevinIntegrator(
+            300 * unit.kelvin, 1.0 / unit.picosecond, 2.0 * unit.femtoseconds
+        )
+        if self.seed is not None:
+            integrator.setRandomNumberSeed(_openmm_seed(self.seed))
+        return integrator
+
+    def _run_simulation_unseeded(
         self,
         input_path: str,
         output_path: str,
@@ -1749,7 +1847,7 @@ class EnergyMinimizer:
         coordination: list | None = None,
         structure: Any | None = None,
     ) -> float | None:
-        """Internal engine. Returns final_energy if successful, else None."""
+        """Simulation engine proper; ``_run_simulation`` adds seeding around it."""
         logger.info(f"Processing physics for {input_path} (cyclic={cyclic})...")
 
         # Initialize OpenMM objects to None for reliable cleanup in 'finally' block

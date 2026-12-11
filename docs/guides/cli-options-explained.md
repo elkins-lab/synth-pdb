@@ -274,6 +274,8 @@ my_training_data/
 - `--seed <INT>`: Random seed for reproducible generation
   - Default: `None` (Random)
   - Example: `--seed 42`
-  - Guarantees identical output for the same command.
+  - Guarantees identical output for the same command, with the same synth-pdb version on the same machine.
+  - With `--minimize` or `--equilibrate`, a seed also makes the physics reproducible. OpenMM then runs single-threaded on the CPU, because multi-threaded and GPU platforms add up forces in varying order. Expect seeded minimization to take 2–4× longer than unseeded on a CPU-only machine, and 10–20× longer where unseeded runs would use a GPU.
+  - To keep GPU speed and accept small run-to-run differences (typically 0.03–0.2 Å), name the platform: `--seed 42 --minimize --platform CUDA`. synth-pdb logs a warning that the result may not be reproducible.
 
 - `--help`: Show the help message and exit.

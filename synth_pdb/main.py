@@ -771,7 +771,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--seed",
         type=int,
         default=None,
-        help="Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version.",
+        help="Random seed for reproducible structure generation. If set, the same command will produce the exact same PDB file with the same synth-pdb version, including --minimize/--equilibrate, which then run single-threaded on the CPU (slower; pass --platform to trade reproducibility for speed).",
     )
     return parser
 

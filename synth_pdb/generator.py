@@ -1450,6 +1450,7 @@ def _do_energy_minimization(
     coordination: list[dict] | None = None,
     platform: str | None = None,
     precision: str | None = None,
+    seed: int | None = None,
 ) -> tuple[str | None, struc.AtomArray]:
     """Perform OpenMM energy minimization and optional MD equilibration.
 
@@ -1472,6 +1473,7 @@ def _do_energy_minimization(
         coordination: Metal binding sites.
         platform: OpenMM platform.
         precision: OpenMM precision.
+        seed: If given, physics is run reproducibly (see EnergyMinimizer).
 
     Returns:
         Tuple of (PDB atomic content string or None, Final AtomArray).
@@ -1525,6 +1527,7 @@ def _do_energy_minimization(
                 box_size=solvent_padding,
                 platform_name=platform,
                 precision=precision,
+                seed=seed,
             )
 
             if equilibrate:
@@ -2234,6 +2237,7 @@ def generate_pdb_content(
             coordination=sites,
             platform=platform,
             precision=precision,
+            seed=actual_seed,
         )
 
     # Assemble final structure with B-factors, occupancy, and metadata
