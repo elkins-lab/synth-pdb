@@ -27,13 +27,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CG1) the dominant valine rotamer (0.90 in helices), which puts CG2 1.85 Å from
   the carbonyl O three residues back. Valine is mostly trans: t 73%, m 20%, p 7%
   (Lovell et al. 2000). Helical valines are now t 0.85, strand valines t 0.60.
+- **A proline inside a helix no longer overlaps the turn before it.** In an ideal
+  helix the proline ring sits 1.0–2.0 Å from the carbonyl O of residues i−3 and
+  i−4, in every seed. Both generators now open the turn ahead of a mid-helix
+  L-proline (ψ of residues i−4, i−3 and i−2 set to −40°, −30° and −35°; all still
+  in the favored helix region), which moves the ring to about 2.5 Å or more. A
+  proline in a helix's first turn is unchanged. With metal ions off, validator
+  failures over 20 seeds fell from 3 to 0 for a 60-residue helix, and from 1 to 0
+  for the 20- and 30-residue helices. This is a minimal geometric fix, not a model
+  of real proline kinks: it adds only a few degrees of bend.
 - `reconstruct_sidechain` (used by `--optimize`) moved every atom of the residue,
   including the carbonyl O and amide H that are placed in the peptide plane. It
   now moves side-chain atoms only, and takes a `chain_id` for multi-chain
   structures.
 
 Output coordinates change for any structure whose side chains overlapped, any
-helical proline drawn as cis, and any structure containing valine.
+helical proline drawn as cis, any structure containing valine, and any helix with
+a proline after its first turn.
+
+### Documentation
+- The validator's clash check is now documented as lenient: it flags only atoms
+  closer than 0.5 Å (or non-adjacent Cα atoms closer than 3.0 Å), so passing it,
+  including with `--guarantee-valid`, does not mean a structure is clash-free. The
+  features list no longer says it checks van der Waals overlap, which it only logs.
 
 ## [2.2.0] - 2026-12-12
 

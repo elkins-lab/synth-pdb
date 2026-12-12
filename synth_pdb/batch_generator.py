@@ -19,6 +19,7 @@ from .data import (
     ONE_TO_THREE_LETTER_CODE,
     RAMACHANDRAN_PRESETS,
     proline_compatible_phi,
+    proline_kink_psi,
 )
 from .geometry import (
     calculate_rmsd_to_average,
@@ -431,6 +432,17 @@ class BatchedGenerator:
         for i, full_res_name in enumerate(self.sequence):
             if full_res_name.replace("D-", "") == "PRO":
                 phi[:, i] = proline_compatible_phi(float(preset["phi"]))
+
+        # Loosen the helix ahead of a mid-helix proline (see data.py), chain by chain.
+        if conformation == "alpha":
+            starts = [*self.chain_start_indices, length]
+            for start, stop in zip(starts[:-1], starts[1:]):
+                chain_names = list(self.sequence[start:stop])
+                helical = [True] * len(chain_names)
+                for j in range(len(chain_names)):
+                    kink_psi = proline_kink_psi(j, chain_names, helical)
+                    if kink_psi is not None:
+                        psi[:, start + j] = kink_psi
 
         # Apply D-amino acid chirality mirroring batch-wise
         for i, full_res_name in enumerate(self.sequence):

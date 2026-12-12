@@ -72,6 +72,7 @@ from .data import (
     ROTAMER_LIBRARY,
     STANDARD_AMINO_ACIDS,
     proline_compatible_phi,
+    proline_kink_psi,
     rotamer_backbone_class,
 )
 from .geometry import (
@@ -925,6 +926,13 @@ def _build_peptide_chains(
 
         # Build the per-residue {index: conformation} map for this chain
         residue_conformations = _resolve_conformation_map(sequence, conformation, structure)
+        # Residues built as an alpha helix, used to kink the helix ahead of a proline.
+        # Cyclic single chains without a structure spec are built "curved" instead.
+        curved_default = cyclic and len(chain_sequences) == 1 and not structure
+        helical = [
+            residue_conformations.get(j, conformation) == "alpha" and not curved_default
+            for j in range(sequence_length)
+        ]
 
         current_chain_array: struc.AtomArray = struc.AtomArray(0)
         residue_coordinates: dict[int, dict[str, np.ndarray]] = {}
@@ -985,6 +993,12 @@ def _build_peptide_chains(
                     # Fallback to Alpha Helix
                     current_phi = -60.0
                     current_psi = -47.0
+
+                if psi_list is None or i >= len(psi_list):
+                    # Loosen the helix ahead of a mid-helix proline (see data.py).
+                    kink_psi = proline_kink_psi(i, sequence, helical)
+                    if kink_psi is not None:
+                        current_psi = kink_psi
 
                 if (
                     res_name == "PRO"
@@ -1144,6 +1158,12 @@ def _build_peptide_chains(
                 else:
                     current_phi = RAMACHANDRAN_PRESETS["alpha"]["phi"]
                     current_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
+
+                if psi_list is None or i >= len(psi_list):
+                    # Loosen the helix ahead of a mid-helix proline (see data.py).
+                    kink_psi = proline_kink_psi(i, sequence, helical)
+                    if kink_psi is not None:
+                        current_psi = kink_psi
 
                 if (
                     res_name == "PRO"

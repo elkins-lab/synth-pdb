@@ -33,11 +33,12 @@ def _violations(text: str) -> list[str]:
 
 @pytest.mark.slow
 def test_helix_with_long_side_chains_passes_validator() -> None:
-    # Seed 0 is left out: its remaining overlap is Pro13 against the i-4 carbonyl,
-    # a backbone problem the rotamer repair does not address.
+    # Seed 0 used to fail on Pro13 against the i-4 carbonyl, a backbone problem the
+    # rotamer repair does not address; the helix now opens ahead of a mid-helix
+    # proline (see test_proline_kink.py).
     failing = [
         s
-        for s in range(1, 13)
+        for s in range(13)
         if _violations(
             generator.generate_pdb_content(sequence_str=SEQUENCE, conformation="alpha", seed=s)
         )

@@ -79,6 +79,7 @@ my_training_data/
   - Implies `--validate`
   - Use with `--max-attempts` to limit iterations
   - Example: `--guarantee-valid --max-attempts 100`
+  - "Valid" means no violations under the validator's lenient checks; the clash check only flags atoms closer than 0.5 Å. See [What the clash check catches](../science/scope-and-limitations.md#what-the-clash-check-catches).
 
 - `--max-attempts <N>`: Maximum generation attempts for `--guarantee-valid`
   - Default: `100`

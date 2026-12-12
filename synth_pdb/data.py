@@ -240,6 +240,53 @@ def proline_compatible_phi(phi: float) -> float:
     return PROLINE_PHI
 
 
+# EDUCATIONAL NOTE - Proline kinks in helices:
+# Inside an ideal alpha helix, a proline ring (CG, CD) would sit about 2 A from
+# the carbonyl oxygen four residues earlier, where an ordinary residue's NH
+# donates the i -> i-4 hydrogen bond. Real helices avoid this overlap by
+# opening the turn before the proline, which kinks the axis (on average about
+# 26 degrees; Barlow & Thornton 1988, J. Mol. Biol. 201:601). Proline also has
+# no NH, so that hydrogen bond is lost anyway.
+#
+# The values below change psi of the residues 4, 3 and 2 positions before the
+# proline (from the alpha preset's -47). They were found by grid search over
+# poly-alanine helices as the smallest change that moves the ring clear of
+# those carbonyls (closest contact 1.0-2.0 A before, about 2.5 A or more
+# after); every residue stays in the favored alpha region. This is a minimal
+# geometric fix, not a model of real kinks: it adds only a few degrees of bend.
+# Keys are offsets before the proline, values are psi in degrees.
+PROLINE_KINK_PSI: dict[int, float] = {2: -35.0, 3: -30.0, 4: -40.0}
+
+
+def proline_kink_psi(index: int, residue_names: list[str], helical: list[bool]) -> float | None:
+    """Return the psi a helical residue should take ahead of a mid-helix proline.
+
+    Args:
+        index: Position of the residue within its chain.
+        residue_names: Three-letter names of the chain's residues ("D-" prefix
+            for D-amino acids).
+        helical: Whether each residue of the chain is built as an alpha helix.
+
+    Returns:
+        The psi in degrees from :data:`PROLINE_KINK_PSI`, or ``None`` when the
+        residue keeps its normal angle. A kink applies only to an L-proline at
+        least four residues into the chain whose own residue and the three
+        residues before it are helical L-amino acids. When two prolines would
+        both claim the residue, the nearer one wins.
+
+    """
+    if not helical[index] or residue_names[index].startswith("D-"):
+        return None
+    for offset in sorted(PROLINE_KINK_PSI):
+        pro = index + offset
+        if pro >= len(residue_names) or pro < 4 or residue_names[pro] != "PRO":
+            continue
+        window = range(pro - 3, pro + 1)
+        if all(helical[j] and not residue_names[j].startswith("D-") for j in window):
+            return PROLINE_KINK_PSI[offset]
+    return None
+
+
 def rotamer_backbone_class(phi: float | None) -> str | None:
     """Classify a residue's backbone for the backbone-dependent rotamer library.
 
