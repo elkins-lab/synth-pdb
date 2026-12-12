@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Minimizing structures with disulfides is up to 4× faster and less variable.**
+  The stiff pull force that closes S–S bonds stayed on for the whole minimization.
+  At that stiffness, single-precision rounding alone exceeds the convergence
+  tolerance, so the minimizer ran until it stalled. Now it is switched off after a
+  200-iteration closure stage, and the force field's own S–S bond holds the bond.
+  For human EGF (seeds 4–6, single-threaded), runs took 157–449 s instead of
+  294–1,303 s, still formed all three disulfides, and had fewer validator
+  violations. Structures with disulfides or salt bridges (but not head-to-tail
+  cycles) now also use the normal tolerance and honor `minimization_max_iter`;
+  before, they ignored it and minimized without limit at a 10× tighter tolerance.
+  Output coordinates for these structures differ from earlier versions.
 - **Seeded energy minimization and equilibration are now reproducible.** Two
   `--minimize --seed N` runs used to differ by 0.03–0.2 Å per atom. OpenMM's
   `Modeller.addHydrogens` placed hydrogens using Python's global `random`, on a

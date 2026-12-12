@@ -26,6 +26,12 @@ import numpy as np
 # Linear chains being cyclized can have terminals > 15A apart initially.
 SSBOND_CAPTURE_RADIUS = 18.0
 
+# Iterations of the stiff disulfide pull before it is switched off. In traces of human
+# EGF from random starts, all three S-S bonds reached 2.03 A within ~75 iterations.
+# OpenMM applies this limit to each of its constraint-enforcement passes (often 3-4),
+# so the closure stage can run several times this many iterations in total.
+DISULFIDE_CLOSURE_ITERATIONS = 200
+
 logger = logging.getLogger(__name__)
 
 # Global cache for ForceField objects to prevent memory leaks and speed up initialization.
@@ -1925,10 +1931,22 @@ class EnergyMinimizer:
             # -- Stage 4: Minimization / equilibration -----------------------
             logger.info(f"Minimizing (Tolerance={tolerance} kJ/mol, MaxIter={max_iterations})...")
             if cyclic or added_bonds or salt_bridge_restraints:
-                cyc_iter = 0
-                logger.info(
-                    "Macrocycle/Disulfide Optimization: Running unlimited iterations for closure."
-                )
+                # EDUCATIONAL NOTE - Why only macrocycles get the tight tolerance:
+                # Disulfides and salt bridges are held by restraints, so they use
+                # the caller's tolerance and iteration limit like any other
+                # structure. Head-to-tail cyclization keeps the unlimited, 10x
+                # tighter minimization, because the jiggle and constraint stages
+                # below start from its result.
+                if cyclic:
+                    cyc_iter = 0
+                    cyc_tolerance = tolerance * 0.1
+                    logger.info(
+                        "Macrocycle Optimization: Running unlimited iterations for closure."
+                    )
+                else:
+                    cyc_iter = max_iterations
+                    cyc_tolerance = tolerance
+                    logger.info("Disulfide/Salt-Bridge Optimization: minimizing with restraints.")
 
                 if salt_bridge_restraints:
                     sb_force = mm.CustomBondForce("0.5*k_sb*(r-r0)^2")
@@ -1956,9 +1974,22 @@ class EnergyMinimizer:
                             sb_force.addBond(na, nb, [r0 * unit.nanometers])
                     system.addForce(sb_force)
 
+                if added_bonds and not cyclic:
+                    # Close the disulfides with the stiff pull force, then turn it off.
+                    # At k_pull = 1e8 kJ/mol/nm^2, single-precision rounding alone gives
+                    # forces of ~100 kJ/mol/nm, so with the pull on the minimizer cannot
+                    # reach its tolerance and runs until its line search stalls. Once the
+                    # S-S bonds are closed, the force field's own CYX S-S bond term holds them.
+                    simulation.minimizeEnergy(
+                        maxIterations=DISULFIDE_CLOSURE_ITERATIONS,
+                        tolerance=cyc_tolerance * unit.kilojoule / (unit.mole * unit.nanometer),
+                        reporter=reporter,
+                    )
+                    simulation.context.setParameter("k_pull", 0.0)
+
                 simulation.minimizeEnergy(
                     maxIterations=cyc_iter,
-                    tolerance=(tolerance * 0.1) * unit.kilojoule / (unit.mole * unit.nanometer),
+                    tolerance=cyc_tolerance * unit.kilojoule / (unit.mole * unit.nanometer),
                     reporter=reporter,
                 )
 
