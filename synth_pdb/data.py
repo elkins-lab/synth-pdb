@@ -653,10 +653,12 @@ RotamerEntry = dict[str, float | list[float]]
 ROTAMER_LIBRARY: dict[str, list[RotamerEntry]] = {
     # Aliphatic amino acids
     "ALA": [],  # No side-chain dihedrals
+    # chi1 is measured to CG1 (N-CA-CB-CG1). Trans is the most common valine
+    # rotamer: t 73%, m 20%, p 7% in Lovell et al. (2000) Proteins 40:389-408.
     "VAL": [
-        {"chi1": [-60.0], "prob": 0.70},  # Gauche- (most common)
-        {"chi1": [180.0], "prob": 0.20},  # Trans
-        {"chi1": [60.0], "prob": 0.10},  # Gauche+
+        {"chi1": [180.0], "prob": 0.73},  # Trans (most common)
+        {"chi1": [-60.0], "prob": 0.20},  # Gauche- (m)
+        {"chi1": [60.0], "prob": 0.07},  # Gauche+ (p)
     ],
     "LEU": [
         {"chi1": [-60.0], "chi2": [65.0], "prob": 0.60},  # g-, g+
@@ -756,17 +758,22 @@ ROTAMER_LIBRARY: dict[str, list[RotamerEntry]] = {
 # to specific rotamer probability distributions.
 BACKBONE_DEPENDENT_ROTAMER_LIBRARY: dict[str, dict[str, list[RotamerEntry]]] = {
     "VAL": {
+        # Valine is the exception to the rule above. chi1 is measured to CG1, so
+        # in g- (-60) the other gamma carbon, CG2, sits at +60 and points at the
+        # i-3 carbonyl: 1.85 A from O(i-3) in an ideal helix. Trans (CG1 at 180,
+        # CG2 at -60) leaves that position empty, so it dominates in helices.
+        # Overall frequencies: t 73%, m 20%, p 7% (Lovell et al. 2000); in this
+        # repository's experimental structures, helical Val is t 0.67, m 0.10,
+        # p 0.24 (n=21) and strand Val t 0.56, m 0.26, p 0.18 (n=39).
         "alpha": [
-            # In Helix: g- is dominant, trans is rare
-            {"chi1": [-60.0], "prob": 0.90},  # g-
-            {"chi1": [180.0], "prob": 0.05},  # t (rare)
-            {"chi1": [60.0], "prob": 0.05},  # g+ (rare)
+            {"chi1": [180.0], "prob": 0.85},  # t (dominant)
+            {"chi1": [-60.0], "prob": 0.10},  # g- (CG2 clashes with O(i-3))
+            {"chi1": [60.0], "prob": 0.05},  # g+
         ],
         "beta": [
-            # In Sheet: trans is very common
-            {"chi1": [-60.0], "prob": 0.55},  # g-
-            {"chi1": [180.0], "prob": 0.40},  # t (uniquely favored in sheets)
-            {"chi1": [60.0], "prob": 0.05},  # g+
+            {"chi1": [180.0], "prob": 0.60},  # t
+            {"chi1": [-60.0], "prob": 0.25},  # g-
+            {"chi1": [60.0], "prob": 0.15},  # g+
         ],
     },
     "ILE": {

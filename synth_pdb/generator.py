@@ -80,6 +80,7 @@ from .geometry import (
 )
 from .geometry.sidechain import apply_rotamer_chis
 from .geometry.superposition import superimpose_biotite
+from .clash_repair import resolve_sidechain_clashes
 from .packing import optimize_sidechains as run_optimization
 from .pdb_utils import (
     assemble_pdb_content,
@@ -1073,8 +1074,24 @@ def _build_peptide_chains(
                 # 2. Determine OMEGA from the PREVIOUS-CURRENT bond
                 # This places the Alpha Carbon of the current residue
                 omega_mean = OMEGA_TRANS
+                # Cis-prolines occur in loops and turns, never inside a helix: a cis
+                # peptide bond reverses the chain, so helical residues on both sides
+                # of it fold back through each other (CA-CA ~2 A). Only a proline
+                # with at least three helical residues on each side of the bond is
+                # kept trans. The draw is still made, so other structures keep the
+                # same random stream.
                 if res_name == "PRO" and rng.random() < cis_proline_frequency:
-                    omega_mean = 0.0
+                    window = range(i - 3, i + 3)
+                    inside_helix = (
+                        window.start >= 0
+                        and window.stop <= len(sequence)
+                        and res_conformation == "alpha"
+                        and all(
+                            residue_conformations.get(j, conformation) == "alpha" for j in window
+                        )
+                    )
+                    if not inside_helix:
+                        omega_mean = 0.0
 
                 if omega_list is not None and i > 0 and (i - 1) < len(omega_list):
                     omega = omega_list[i - 1]
@@ -1363,6 +1380,11 @@ def _build_peptide_chains(
             logger.info("Structure coordinates approach PDB limits (>500A). Centering at origin.")
             centroid = np.mean(complex_array.coord, axis=0)
             complex_array.coord -= centroid
+
+    # Each rotamer was drawn before the residues after it existed, so re-draw any
+    # side chain that ended up overlapping another residue (see clash_repair).
+    if complex_array.array_length() > 0:
+        resolve_sidechain_clashes(complex_array, rng)
 
     return complex_array
 
