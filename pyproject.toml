@@ -88,7 +88,8 @@ full = [
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
-    "pytest-xdist>=3.0.0",  # parallel test runs (pytest -n auto)
+    "pytest-xdist>=3.2.0",  # parallel test runs (pytest -n auto --dist worksteal)
+    "pytest-timeout>=2.1.0",  # per-test time limit, so a hung test fails and is named
     "hypothesis>=6.0.0",
     "black>=23.0.0",
     "ruff>=0.1.0",
@@ -237,6 +238,9 @@ addopts = [
     "--strict-markers",
     "--tb=short",
 ]
+# Fail any single test after an hour. The slowest seeded minimizations take up to
+# ~55 min on a slow CI runner; a stuck test would otherwise run until the job limit.
+timeout = 3600
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "benchmark: marks tests as benchmarks",
