@@ -59,6 +59,8 @@ CI runs on GitHub Actions (`.github/workflows/test.yml`) in two tiers:
 -   **Pushes to `master`, nightly, and manual runs (full tier):** the full 16-job matrix (Linux, macOS, Windows × Python 3.11–3.14 × NumPy 1.26/2.2/2.3) runs every test with coverage, uploaded to Codecov.
 -   **Static analysis:** one job runs `mypy` and `ruff` on every run.
 
+Both tiers pass `--dist worksteal`, so an idle worker takes queued tests from a busy one instead of waiting behind a long test. Any single test fails after an hour (`pytest-timeout`), and jobs have time limits (quick 45 minutes, full 3 hours), so a stuck test fails and is named in the log.
+
 A failure that only the full tier catches, such as one specific to an OS or NumPy version, shows up on `master` or in the nightly run within a day.
 
 ## Writing New Tests

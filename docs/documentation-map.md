@@ -2,9 +2,6 @@
 
 This page is a **map of existing documentation**. Nothing below replaces other pages; it tells you where each kind of information already lives so you can find it quickly.
 
-!!! note "Lossless organization"
-    Content that previously lived only in the README, scattered guides, or orphaned MkDocs pages remains intact (see [Relationship to the root README](#relationship-to-the-root-readme)). This map (and the restored site navigation) make that material easier to discover.
-
 ---
 
 ## Start here
