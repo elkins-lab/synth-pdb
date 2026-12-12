@@ -19,7 +19,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 ### Pull Requests
 1. **Fork the repo** and create your branch from `master`.
 2. **If you've added code**, you must add tests. We strive for high test coverage.
-3. **Ensure the test suite passes**: Run `pytest tests/`
+3. **Ensure the test suite passes**: Run `pytest -n auto -m "not slow"` while you work (a few minutes), and the full `pytest -n auto` before you open the PR
 4. **Format your code**: We use `black` for formatting and `ruff` for linting.
 5. **Check Types**: Run `mypy .` to ensure type hints are correct.
 6. **Update documentation**: If you've changed APIs, update the appropriate markdown or docstrings.
@@ -41,12 +41,20 @@ To test your changes locally, follow these steps:
    pip install -e ".[dev,test]"
    ```
 
-3. Run the tests to ensure everything is working:
+3. Install the pre-commit hooks (ruff, ruff format and mypy run on each commit):
    ```bash
-   pytest
+   pre-commit install
    ```
 
-4. Run the linters:
+4. Run the tests to ensure everything is working:
+   ```bash
+   pytest -n auto -m "not slow"   # quick tier: what CI runs on pull requests
+   pytest -n auto                 # everything, as CI runs on master and nightly
+   ```
+   Tests that take more than a few seconds are marked `@pytest.mark.slow`.
+   Mark any new test like that, so the quick tier stays quick.
+
+5. Run the linters:
    ```bash
    black .
    ruff check .

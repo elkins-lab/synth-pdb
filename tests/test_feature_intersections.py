@@ -20,6 +20,7 @@ class TestFeatureIntersections:
     3. Metal Ion Coordination (Zinc Finger)
     """
 
+    @pytest.mark.slow
     def test_complex_minimized_closure_and_zinc(self) -> None:
         """
         Verify that a minimized cyclic peptide with Zinc has correct
@@ -52,6 +53,7 @@ class TestFeatureIntersections:
         zn_atoms = structure[structure.element == "ZN"]
         assert len(zn_atoms) == 1
 
+    @pytest.mark.slow
     def test_complex_intersection_no_explosions(self) -> None:
         """Verify that combining all features doesn't cause severe steric clashes."""
         sequence = "CYS-ALA-CYS-D-ALA-HIS-PRO-HIS-GLY"

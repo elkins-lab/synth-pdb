@@ -146,6 +146,7 @@ def test_main_ai_cluster_missing_input() -> None:
         mock_exit.assert_called_with(1)
 
 
+@pytest.mark.slow
 def test_main_dataset_invalid_format() -> None:
     """Test dataset mode with an unsupported format (argparse catch)."""
     with (

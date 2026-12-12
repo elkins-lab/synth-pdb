@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 
+@pytest.mark.slow
 def test_decoy_sequence_reproducibility(tmp_path: Path):
     """Verify that --mode decoys --length X --seed Y produces the same sequence every time.
     Uses tmp_path to avoid leaving artifacts in the repo root.

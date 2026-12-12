@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 SCRIPT_PATH = Path(__file__).parent.parent.parent / "scripts" / "train_quality_filter.py"
 
@@ -112,6 +113,7 @@ class TestGenerateDatasetBalance(unittest.TestCase):
     a non-trivially-sized dataset, and that both classes are present.
     """
 
+    @pytest.mark.slow
     def test_dataset_minimum_yield(self):
         # Import dynamically so that import errors surface clearly
         import importlib.util

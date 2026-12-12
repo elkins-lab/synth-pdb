@@ -30,6 +30,7 @@ def experimental_pdb():
     return PDB_FILE
 
 
+@pytest.mark.slow
 @pytest.mark.network
 def test_ubiquitin_structural_fidelity(experimental_pdb, tmp_path):
     """Verifies structural fidelity of the minimized 1UBQ against the original experimental structure.
@@ -185,6 +186,7 @@ def test_ubiquitin_structural_fidelity(experimental_pdb, tmp_path):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.network
 def test_experimental_clash_comparison(experimental_pdb, tmp_path):
     """Compares steric clashes in experimental vs minimized structures.

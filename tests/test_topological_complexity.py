@@ -8,6 +8,7 @@ from synth_pdb.physics import HAS_OPENMM
 class TestTopologicalComplexity:
     """Verifies that complex topologies (Cyclic + Disulfide) work correctly together."""
 
+    @pytest.mark.slow
     @pytest.mark.skipif(not HAS_OPENMM, reason="Cyclization requires OpenMM physics engine")
     def test_cyclic_with_disulfide(self):
         """Verify a peptide that is both cyclic AND has a disulfide bond.

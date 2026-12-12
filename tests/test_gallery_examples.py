@@ -85,6 +85,7 @@ class TestGalleryExamples:
         assert "LEU" in content
         assert "GLU" in content
 
+    @pytest.mark.slow
     def test_zinc_finger_example(self, tmp_path: Path) -> None:
         """Example: Zinc Finger coordinating metal ion."""
         output_file = tmp_path / "zinc_finger.pdb"
@@ -148,6 +149,7 @@ class TestGalleryExamples:
         assert output_file.exists()
         assert "ATOM" in output_file.read_text()
 
+    @pytest.mark.slow
     def test_cyclic_peptide_example(self, tmp_path: Path) -> None:
         """Example: Head-to-tail cyclic peptide."""
         output_file = tmp_path / "cyclic.pdb"
@@ -167,6 +169,7 @@ class TestGalleryExamples:
         content = output_file.read_text()
         assert "CONECT" in content
 
+    @pytest.mark.slow
     def test_disulfide_bonds_example(self, tmp_path: Path) -> None:
         """Example: Automatic disulfide bond detection."""
         output_file = tmp_path / "disulfide.pdb"
@@ -230,6 +233,7 @@ class TestGalleryExamples:
 
     # --- Biological and Advanced Examples ---
 
+    @pytest.mark.slow
     def test_human_egf_example(self, tmp_path: Path) -> None:
         """Example: Human Epidermal Growth Factor (EGF) with PTMs and NMR data."""
         output_file = tmp_path / "egf_protein.pdb"
@@ -253,6 +257,7 @@ class TestGalleryExamples:
         assert (tmp_path / "egf_protein_shifts.nef").exists()
         assert (tmp_path / "egf_protein_relax.nef").exists()
 
+    @pytest.mark.slow
     def test_gfp_fragment_example(self, tmp_path: Path) -> None:
         """Example: Green Fluorescent Protein (GFP) chromophore fragment."""
         output_file = tmp_path / "gfp_fragment.pdb"
@@ -302,6 +307,7 @@ class TestGalleryExamples:
         assert "load" in content
         assert "structure.pdb" in content
 
+    @pytest.mark.slow
     def test_explicit_solvent_example(self, tmp_path: Path) -> None:
         """Example: High-fidelity explicit solvent visualization."""
         output_file = tmp_path / "structure_with_water.pdb"

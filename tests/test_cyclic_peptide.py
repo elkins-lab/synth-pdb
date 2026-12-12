@@ -11,6 +11,7 @@ class TestCyclicPeptides:
     Follows TDD: These tests define the expected behavior before implementation.
     """
 
+    @pytest.mark.slow
     @pytest.mark.skipif(not HAS_OPENMM, reason="Cyclization requires OpenMM physics engine")
     def test_cyclic_geometry_closure(self):
         """Verify that a 5-residue Poly-Glycine ring is actually closed.
@@ -63,6 +64,7 @@ class TestCyclicPeptides:
         assert "OXT" not in pdb_content, "Cyclic peptide should not have C-terminal Oxygen (OXT)"
         assert "H1 " not in pdb_content, "Cyclic peptide should not have N-terminal protons (H1)"
 
+    @pytest.mark.slow
     def test_cyclic_with_proline_minimization(self):
         """Test that cyclic peptides containing Proline can be minimized without crashing."""
         seq = "GPGPG"

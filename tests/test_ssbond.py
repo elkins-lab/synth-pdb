@@ -237,6 +237,7 @@ class TestDisulfideBonds:
 
             assert len(conect_pairs) > 0, "No valid CONECT pairs found in records"
 
+    @pytest.mark.slow
     def test_ssbond_and_conect_correlation(self):
         """Verify that SSBOND header records have corresponding CONECT records."""
         # We need a predictable structure. CGGGGC cyclic forces 1-6 proximity.

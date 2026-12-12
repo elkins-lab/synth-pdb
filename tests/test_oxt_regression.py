@@ -3,6 +3,7 @@ import pytest
 from synth_pdb.generator import generate_pdb_content
 
 
+@pytest.mark.slow
 def test_oxt_residue_numbering_regression():
     """
     Regression test for the OXT fix (d15aae9).
