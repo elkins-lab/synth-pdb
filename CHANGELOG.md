@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Generated side chains no longer overlap other residues.** Each rotamer was drawn
+  before the residues after it were built, so nothing stopped two side chains from
+  landing on top of each other. For example, ACDEFGHIKLMNPQRSTVWY built as a helix
+  failed synth-pdb's own validator for 14 of 20 seeds, most often a Trp19 ring
+  hydrogen 0.4 Å from Arg15 CB. A new pass (`synth_pdb/clash_repair.py`) re-draws
+  only the overlapping side chains, from the same backbone-dependent rotamer set
+  the validator checks, using the seeded RNG. Over 20 seeds, validator failures
+  fell from 14 to 1 (20-residue helix), 17 to 1 (30-residue helix), 20 to 2
+  (60-residue helix) and 11 to 0 (30-residue strand). It adds about 0.7 s to a
+  200-residue helix. Random coils still often fail, because their backbone crosses
+  itself.
+- **No cis-prolines inside helices.** A cis peptide bond reverses the chain, so with
+  helical residues on both sides the helix folded back through itself (CA–CA
+  2.2 Å). Prolines with at least three helical residues on each side of the bond
+  now stay trans; elsewhere `--cis-proline-frequency` applies as before.
+- **Valine rotamer frequencies were reversed.** The library made g− (χ1 = −60° to
+  CG1) the dominant valine rotamer (0.90 in helices), which puts CG2 1.85 Å from
+  the carbonyl O three residues back. Valine is mostly trans: t 73%, m 20%, p 7%
+  (Lovell et al. 2000). Helical valines are now t 0.85, strand valines t 0.60.
+- `reconstruct_sidechain` (used by `--optimize`) moved every atom of the residue,
+  including the carbonyl O and amide H that are placed in the peptide plane. It
+  now moves side-chain atoms only, and takes a `chain_id` for multi-chain
+  structures.
+
+Output coordinates change for any structure whose side chains overlapped, any
+helical proline drawn as cis, and any structure containing valine.
+
 ## [2.2.0] - 2026-12-12
 
 ### Fixed

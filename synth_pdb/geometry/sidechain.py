@@ -14,6 +14,12 @@ from synth_pdb.geometry.superposition import superimpose_biotite
 logger = logging.getLogger(__name__)
 
 
+# Atoms fixed by the backbone build, which side-chain reconstruction must not move.
+BACKBONE_ATOM_NAMES = frozenset(
+    {"N", "CA", "C", "O", "OXT", "H", "H1", "H2", "H3", "HXT", "HA", "HA2", "HA3"}
+)
+
+
 @njit
 def rotate_points(
     points: np.ndarray, axis_p1: np.ndarray, axis_p2: np.ndarray, angle_deg: float
@@ -132,12 +138,18 @@ def reconstruct_sidechain(
     res_id: int,
     rotamer: dict[str, float | list[float]],
     res_name: str | None = None,
+    chain_id: str | None = None,
 ) -> None:
     """Reconstructs the sidechain of a specific residue in the peptide using the provided rotamer angles.
-    Updates the coordinates in place.
+
+    Updates side-chain coordinates in place. Backbone atoms (``BACKBONE_ATOM_NAMES``,
+    including the carbonyl O and amide H placed in the peptide plane) are left
+    unchanged. Pass ``chain_id`` when residue numbers repeat across chains.
     """
     # 1. Isolate the residue atoms
     mask = peptide.res_id == res_id
+    if chain_id is not None:
+        mask &= peptide.chain_id == chain_id
     if not np.any(mask):
         raise ValueError(f"Residue {res_id} not found in structure.")
 
@@ -145,9 +157,9 @@ def reconstruct_sidechain(
 
     # Get backbone atoms as reference
     try:
-        n_idx = np.where((peptide.res_id == res_id) & (peptide.atom_name == "N"))[0][0]
-        ca_idx = np.where((peptide.res_id == res_id) & (peptide.atom_name == "CA"))[0][0]
-        c_idx = np.where((peptide.res_id == res_id) & (peptide.atom_name == "C"))[0][0]
+        n_idx = np.where(mask & (peptide.atom_name == "N"))[0][0]
+        ca_idx = np.where(mask & (peptide.atom_name == "CA"))[0][0]
+        c_idx = np.where(mask & (peptide.atom_name == "C"))[0][0]
     except IndexError:
         logger.warning(
             f"Residue {res_id} missing backbone atoms (N, CA, C). Cannot reconstruct sidechain."
@@ -185,9 +197,11 @@ def reconstruct_sidechain(
     # 2. Apply all chi rotations defined by the rotamer (chi1, chi2, ...)
     apply_rotamer_chis(ref_res_template, rotamer, res_name)
 
-    # Update original peptide coordinates
+    # Update side-chain coordinates only; the backbone is already in place.
     for i in res_atoms_indices:
         atom_name = peptide.atom_name[i]
+        if atom_name in BACKBONE_ATOM_NAMES:
+            continue
         temp_idx = np.where(ref_res_template.atom_name == atom_name)[0]
         if len(temp_idx) > 0:
             peptide.coord[i] = ref_res_template.coord[temp_idx[0]]

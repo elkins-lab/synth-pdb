@@ -40,10 +40,15 @@ def test_optimization_improves_score():
     np.random.seed(42)
 
     sequence = "WYWYWYWY"
-    # Pass an explicit seed to generate_pdb_content for end-to-end determinism
-    pdb_content = generate_pdb_content(
-        sequence_str=sequence, conformation="random", optimize_sidechains=False, seed=42
-    )
+    # Pass an explicit seed to generate_pdb_content for end-to-end determinism.
+    # The generator's clash-repair pass is switched off so the packer has side-chain
+    # clashes to fix; with it on, only backbone clashes (which packing can't move) remain.
+    from unittest.mock import patch
+
+    with patch("synth_pdb.generator.resolve_sidechain_clashes", return_value=0):
+        pdb_content = generate_pdb_content(
+            sequence_str=sequence, conformation="random", optimize_sidechains=False, seed=42
+        )
     logger.info(f"Test Sequence: {sequence}")
 
     # Parse back using biotite to get proper AtomArray

@@ -120,20 +120,31 @@ class TestScientificRigor(unittest.TestCase):
         self.assertAlmostEqual(mean_c_n, SKELETON_C_N, delta=0.010)
 
     def test_rotamer_distribution_chi_square(self):
-        """Verify Valine rotamer distribution in Alpha Helix matches library probabilities
+        """Verify Valine rotamer sampling in an Alpha Helix matches library probabilities
         using Pearson's Chi-Squared Goodness-of-Fit test.
+
+        The clash-repair pass is switched off here: in an ideal helix it re-draws every
+        g- and g+ valine (a gamma carbon lands on the i-3 carbonyl), so with it on the
+        output is nearly all trans. This test checks the sampling step itself.
         """
-        # Target Distribution for VAL Alpha
-        # From data.py: g- (0.90), t (0.05), g+ (0.05)
-        expected_probs = {"g-": 0.90, "t": 0.05, "g+": 0.05}
+        from unittest.mock import patch
+
+        from synth_pdb.data import BACKBONE_DEPENDENT_ROTAMER_LIBRARY
+
+        names = {-60.0: "g-", 180.0: "t", 60.0: "g+"}
+        expected_probs = {
+            names[float(rot["chi1"][0])]: float(rot["prob"])
+            for rot in BACKBONE_DEPENDENT_ROTAMER_LIBRARY["VAL"]["alpha"]
+        }
         n_samples = (
             500  # 500 is sufficient for chi-squared power; 2000 overflows PDB z-coordinate columns
         )
 
         # Generate Poly-Valine Helix (seed for determinism - test is otherwise stochastic)
-        pdb_content = generate_pdb_content(
-            sequence_str="V" * n_samples, conformation="alpha", minimize_energy=False, seed=42
-        )
+        with patch("synth_pdb.generator.resolve_sidechain_clashes", return_value=0):
+            pdb_content = generate_pdb_content(
+                sequence_str="V" * n_samples, conformation="alpha", minimize_energy=False, seed=42
+            )
         structure = self._get_structure(pdb_content)
 
         # Measure Chi1 angles

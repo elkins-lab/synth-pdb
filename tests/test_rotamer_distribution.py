@@ -16,10 +16,9 @@ logger = logging.getLogger(__name__)
 class TestRotamerDistribution(unittest.TestCase):
     def test_valine_rotamer_distribution(self):
         """Verify that Valine rotamers follow approximately the expected distribution.
-        Expected weights from data.py for VAL:
-          -60 deg (g-): 0.70
-          180 deg (t):  0.20
-          60 deg (g+):  0.10.
+        The valine here is the N-terminal residue, drawn from the helical set in
+        data.py (chi1 to CG1): 180 deg (t) 0.85, -60 deg (g-) 0.10, 60 deg (g+) 0.05.
+        Trans dominates, as in real proteins (Lovell et al. 2000).
         """
         n_samples = 100
         rotamer_counts = Counter()
@@ -73,9 +72,9 @@ class TestRotamerDistribution(unittest.TestCase):
 
         # Verify distribution
         # With 100 samples, we expect roughly:
-        # g- : ~70
-        # t  : ~20
-        # g+ : ~10
+        # t  : ~85
+        # g- : ~10
+        # g+ : ~5
 
         logger.info(f"Observed Rotamer Counts (N={n_samples}): {rotamer_counts}")
 
@@ -84,9 +83,9 @@ class TestRotamerDistribution(unittest.TestCase):
         # and the "rare" one is rare.
 
         self.assertGreater(
-            rotamer_counts["g-"], 70, "Valine g- should be the dominant rotamer (>70%)"
+            rotamer_counts["t"], 70, "Valine trans should be the dominant rotamer (>70%)"
         )
-        self.assertGreater(rotamer_counts["t"], 0, "Valine trans should be present (>0)")
+        self.assertGreater(rotamer_counts["g-"], 0, "Valine g- should be present (>0)")
         self.assertLess(rotamer_counts["g+"], 20, "Valine g+ should be rare (<20)")
 
         # Ensure we didn't generate weird angles
