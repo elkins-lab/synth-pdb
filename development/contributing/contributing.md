@@ -58,10 +58,11 @@ Implement your changes. Please adhere to the existing coding style and conventio
 
 Ensure your changes work as expected and don't introduce new bugs. If you're adding new features, please write unit tests for them.
 
-To run tests:
+To run tests (see the [Testing guide](testing.md)):
 
 ```bash
-pytest
+pytest -n auto -m "not slow"   # quick tier, as CI runs on pull requests
+pytest -n auto                 # everything
 ```
 
 ### 7. Lint and Format Your Code

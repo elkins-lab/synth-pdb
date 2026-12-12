@@ -8726,6 +8726,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>CI runs in two tiers. Pull requests run 4 jobs with tests in parallel and without
+  tests marked <code>slow</code> (45 tests). Pushes to <code>master</code>, a nightly schedule and manual runs
+  use the full 16-job matrix with every test. Lint and type checks run once per workflow
+  instead of in every job, and a new push to a PR cancels its stale run. <code>pytest-xdist</code>
+  is in the <code>dev</code> extra. Parallel test runs pin OpenMM to single-threaded CPU
+  (<code>tests/conftest.py</code>), because worker processes sharing a GPU through OpenCL can
+  deadlock on macOS. CONTRIBUTING and the testing guide describe the quick
+  (<code>pytest -n auto -m "not slow"</code>) and full (<code>pytest -n auto</code>) runs.</li>
 <li>Retrained the <code>--quality-filter</code> model (<code>quality_filter_v2.npz</code>, replacing
   <code>quality_filter_v1.joblib</code>); scores differ from 2.1.0. The previous model had only
   alpha helices as good examples, and labelled <code>random</code> coils as bad even though

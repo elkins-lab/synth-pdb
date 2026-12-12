@@ -5905,15 +5905,17 @@
 <li><code>geometry/</code>: Specialized tests for coordinate transformations and NeRF calculations.</li>
 </ul>
 <h2 id="running-tests">Running Tests<a class="headerlink" href="#running-tests" title="Permanent link">&para;</a></h2>
-<p>To run the full test suite, execute the following command from the project root:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pytest
+<p>Run tests in parallel with <code>pytest-xdist</code> (part of the <code>dev</code> extra). While you work, run the quick tier, which skips tests marked <code>slow</code> and is what CI runs on pull requests:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pytest<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not slow"</span>
+</span></code></pre></div>
+<p>Before opening a pull request, run everything:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest<span class="w"> </span>-n<span class="w"> </span>auto
 </span></code></pre></div>
 <p>To run a specific test file:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pytest<span class="w"> </span>tests/test_generator.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pytest<span class="w"> </span>tests/test_generator.py
 </span></code></pre></div>
-<p>To run tests with a specific marker (if available):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not slow"</span>
-</span></code></pre></div>
+<p>When tests run in parallel, <code>tests/conftest.py</code> pins OpenMM to the CPU platform with one thread per worker. Several processes sharing a GPU through OpenCL can deadlock on macOS. Serial runs keep normal GPU auto-detection.</p>
+<p>Markers registered in <code>pyproject.toml</code>: <code>slow</code>, <code>network</code>, <code>gnn</code> and <code>benchmark</code>. Mark any test that takes more than a few seconds with <code>@pytest.mark.slow</code>, so the quick tier stays quick.</p>
 <h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
 <p>We use <code>pytest-cov</code> to measure code coverage. Aim for at least 80% coverage on all core modules.</p>
 <p>To run tests with a coverage report:</p>
@@ -5921,11 +5923,13 @@
 </span></code></pre></div>
 <p>This will generate a summary in the terminal showing the coverage percentage for each file.</p>
 <h2 id="continuous-integration-ci">Continuous Integration (CI)<a class="headerlink" href="#continuous-integration-ci" title="Permanent link">&para;</a></h2>
-<p>Our CI pipeline is managed through GitHub Actions. Every push and pull request to the <code>main</code> branch triggers a suite of automated tests across different operating systems (Linux, macOS) and Python versions (3.10, 3.11, 3.12).</p>
-<p>The CI workflow (<code>.github/workflows/test.yml</code>) includes:
--   <strong>Static Analysis:</strong> Linting with <code>ruff</code> and type checking with <code>mypy</code>.
--   <strong>Test Execution:</strong> Running the full <code>pytest</code> suite.
--   <strong>Coverage Upload:</strong> Uploading coverage reports to Codecov for tracking.</p>
+<p>CI runs on GitHub Actions (<code>.github/workflows/test.yml</code>) in two tiers:</p>
+<ul>
+<li><strong>Pull requests (quick tier):</strong> four jobs: Ubuntu with Python 3.11 and 3.14, plus one macOS and one Windows job. Each runs <code>pytest -n auto -m "not slow"</code>. A new push to a pull request cancels its previous run.</li>
+<li><strong>Pushes to <code>master</code>, nightly, and manual runs (full tier):</strong> the full 16-job matrix (Linux, macOS, Windows × Python 3.11–3.14 × NumPy 1.26/2.2/2.3) runs every test with coverage, uploaded to Codecov.</li>
+<li><strong>Static analysis:</strong> one job runs <code>mypy</code> and <code>ruff</code> on every run.</li>
+</ul>
+<p>A failure that only the full tier catches, such as one specific to an OS or NumPy version, shows up on <code>master</code> or in the nightly run within a day.</p>
 <h2 id="writing-new-tests">Writing New Tests<a class="headerlink" href="#writing-new-tests" title="Permanent link">&para;</a></h2>
 <p>When adding new features or fixing bugs, please include corresponding tests:
 1.  <strong>For Bugs:</strong> Create a regression test that fails without the fix and passes with it.

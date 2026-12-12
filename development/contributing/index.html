@@ -6094,8 +6094,9 @@
 <p>Implement your changes. Please adhere to the existing coding style and conventions.</p>
 <h3 id="6-test-your-changes">6. Test Your Changes<a class="headerlink" href="#6-test-your-changes" title="Permanent link">&para;</a></h3>
 <p>Ensure your changes work as expected and don't introduce new bugs. If you're adding new features, please write unit tests for them.</p>
-<p>To run tests:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pytest
+<p>To run tests (see the <a href="../testing/">Testing guide</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pytest<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>-m<span class="w"> </span><span class="s2">"not slow"</span><span class="w">   </span><span class="c1"># quick tier, as CI runs on pull requests</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pytest<span class="w"> </span>-n<span class="w"> </span>auto<span class="w">                 </span><span class="c1"># everything</span>
 </span></code></pre></div>
 <h3 id="7-lint-and-format-your-code">7. Lint and Format Your Code<a class="headerlink" href="#7-lint-and-format-your-code" title="Permanent link">&para;</a></h3>
 <p>We use <code>ruff</code> and <code>black</code> for linting and formatting. Please run them before committing:</p>
