@@ -5929,6 +5929,7 @@
 <li><strong>Pushes to <code>master</code>, nightly, and manual runs (full tier):</strong> the full 16-job matrix (Linux, macOS, Windows × Python 3.11–3.14 × NumPy 1.26/2.2/2.3) runs every test with coverage, uploaded to Codecov.</li>
 <li><strong>Static analysis:</strong> one job runs <code>mypy</code> and <code>ruff</code> on every run.</li>
 </ul>
+<p>Both tiers pass <code>--dist worksteal</code>, so an idle worker takes queued tests from a busy one instead of waiting behind a long test. Any single test fails after an hour (<code>pytest-timeout</code>), and jobs have time limits (quick 45 minutes, full 3 hours), so a stuck test fails and is named in the log.</p>
 <p>A failure that only the full tier catches, such as one specific to an OS or NumPy version, shows up on <code>master</code> or in the nightly run within a day.</p>
 <h2 id="writing-new-tests">Writing New Tests<a class="headerlink" href="#writing-new-tests" title="Permanent link">&para;</a></h2>
 <p>When adding new features or fixing bugs, please include corresponding tests:

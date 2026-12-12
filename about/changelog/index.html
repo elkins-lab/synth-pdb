@@ -8734,6 +8734,12 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   (<code>tests/conftest.py</code>), because worker processes sharing a GPU through OpenCL can
   deadlock on macOS. CONTRIBUTING and the testing guide describe the quick
   (<code>pytest -n auto -m "not slow"</code>) and full (<code>pytest -n auto</code>) runs.</li>
+<li>CI uses <code>pytest-xdist</code>'s <code>--dist worksteal</code>, so an idle worker takes queued tests
+  from a busy one. With the default scheduling, one master run spent 38 minutes with a
+  worker idle while about 9% of the suite waited behind a 55-minute minimization test.
+  Each test now fails after an hour (<code>pytest-timeout</code>, in the <code>dev</code> extra), and CI
+  jobs have time limits (lint 15 min, quick 45 min, full 180 min) instead of GitHub's
+  6-hour default.</li>
 <li>Retrained the <code>--quality-filter</code> model (<code>quality_filter_v2.npz</code>, replacing
   <code>quality_filter_v1.joblib</code>); scores differ from 2.1.0. The previous model had only
   alpha helices as good examples, and labelled <code>random</code> coils as bad even though
