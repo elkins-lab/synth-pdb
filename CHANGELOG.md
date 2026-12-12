@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-12
+
 ### Fixed
 - **Minimizing structures with disulfides is up to 4× faster and less variable.**
   The stiff pull force that closes S–S bonds stayed on for the whole minimization.
