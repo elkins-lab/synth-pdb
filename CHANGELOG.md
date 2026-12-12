@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Each test now fails after an hour (`pytest-timeout`, in the `dev` extra), and CI
   jobs have time limits (lint 15 min, quick 45 min, full 180 min) instead of GitHub's
   6-hour default.
+- `test_human_egf_example` now passes `--seed 4`. Unseeded, its disulfide-closure
+  minimization took 8–55 minutes in CI, close to the new one-hour test limit.
+  It also checks that all three EGF disulfides form.
 - Retrained the `--quality-filter` model (`quality_filter_v2.npz`, replacing
   `quality_filter_v1.joblib`); scores differ from 2.1.0. The previous model had only
   alpha helices as good examples, and labelled `random` coils as bad even though

@@ -247,12 +247,18 @@ class TestGalleryExamples:
             "--cap-termini",
             "--gen-shifts",
             "--gen-relax",
+            # Seeded so the run time is predictable: disulfide closure minimizes with
+            # no iteration limit, and unseeded starts took 8-55 min in CI. Seed 4 took
+            # about 5 min single-threaded locally and closes all three disulfides.
+            "--seed",
+            "4",
             "--output",
             str(output_file),
         ]
         with patch("sys.argv", test_args):
             main()
         assert output_file.exists()
+        assert output_file.read_text().count("SSBOND") == 3
         assert "ACE" in output_file.read_text()  # Check for capping
         assert (tmp_path / "egf_protein_shifts.nef").exists()
         assert (tmp_path / "egf_protein_relax.nef").exists()
