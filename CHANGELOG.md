@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-13
+
+### Upgrade notes
+- **Coordinates change for a given seed** in most structures: side chains that
+  overlapped, any structure containing valine, helices with a proline after
+  their first turn, random coils that needed a redraw, zinc ions whose centroid
+  position was crowded, and the C-terminal OXT/HXT of every uncapped chain (and
+  the last carbonyl O of NME-capped chains).
+- **Random coils are less compact**, so fewer automatic disulfides form from a
+  random-coil start (`--minimize` only bonds cysteines that start within 18 Å).
+- **New validator warnings:** close contacts are now reported by
+  `get_warnings()` (and as "Notes" in the CLI). They are not violations unless
+  you pass `--strict-clashes` / `strict_clashes=True`, so `--guarantee-valid`
+  behaves as before.
+
 ### Added
 - **Close-contact warnings, and `--strict-clashes`.** The clash check only flags
   atoms closer than 0.5 Å. The validator now also reports close contacts: atoms
@@ -97,10 +112,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   including the carbonyl O and amide H that are placed in the peptide plane. It
   now moves side-chain atoms only, and takes a `chain_id` for multi-chain
   structures.
-
-Output coordinates change for any structure whose side chains overlapped, any
-helical proline drawn as cis, any structure containing valine, and any helix with
-a proline after its first turn, any random coil that needed a redraw, and the C-terminal OXT/HXT of every uncapped chain.
 
 ### Documentation
 - The validator's clash check is now documented as lenient: it flags only atoms
