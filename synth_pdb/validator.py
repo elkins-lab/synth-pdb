@@ -1068,7 +1068,7 @@ class PDBValidator:
         import biotite.structure as struc
 
         n = len(self.atoms)
-        array = struc.AtomArray(n)
+        array: struc.AtomArray = struc.AtomArray(n)
         array.coord = np.array([a["coords"] for a in self.atoms], dtype=float)
         array.atom_name = np.array([a["atom_name"] for a in self.atoms])
         array.res_name = np.array(
