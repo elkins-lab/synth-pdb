@@ -141,8 +141,73 @@ def find_metal_binding_sites(
     return sites
 
 
+# EDUCATIONAL NOTE - Where to put the ion before minimization:
+# In a real zinc finger the ion sits between its four ligands, about 2.0-2.3 A
+# from each. Before minimization, though, the ligands found by
+# find_metal_binding_sites can be up to 40 A apart, and their centroid can fall
+# anywhere, including on top of the backbone (0.2-0.5 A from an N or C atom in
+# some seeds). The ion is therefore placed at the centroid only if no other atom
+# is within ION_MIN_CLEARANCE; otherwise at the nearest clear point. Minimization
+# then pulls the ligands onto it.
+ION_MIN_CLEARANCE = 2.6  # A; closest allowed non-ligand atom
+_SEARCH_RADII = np.arange(0.5, 10.01, 0.5)  # A; shells searched around the centroid
+
+
+def _sphere_directions(count: int = 96) -> np.ndarray:
+    """Evenly spread unit vectors (Fibonacci sphere), deterministic."""
+    k = np.arange(count) + 0.5
+    polar = np.arccos(1 - 2 * k / count)
+    azimuth = np.pi * (1 + 5**0.5) * k
+    return np.column_stack(
+        [np.cos(azimuth) * np.sin(polar), np.sin(azimuth) * np.sin(polar), np.cos(polar)]
+    )
+
+
+def _clear_ion_position(
+    structure: struc.AtomArray, ligand_indices: list[int], centroid: np.ndarray
+) -> np.ndarray:
+    """Return the point nearest the centroid that keeps clear of non-ligand atoms.
+
+    Args:
+        structure: Structure the ion is added to.
+        ligand_indices: Indices of the coordinating atoms, which may be closer.
+        centroid: Centroid of the ligand atoms.
+
+    Returns:
+        The centroid if every other atom is at least ``ION_MIN_CLEARANCE`` away;
+        otherwise the clearest point on the first shell around it that has a
+        clear point, or the clearest point searched if none is fully clear.
+
+    """
+    others = np.delete(structure.coord, ligand_indices, axis=0)
+    if len(others) == 0:
+        return centroid
+
+    def clearance(points: np.ndarray) -> np.ndarray:
+        gaps: np.ndarray = np.linalg.norm(points[:, None] - others[None], axis=2).min(axis=1)
+        return gaps
+
+    if clearance(centroid[None])[0] >= ION_MIN_CLEARANCE:
+        return centroid
+    directions = _sphere_directions()
+    best, best_gap = centroid, clearance(centroid[None])[0]
+    for radius in _SEARCH_RADII:
+        points = centroid + radius * directions
+        gaps = clearance(points)
+        k = int(np.argmax(gaps))
+        if gaps[k] >= ION_MIN_CLEARANCE:
+            chosen: np.ndarray = points[k]
+            return chosen
+        if gaps[k] > best_gap:
+            best, best_gap = points[k], gaps[k]
+    return best
+
+
 def add_metal_ion(structure: struc.AtomArray, site: dict) -> struc.AtomArray:
     """Adds a metal ion (HETATM) to the structure at the centroid of its ligands.
+
+    If another atom lies within ``ION_MIN_CLEARANCE`` of the centroid, the ion is
+    moved to the nearest point that is clear (see ``_clear_ion_position``).
 
     Args:
         structure: Original AtomArray.
@@ -157,7 +222,7 @@ def add_metal_ion(structure: struc.AtomArray, site: dict) -> struc.AtomArray:
 
     # Calculate Centroid
     ligand_coords = structure.coord[ligand_indices]
-    centroid = np.mean(ligand_coords, axis=0)
+    centroid = _clear_ion_position(structure, ligand_indices, np.mean(ligand_coords, axis=0))
 
     # Create the Ion Atom
     ion: struc.AtomArray = struc.AtomArray(1)
