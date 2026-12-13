@@ -144,3 +144,22 @@ def test_coil_that_never_crosses_is_unchanged(monkeypatch: pytest.MonkeyPatch) -
         generator, "_avoid_backbone_crossing", lambda *args, **kwargs: (args[3], True)
     )
     assert _coil(2, "AAAAAAAA") == with_check
+
+
+def test_trapped_chain_is_rebuilt(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Report the walk as trapped at residue 5 on the first build only: the chain
+    # must be rebuilt from the start and the second build kept.
+    original = generator._avoid_backbone_crossing
+    calls: list[int] = []
+
+    def trapped_once(*args, **kwargs):  # type: ignore[no-untyped-def]
+        calls.append(args[5])
+        angles, clear = original(*args, **kwargs)
+        return angles, clear and not (args[5] == 5 and calls.count(5) == 1)
+
+    monkeypatch.setattr(generator, "_avoid_backbone_crossing", trapped_once)
+    text = _coil(1, "AAAAAAAAAA")
+    assert calls.count(5) == 2
+    # The rebuild starts again at residue 1 (index 1 is the first look-ahead call).
+    assert calls.index(1, 1) > calls.index(5)
+    assert text.count(" CA ") == 10
