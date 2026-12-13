@@ -36,6 +36,7 @@
 # - Chiral Mirroring: Generating D-amino acids as reflections of standard L-isomers.
 
 # Re-export for backward compatibility with tests
+import functools
 import io
 import logging
 import os
@@ -67,6 +68,7 @@ from .data import (
     L_TO_D_MAPPING,
     NON_STANDARD_RESIDUES,
     ONE_TO_THREE_LETTER_CODE,
+    RAMACHANDRAN_POLYGONS,
     RAMACHANDRAN_PRESETS,
     RAMACHANDRAN_REGIONS,
     ROTAMER_LIBRARY,
@@ -879,6 +881,176 @@ def _place_chain_peptide_plane_atoms(chain: struc.AtomArray, cyclic: bool = Fals
             chain.coord[h_idx] = h_coord
 
 
+# EDUCATIONAL NOTE - Self-avoiding random coils:
+# Each residue of a random coil draws its (phi, psi) independently, so after a
+# few dozen residues the chain often turns back through itself: 48 of 60
+# thirty-residue random coils failed the validator, mostly with distant backbone
+# atoms on top of each other.
+# Before keeping a residue's angles, the generator predicts where they put the
+# residue's C, O and CB and the next residue's N and CA, and redraws if any of
+# them would land on an earlier residue. CB stands in for the side chain, and
+# the CA-CA limit leaves room for side chains to be placed. The first draw is
+# kept whenever it is clear, so structures that never crossed themselves are
+# unchanged. A chain that boxes itself in (no redraw clears it) is rebuilt from
+# the start, continuing the seeded random stream.
+CROSSING_MIN_HEAVY = 3.0  # A; closest allowed heavy-atom contact
+CROSSING_MIN_HBOND = 2.6  # A; N-O pairs may be closer (backbone hydrogen bonds)
+CROSSING_MIN_CA = 5.0  # A; closest allowed CA-CA distance, residues 4+ apart
+CROSSING_MIN_CA_NEAR = 4.5  # A; residues 3 apart (5.0-5.4 A in an alpha helix)
+CROSSING_MAX_ATTEMPTS = 50
+CROSSING_MAX_RESTARTS = 5
+# Ideal CB from N, CA, C: bond length, N-CA-CB angle and C-N-CA-CB dihedral
+# (matches the generator's templates to within 0.1 A).
+_CB_BOND, _CB_ANGLE, _CB_DIHEDRAL = 1.53, 110.5, -122.6
+
+
+def _ideal_cb(c: np.ndarray, n: np.ndarray, ca: np.ndarray) -> np.ndarray:
+    """Place an idealized CB from a residue's backbone N, CA and C.
+
+    Every amino acid except glycine has a CB, and its position depends only on
+    the backbone, so it can be predicted before the side chain is built. It marks
+    where the side chain starts, which makes it a cheap stand-in for the side
+    chain when checking whether a residue has room.
+    """
+    return _place_atom_with_dihedral(c, n, ca, _CB_BOND, _CB_ANGLE, _CB_DIHEDRAL)
+
+
+def _draw_random_angles(
+    res_name: str, next_res_name: str | None, is_d: bool, drift: float, rng: random.Random
+) -> tuple[float, float]:
+    """Draw a random-coil (phi, psi) the same way the main walk does."""
+    phi, psi = _sample_ramachandran_angles(res_name, next_res_name, rng=rng)
+    if is_d:
+        phi, psi = -phi, -psi
+    if drift > 0:
+        phi += rng.uniform(-drift, drift)
+        psi += rng.uniform(-drift, drift)
+        phi = ((phi + 180) % 360) - 180
+        psi = ((psi + 180) % 360) - 180
+    return phi, psi
+
+
+def _is_ramachandran_outlier(
+    res_name: str, next_res_name: str | None, is_d: bool, phi: float, psi: float
+) -> bool:
+    """Whether the validator would call these angles a Ramachandran outlier.
+
+    D-amino acids are never reported as outliers here: their mirrored angles
+    fall outside the L-residue polygons the validator uses.
+    """
+    from .validator import PDBValidator
+
+    if is_d:
+        return False
+    if res_name == "GLY":
+        category = "GLY"
+    elif res_name == "PRO":
+        category = "PRO"
+    elif next_res_name == "PRO":
+        category = "Pre-Pro"
+    else:
+        category = "General"
+    polygons = RAMACHANDRAN_POLYGONS.get(category, RAMACHANDRAN_POLYGONS["General"])
+    return not any(
+        PDBValidator._is_point_in_polygon((phi, psi), poly)
+        for poly in polygons["Favored"] + polygons["Allowed"]
+    )
+
+
+def _avoid_backbone_crossing(
+    prev_c: np.ndarray,
+    n: np.ndarray,
+    ca: np.ndarray,
+    angles: tuple[float, float],
+    residue_coordinates: dict[int, dict[str, np.ndarray]],
+    index: int,
+    redraw: Any,
+    has_cb: list[bool],
+    is_outlier: Any,
+) -> tuple[tuple[float, float], bool]:
+    """Return (phi, psi) for residue ``index`` that keeps the walk off itself.
+
+    Args:
+        prev_c: C of the previous residue.
+        n: N of this residue.
+        ca: CA of this residue.
+        angles: The (phi, psi) already drawn for this residue.
+        residue_coordinates: Backbone atoms of the residues built so far.
+        index: This residue's position in the chain.
+        redraw: Callable returning a fresh (phi, psi) from the seeded RNG.
+        has_cb: Whether each residue of the chain has a CB (False for glycine).
+        is_outlier: Callable telling whether (phi, psi) is a Ramachandran outlier.
+            Redrawn angles that are outliers are skipped: escaping a crowded spot
+            otherwise favors the tails of the sampling distribution.
+
+    Returns:
+        The first angles whose predicted atoms keep clear of residues at least two
+        positions back, or after ``CROSSING_MAX_ATTEMPTS`` draws the clearest one;
+        and whether those angles are clear.
+
+    """
+    earlier_ids = [j for j in range(index - 1) if j in residue_coordinates]
+    if not earlier_ids:
+        return angles, True
+    earlier = [residue_coordinates[j] for j in earlier_ids]
+    backbone = np.array([res[name] for res in earlier for name in ("N", "CA", "C", "O")])
+    # CA limit for each earlier residue, measured from the next residue's CA: an
+    # alpha helix puts residues three apart 5.0-5.4 A apart, which must stay allowed.
+    alphas = backbone[1::4]
+    ca_limits = np.full(len(alphas), CROSSING_MIN_CA)
+    ca_limits[-1] = CROSSING_MIN_CA_NEAR  # residue index - 2, three before index + 1
+    betas = [
+        _ideal_cb(res["C"], res["N"], res["CA"])
+        for j, res in zip(earlier_ids, earlier)
+        if has_cb[j]
+    ]
+    heavy = np.vstack([backbone, *betas]) if betas else backbone
+    # Allowed distance from each new atom (rows: C, O, CB, next N, next CA) to each
+    # earlier atom (N, CA, C, O repeating, then CBs); N-O pairs may form
+    # hydrogen bonds.
+    limits = np.full((5, len(heavy)), CROSSING_MIN_HEAVY)
+    limits[1, 0 : len(backbone) : 4] = CROSSING_MIN_HBOND  # new O to earlier N
+    limits[3, 3 : len(backbone) : 4] = CROSSING_MIN_HBOND  # new N to earlier O
+    own_cb = has_cb[index]
+
+    def clearance(phi: float, psi: float) -> float:
+        """Smallest margin, in A, by which these angles keep clear of the chain.
+
+        Negative means some predicted atom is closer than its limit. The atoms are
+        placed exactly as the walk will place them: C(i) from phi, O(i) in the
+        peptide plane, N(i+1) from psi and CA(i+1) from a trans peptide bond.
+        """
+        c = _place_atom_with_dihedral(prev_c, n, ca, BOND_LENGTH_CA_C, ANGLE_N_CA_C, phi)
+        o = _place_atom_with_dihedral(n, ca, c, BOND_LENGTH_C_O, ANGLE_CA_C_O, 180.0)
+        next_n = _place_atom_with_dihedral(n, ca, c, BOND_LENGTH_C_N, ANGLE_CA_C_N, psi)
+        next_ca = _place_atom_with_dihedral(
+            ca, c, next_n, BOND_LENGTH_N_CA, ANGLE_C_N_CA, OMEGA_TRANS
+        )
+        cb = _ideal_cb(c, n, ca) if own_cb else ca
+        new = np.array([c, o, cb, next_n, next_ca])
+        gaps = np.linalg.norm(heavy[None] - new[:, None], axis=2) - limits
+        if not own_cb:
+            gaps[2] = np.inf
+        heavy_gap = gaps.min()
+        ca_gap = (np.linalg.norm(alphas - next_ca, axis=1) - ca_limits).min()
+        return float(min(heavy_gap, ca_gap))
+
+    # Keep the first draw if it is clear, so the random stream is untouched for
+    # coils that never cross themselves. Otherwise keep drawing, remembering the
+    # clearest candidate in case none is fully clear.
+    best, best_clearance = angles, clearance(*angles)
+    attempts = 1
+    while best_clearance < 0 and attempts < CROSSING_MAX_ATTEMPTS:
+        candidate = redraw()
+        attempts += 1
+        if is_outlier(*candidate):
+            continue
+        gap = clearance(*candidate)
+        if gap > best_clearance:
+            best, best_clearance = candidate, gap
+    return best, best_clearance >= 0
+
+
 def _build_peptide_chains(
     chain_sequences: list[list[str]],
     conformation: str,
@@ -926,6 +1098,7 @@ def _build_peptide_chains(
 
         # Build the per-residue {index: conformation} map for this chain
         residue_conformations = _resolve_conformation_map(sequence, conformation, structure)
+        has_cb = [name.replace("D-", "") != "GLY" for name in sequence]
         # Residues built as an alpha helix, used to kink the helix ahead of a proline.
         # Cyclic single chains without a structure spec are built "curved" instead.
         curved_default = cyclic and len(chain_sequences) == 1 and not structure
@@ -934,429 +1107,466 @@ def _build_peptide_chains(
             for j in range(sequence_length)
         ]
 
-        current_chain_array: struc.AtomArray = struc.AtomArray(0)
-        residue_coordinates: dict[int, dict[str, np.ndarray]] = {}
-        # Psi actually chosen for each residue (after D-mirroring and drift). N(i+1)
-        # must be placed with this same value; re-deriving it would re-sample
-        # random angles and pair a phi from one Ramachandran basin with a psi
-        # from another, producing outliers.
-        chosen_psi: dict[int, float] = {}
+        # EDUCATIONAL NOTE - Restarting a trapped walk:
+        # A random coil can box itself in, so that no choice of angles for the next
+        # residue clears the chain. Redrawing one residue cannot escape that, and
+        # backtracking residue by residue would complicate the walk. Instead the
+        # whole chain is rebuilt from the start, continuing the seeded random
+        # stream, so the result stays reproducible. After CROSSING_MAX_RESTARTS
+        # rebuilds the last attempt is kept even if it is trapped.
+        for restart in range(CROSSING_MAX_RESTARTS + 1):
+            trapped = False
+            current_chain_array: struc.AtomArray = struc.AtomArray(0)
+            residue_coordinates: dict[int, dict[str, np.ndarray]] = {}
+            # Psi actually chosen for each residue (after D-mirroring and drift). N(i+1)
+            # must be placed with this same value; re-deriving it would re-sample
+            # random angles and pair a phi from one Ramachandran basin with a psi
+            # from another, producing outliers.
+            chosen_psi: dict[int, float] = {}
 
-        for i, full_res_name in enumerate(sequence):
-            res_id = i + 1
+            for i, full_res_name in enumerate(sequence):
+                res_id = i + 1
 
-            # EDUCATIONAL NOTE - D-Amino Acid Handling:
-            # D-amino acids are the mirror images of the standard L-amino acids.
-            is_d = full_res_name.startswith("D-")
-            res_name = full_res_name[2:] if is_d else full_res_name
+                # EDUCATIONAL NOTE - D-Amino Acid Handling:
+                # D-amino acids are the mirror images of the standard L-amino acids.
+                is_d = full_res_name.startswith("D-")
+                res_name = full_res_name[2:] if is_d else full_res_name
 
-            # Determine conformation for this residue
-            res_conformation = residue_conformations.get(i, conformation)
-            if res_conformation == "alpha" and not structure:
-                # Cyclic single chains get curved defaults if not specified
-                if cyclic and len(chain_sequences) == 1:
-                    res_conformation = "curved"
+                # Determine conformation for this residue
+                res_conformation = residue_conformations.get(i, conformation)
+                if res_conformation == "alpha" and not structure:
+                    # Cyclic single chains get curved defaults if not specified
+                    if cyclic and len(chain_sequences) == 1:
+                        res_conformation = "curved"
 
-            # -- Backbone coordinate placement -----------------------------------
-            if i == 0:
-                # First residue (N-terminus)
-                # Position N at origin, CA on X-axis, C in XY-plane
-                n_coord = np.array([0.0, 0.0, 0.0])
-                ca_coord = np.array([BOND_LENGTH_N_CA, 0.0, 0.0])
+                # -- Backbone coordinate placement -----------------------------------
+                if i == 0:
+                    # First residue (N-terminus)
+                    # Position N at origin, CA on X-axis, C in XY-plane
+                    n_coord = np.array([0.0, 0.0, 0.0])
+                    ca_coord = np.array([BOND_LENGTH_N_CA, 0.0, 0.0])
 
-                angle_with_x = np.pi - ANGLE_N_CA_C_RAD
-                c_x = ca_coord[0] + BOND_LENGTH_CA_C * np.cos(angle_with_x)
-                c_y = ca_coord[1] + BOND_LENGTH_CA_C * np.sin(angle_with_x)
-                c_coord = np.array([c_x, c_y, 0.0])
+                    angle_with_x = np.pi - ANGLE_N_CA_C_RAD
+                    c_x = ca_coord[0] + BOND_LENGTH_CA_C * np.cos(angle_with_x)
+                    c_y = ca_coord[1] + BOND_LENGTH_CA_C * np.sin(angle_with_x)
+                    c_coord = np.array([c_x, c_y, 0.0])
 
-                # Determine phi/psi for the FIRST residue
-                if (
-                    phi_list is not None
-                    and i < len(phi_list)
-                    and psi_list is not None
-                    and i < len(psi_list)
-                ):
-                    current_phi = phi_list[i]
-                    current_psi = psi_list[i]
-                elif res_conformation in RAMACHANDRAN_PRESETS:
-                    current_phi = RAMACHANDRAN_PRESETS[res_conformation]["phi"]
-                    current_psi = RAMACHANDRAN_PRESETS[res_conformation]["psi"]
-                elif res_conformation == "random":
-                    next_res_name = sequence[i + 1] if i + 1 < sequence_length else None
-                    current_phi, current_psi = _sample_ramachandran_angles(
-                        res_name, next_res_name, rng=rng
-                    )
-                elif res_conformation in BETA_TURN_TYPES:
-                    current_phi = RAMACHANDRAN_PRESETS["extended"]["phi"]
-                    current_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
-                else:
-                    # Fallback to Alpha Helix
-                    current_phi = -60.0
-                    current_psi = -47.0
-
-                if psi_list is None or i >= len(psi_list):
-                    # Loosen the helix ahead of a mid-helix proline (see data.py).
-                    kink_psi = proline_kink_psi(i, sequence, helical)
-                    if kink_psi is not None:
-                        current_psi = kink_psi
-
-                if (
-                    res_name == "PRO"
-                    and res_conformation != "random"
-                    and (phi_list is None or i >= len(phi_list))
-                ):
-                    # Proline's ring cannot reach beta/extended preset phi values.
-                    current_phi = proline_compatible_phi(current_phi)
-
-                if is_d:
-                    # Flip chirality for D-amino acids only for presets/sampling.
-                    # Threaded angles are assumed to be absolute.
-                    if phi_list is None or i >= len(phi_list):
-                        current_phi = -current_phi
-                    if psi_list is None or i >= len(psi_list):
-                        current_psi = -current_psi
-
-            else:
-                # Subsequent residues use internal-coordinate (NeRF) placement
-                prev_res_idx = i - 1
-                prev_coords = residue_coordinates[prev_res_idx]
-                prev_n_coord = prev_coords["N"]
-                prev_ca_coord = prev_coords["CA"]
-                prev_c_coord = prev_coords["C"]
-
-                next_full_res_name = sequence[i + 1] if i + 1 < sequence_length else None
-                next_res_name = (
-                    next_full_res_name[2:]
-                    if next_full_res_name and next_full_res_name.startswith("D-")
-                    else next_full_res_name
-                )
-
-                prev_conformation = residue_conformations.get(prev_res_idx, conformation)
-                prev_is_d = sequence[prev_res_idx].startswith("D-")
-
-                # 1. Determine PSI from the PREVIOUS residue
-                # This places the Nitrogen of the current residue
-                psi_from_previous_step = prev_res_idx in chosen_psi
-                if psi_from_previous_step:
-                    prev_psi = chosen_psi[prev_res_idx]
-                elif psi_list is not None and prev_res_idx < len(psi_list):
-                    prev_psi = psi_list[prev_res_idx]
-                elif prev_conformation in RAMACHANDRAN_PRESETS:
-                    prev_psi = RAMACHANDRAN_PRESETS[prev_conformation]["psi"]
-                elif prev_conformation in BETA_TURN_TYPES:
-                    c_prev = prev_conformation
-                    if residue_conformations.get(prev_res_idx - 1) != c_prev:
-                        turn_pos = 1
-                    elif residue_conformations.get(prev_res_idx - 2) != c_prev:
-                        turn_pos = 2
-                    elif residue_conformations.get(prev_res_idx - 3) != c_prev:
-                        turn_pos = 3
-                    else:
-                        turn_pos = 4
-
-                    turn_angles = BETA_TURN_TYPES[prev_conformation]
-                    if turn_pos == 1:
-                        prev_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
-                    elif turn_pos == 2:
-                        prev_psi = turn_angles[0][1]
-                    elif turn_pos == 3:
-                        prev_psi = turn_angles[1][1]
-                    else:
-                        prev_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
-                elif prev_conformation == "random":
-                    prev_base_res_name = sequence[prev_res_idx].replace("D-", "")
-                    _, prev_psi = _sample_ramachandran_angles(prev_base_res_name, res_name, rng=rng)
-                else:
-                    prev_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
-
-                if prev_is_d and not psi_from_previous_step:
-                    # Flip chirality for D-amino acids only for presets/sampling.
-                    # Threaded angles are assumed to be absolute.
-                    if psi_list is None or prev_res_idx >= len(psi_list):
-                        prev_psi = -prev_psi
-
-                # Place N(i)
-                n_coord = _place_atom_with_dihedral(
-                    prev_n_coord,
-                    prev_ca_coord,
-                    prev_c_coord,
-                    BOND_LENGTH_C_N,
-                    ANGLE_CA_C_N,
-                    prev_psi,
-                )
-
-                # 2. Determine OMEGA from the PREVIOUS-CURRENT bond
-                # This places the Alpha Carbon of the current residue
-                omega_mean = OMEGA_TRANS
-                # Cis-prolines occur in loops and turns, never inside a helix: a cis
-                # peptide bond reverses the chain, so helical residues on both sides
-                # of it fold back through each other (CA-CA ~2 A). Only a proline
-                # with at least three helical residues on each side of the bond is
-                # kept trans. The draw is still made, so other structures keep the
-                # same random stream.
-                if res_name == "PRO" and rng.random() < cis_proline_frequency:
-                    window = range(i - 3, i + 3)
-                    inside_helix = (
-                        window.start >= 0
-                        and window.stop <= len(sequence)
-                        and res_conformation == "alpha"
-                        and all(
-                            residue_conformations.get(j, conformation) == "alpha" for j in window
+                    # Determine phi/psi for the FIRST residue
+                    if (
+                        phi_list is not None
+                        and i < len(phi_list)
+                        and psi_list is not None
+                        and i < len(psi_list)
+                    ):
+                        current_phi = phi_list[i]
+                        current_psi = psi_list[i]
+                    elif res_conformation in RAMACHANDRAN_PRESETS:
+                        current_phi = RAMACHANDRAN_PRESETS[res_conformation]["phi"]
+                        current_psi = RAMACHANDRAN_PRESETS[res_conformation]["psi"]
+                    elif res_conformation == "random":
+                        next_res_name = sequence[i + 1] if i + 1 < sequence_length else None
+                        current_phi, current_psi = _sample_ramachandran_angles(
+                            res_name, next_res_name, rng=rng
                         )
-                    )
-                    if not inside_helix:
-                        omega_mean = 0.0
-
-                if omega_list is not None and i > 0 and (i - 1) < len(omega_list):
-                    omega = omega_list[i - 1]
-                else:
-                    omega = rng.normalvariate(omega_mean, OMEGA_VARIATION)
-
-                ca_coord = _place_atom_with_dihedral(
-                    prev_ca_coord, prev_c_coord, n_coord, BOND_LENGTH_N_CA, ANGLE_C_N_CA, omega
-                )
-
-                # 3. Determine PHI/PSI for the CURRENT residue
-                if (
-                    phi_list is not None
-                    and i < len(phi_list)
-                    and psi_list is not None
-                    and i < len(psi_list)
-                ):
-                    current_phi = phi_list[i]
-                    current_psi = psi_list[i]
-                elif res_conformation in RAMACHANDRAN_PRESETS:
-                    current_phi = RAMACHANDRAN_PRESETS[res_conformation]["phi"]
-                    current_psi = RAMACHANDRAN_PRESETS[res_conformation]["psi"]
-                elif res_conformation in BETA_TURN_TYPES:
-                    c_curr = res_conformation
-                    if residue_conformations.get(i - 1) != c_curr:
-                        turn_pos = 1
-                    elif residue_conformations.get(i - 2) != c_curr:
-                        turn_pos = 2
-                    elif residue_conformations.get(i - 3) != c_curr:
-                        turn_pos = 3
-                    else:
-                        turn_pos = 4
-                    turn_angles = BETA_TURN_TYPES[res_conformation]
-                    if turn_pos == 1:
+                    elif res_conformation in BETA_TURN_TYPES:
                         current_phi = RAMACHANDRAN_PRESETS["extended"]["phi"]
                         current_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
-                    elif turn_pos == 2:
-                        current_phi = turn_angles[0][0]
-                        current_psi = turn_angles[0][1]
-                    elif turn_pos == 3:
-                        current_phi = turn_angles[1][0]
-                        current_psi = turn_angles[1][1]
                     else:
-                        current_phi = RAMACHANDRAN_PRESETS["extended"]["phi"]
-                        current_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
-                elif res_conformation == "random":
-                    current_phi, current_psi = _sample_ramachandran_angles(
-                        res_name, next_res_name, rng=rng
-                    )
-                else:
-                    current_phi = RAMACHANDRAN_PRESETS["alpha"]["phi"]
-                    current_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
+                        # Fallback to Alpha Helix
+                        current_phi = -60.0
+                        current_psi = -47.0
 
-                if psi_list is None or i >= len(psi_list):
-                    # Loosen the helix ahead of a mid-helix proline (see data.py).
-                    kink_psi = proline_kink_psi(i, sequence, helical)
-                    if kink_psi is not None:
-                        current_psi = kink_psi
-
-                if (
-                    res_name == "PRO"
-                    and res_conformation != "random"
-                    and (phi_list is None or i >= len(phi_list))
-                ):
-                    # Proline's ring cannot reach beta/extended preset phi values.
-                    current_phi = proline_compatible_phi(current_phi)
-
-                if is_d:
-                    # Threaded angles already handle chirality; flip only presets/sampling
-                    if phi_list is None or i >= len(phi_list):
-                        current_phi = -current_phi
                     if psi_list is None or i >= len(psi_list):
-                        current_psi = -current_psi
+                        # Loosen the helix ahead of a mid-helix proline (see data.py).
+                        kink_psi = proline_kink_psi(i, sequence, helical)
+                        if kink_psi is not None:
+                            current_psi = kink_psi
 
-                # Apply drift if requested (simulates conformational noise)
-                if drift > 0:
-                    current_phi += rng.uniform(-drift, drift)
-                    current_psi += rng.uniform(-drift, drift)
-                    # Normalize angles to [-180, 180]
-                    current_phi = ((current_phi + 180) % 360) - 180
-                    current_psi = ((current_psi + 180) % 360) - 180
+                    if (
+                        res_name == "PRO"
+                        and res_conformation != "random"
+                        and (phi_list is None or i >= len(phi_list))
+                    ):
+                        # Proline's ring cannot reach beta/extended preset phi values.
+                        current_phi = proline_compatible_phi(current_phi)
 
-                # Place C(i) using PHI
-                c_coord = _place_atom_with_dihedral(
-                    prev_c_coord, n_coord, ca_coord, BOND_LENGTH_CA_C, ANGLE_N_CA_C, current_phi
+                    if is_d:
+                        # Flip chirality for D-amino acids only for presets/sampling.
+                        # Threaded angles are assumed to be absolute.
+                        if phi_list is None or i >= len(phi_list):
+                            current_phi = -current_phi
+                        if psi_list is None or i >= len(psi_list):
+                            current_psi = -current_psi
+
+                else:
+                    # Subsequent residues use internal-coordinate (NeRF) placement
+                    prev_res_idx = i - 1
+                    prev_coords = residue_coordinates[prev_res_idx]
+                    prev_n_coord = prev_coords["N"]
+                    prev_ca_coord = prev_coords["CA"]
+                    prev_c_coord = prev_coords["C"]
+
+                    next_full_res_name = sequence[i + 1] if i + 1 < sequence_length else None
+                    next_res_name = (
+                        next_full_res_name[2:]
+                        if next_full_res_name and next_full_res_name.startswith("D-")
+                        else next_full_res_name
+                    )
+
+                    prev_conformation = residue_conformations.get(prev_res_idx, conformation)
+                    prev_is_d = sequence[prev_res_idx].startswith("D-")
+
+                    # 1. Determine PSI from the PREVIOUS residue
+                    # This places the Nitrogen of the current residue
+                    psi_from_previous_step = prev_res_idx in chosen_psi
+                    if psi_from_previous_step:
+                        prev_psi = chosen_psi[prev_res_idx]
+                    elif psi_list is not None and prev_res_idx < len(psi_list):
+                        prev_psi = psi_list[prev_res_idx]
+                    elif prev_conformation in RAMACHANDRAN_PRESETS:
+                        prev_psi = RAMACHANDRAN_PRESETS[prev_conformation]["psi"]
+                    elif prev_conformation in BETA_TURN_TYPES:
+                        c_prev = prev_conformation
+                        if residue_conformations.get(prev_res_idx - 1) != c_prev:
+                            turn_pos = 1
+                        elif residue_conformations.get(prev_res_idx - 2) != c_prev:
+                            turn_pos = 2
+                        elif residue_conformations.get(prev_res_idx - 3) != c_prev:
+                            turn_pos = 3
+                        else:
+                            turn_pos = 4
+
+                        turn_angles = BETA_TURN_TYPES[prev_conformation]
+                        if turn_pos == 1:
+                            prev_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
+                        elif turn_pos == 2:
+                            prev_psi = turn_angles[0][1]
+                        elif turn_pos == 3:
+                            prev_psi = turn_angles[1][1]
+                        else:
+                            prev_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
+                    elif prev_conformation == "random":
+                        prev_base_res_name = sequence[prev_res_idx].replace("D-", "")
+                        _, prev_psi = _sample_ramachandran_angles(
+                            prev_base_res_name, res_name, rng=rng
+                        )
+                    else:
+                        prev_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
+
+                    if prev_is_d and not psi_from_previous_step:
+                        # Flip chirality for D-amino acids only for presets/sampling.
+                        # Threaded angles are assumed to be absolute.
+                        if psi_list is None or prev_res_idx >= len(psi_list):
+                            prev_psi = -prev_psi
+
+                    # Place N(i)
+                    n_coord = _place_atom_with_dihedral(
+                        prev_n_coord,
+                        prev_ca_coord,
+                        prev_c_coord,
+                        BOND_LENGTH_C_N,
+                        ANGLE_CA_C_N,
+                        prev_psi,
+                    )
+
+                    # 2. Determine OMEGA from the PREVIOUS-CURRENT bond
+                    # This places the Alpha Carbon of the current residue
+                    omega_mean = OMEGA_TRANS
+                    # Cis-prolines occur in loops and turns, never inside a helix: a cis
+                    # peptide bond reverses the chain, so helical residues on both sides
+                    # of it fold back through each other (CA-CA ~2 A). Only a proline
+                    # with at least three helical residues on each side of the bond is
+                    # kept trans. The draw is still made, so other structures keep the
+                    # same random stream.
+                    if res_name == "PRO" and rng.random() < cis_proline_frequency:
+                        window = range(i - 3, i + 3)
+                        inside_helix = (
+                            window.start >= 0
+                            and window.stop <= len(sequence)
+                            and res_conformation == "alpha"
+                            and all(
+                                residue_conformations.get(j, conformation) == "alpha"
+                                for j in window
+                            )
+                        )
+                        if not inside_helix:
+                            omega_mean = 0.0
+
+                    if omega_list is not None and i > 0 and (i - 1) < len(omega_list):
+                        omega = omega_list[i - 1]
+                    else:
+                        omega = rng.normalvariate(omega_mean, OMEGA_VARIATION)
+
+                    ca_coord = _place_atom_with_dihedral(
+                        prev_ca_coord, prev_c_coord, n_coord, BOND_LENGTH_N_CA, ANGLE_C_N_CA, omega
+                    )
+
+                    # 3. Determine PHI/PSI for the CURRENT residue
+                    if (
+                        phi_list is not None
+                        and i < len(phi_list)
+                        and psi_list is not None
+                        and i < len(psi_list)
+                    ):
+                        current_phi = phi_list[i]
+                        current_psi = psi_list[i]
+                    elif res_conformation in RAMACHANDRAN_PRESETS:
+                        current_phi = RAMACHANDRAN_PRESETS[res_conformation]["phi"]
+                        current_psi = RAMACHANDRAN_PRESETS[res_conformation]["psi"]
+                    elif res_conformation in BETA_TURN_TYPES:
+                        c_curr = res_conformation
+                        if residue_conformations.get(i - 1) != c_curr:
+                            turn_pos = 1
+                        elif residue_conformations.get(i - 2) != c_curr:
+                            turn_pos = 2
+                        elif residue_conformations.get(i - 3) != c_curr:
+                            turn_pos = 3
+                        else:
+                            turn_pos = 4
+                        turn_angles = BETA_TURN_TYPES[res_conformation]
+                        if turn_pos == 1:
+                            current_phi = RAMACHANDRAN_PRESETS["extended"]["phi"]
+                            current_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
+                        elif turn_pos == 2:
+                            current_phi = turn_angles[0][0]
+                            current_psi = turn_angles[0][1]
+                        elif turn_pos == 3:
+                            current_phi = turn_angles[1][0]
+                            current_psi = turn_angles[1][1]
+                        else:
+                            current_phi = RAMACHANDRAN_PRESETS["extended"]["phi"]
+                            current_psi = RAMACHANDRAN_PRESETS["extended"]["psi"]
+                    elif res_conformation == "random":
+                        current_phi, current_psi = _sample_ramachandran_angles(
+                            res_name, next_res_name, rng=rng
+                        )
+                    else:
+                        current_phi = RAMACHANDRAN_PRESETS["alpha"]["phi"]
+                        current_psi = RAMACHANDRAN_PRESETS["alpha"]["psi"]
+
+                    if psi_list is None or i >= len(psi_list):
+                        # Loosen the helix ahead of a mid-helix proline (see data.py).
+                        kink_psi = proline_kink_psi(i, sequence, helical)
+                        if kink_psi is not None:
+                            current_psi = kink_psi
+
+                    if (
+                        res_name == "PRO"
+                        and res_conformation != "random"
+                        and (phi_list is None or i >= len(phi_list))
+                    ):
+                        # Proline's ring cannot reach beta/extended preset phi values.
+                        current_phi = proline_compatible_phi(current_phi)
+
+                    if is_d:
+                        # Threaded angles already handle chirality; flip only presets/sampling
+                        if phi_list is None or i >= len(phi_list):
+                            current_phi = -current_phi
+                        if psi_list is None or i >= len(psi_list):
+                            current_psi = -current_psi
+
+                    # Apply drift if requested (simulates conformational noise)
+                    if drift > 0:
+                        current_phi += rng.uniform(-drift, drift)
+                        current_psi += rng.uniform(-drift, drift)
+                        # Normalize angles to [-180, 180]
+                        current_phi = ((current_phi + 180) % 360) - 180
+                        current_psi = ((current_psi + 180) % 360) - 180
+
+                    if res_conformation == "random" and (phi_list is None or i >= len(phi_list)):
+                        # A random walk can run back into itself. Redraw angles that
+                        # would put this residue's backbone or CB onto the chain.
+                        (current_phi, current_psi), clear = _avoid_backbone_crossing(
+                            prev_c_coord,
+                            n_coord,
+                            ca_coord,
+                            (current_phi, current_psi),
+                            residue_coordinates,
+                            i,
+                            functools.partial(
+                                _draw_random_angles, res_name, next_res_name, is_d, drift, rng
+                            ),
+                            has_cb,
+                            functools.partial(
+                                _is_ramachandran_outlier, res_name, next_res_name, is_d
+                            ),
+                        )
+                        if not clear and restart < CROSSING_MAX_RESTARTS:
+                            trapped = True
+                            break
+
+                    # Place C(i) using PHI
+                    c_coord = _place_atom_with_dihedral(
+                        prev_c_coord, n_coord, ca_coord, BOND_LENGTH_CA_C, ANGLE_N_CA_C, current_phi
+                    )
+
+                chosen_psi[i] = current_psi
+
+                # -- Place Oxygen (O) explicitly --
+                # The O atom is placed relative to N, CA, C.
+                # Rationale: In the legacy implementation and for parity with the
+                # BatchedGenerator, we use a fixed 180.0 degree dihedral.
+                o_dihedral = 180.0
+                o_coord = _place_atom_with_dihedral(
+                    n_coord, ca_coord, c_coord, BOND_LENGTH_C_O, ANGLE_CA_C_O, o_dihedral
                 )
 
-            chosen_psi[i] = current_psi
+                # -- Store coordinates for next iteration ----------------------------
+                residue_coordinates[i] = {
+                    "N": n_coord,
+                    "CA": ca_coord,
+                    "C": c_coord,
+                    "O": o_coord,
+                }
 
-            # -- Place Oxygen (O) explicitly --
-            # The O atom is placed relative to N, CA, C.
-            # Rationale: In the legacy implementation and for parity with the
-            # BatchedGenerator, we use a fixed 180.0 degree dihedral.
-            o_dihedral = 180.0
-            o_coord = _place_atom_with_dihedral(
-                n_coord, ca_coord, c_coord, BOND_LENGTH_C_O, ANGLE_CA_C_O, o_dihedral
-            )
+                # -- Biotite reference template ---------------------------------------
+                template_res_name = res_name
+                if res_name in ["HID", "HIE", "HIP"]:
+                    template_res_name = "HIS"
+                elif res_name in L_TO_D_MAPPING.values():
+                    d_to_l = {v: k for k, v in L_TO_D_MAPPING.items()}
+                    template_res_name = d_to_l[res_name]
 
-            # -- Store coordinates for next iteration ----------------------------
-            residue_coordinates[i] = {
-                "N": n_coord,
-                "CA": ca_coord,
-                "C": c_coord,
-                "O": o_coord,
-            }
+                # DATA INTEGRITY - Template Caching:
+                # Fetching residue templates via struc.info.residue() is expensive.
+                # We use a global cache to avoid parsing Biotite's internal databases
+                # for every residue in every chain.
+                if template_res_name in _RESIDUE_TEMPLATE_CACHE:
+                    ref_res_template = _RESIDUE_TEMPLATE_CACHE[template_res_name].copy()
+                else:
+                    try:
+                        # Parse once and cache
+                        fresh_template = struc.info.residue(template_res_name)
+                        _RESIDUE_TEMPLATE_CACHE[template_res_name] = fresh_template
+                        ref_res_template = fresh_template.copy()
+                    except KeyError:
+                        logger.warning(f"Residue {res_name} not found in Biotite info, skipping.")
+                        continue
 
-            # -- Biotite reference template ---------------------------------------
-            template_res_name = res_name
-            if res_name in ["HID", "HIE", "HIP"]:
-                template_res_name = "HIS"
-            elif res_name in L_TO_D_MAPPING.values():
-                d_to_l = {v: k for k, v in L_TO_D_MAPPING.items()}
-                template_res_name = d_to_l[res_name]
+                # Remove terminal atoms
+                if i < sequence_length - 1 or (cyclic and len(chain_sequences) == 1):
+                    ref_res_template = ref_res_template[ref_res_template.atom_name != "OXT"]
+                    ref_res_template = ref_res_template[ref_res_template.atom_name != "HXT"]
 
-            # DATA INTEGRITY - Template Caching:
-            # Fetching residue templates via struc.info.residue() is expensive.
-            # We use a global cache to avoid parsing Biotite's internal databases
-            # for every residue in every chain.
-            if template_res_name in _RESIDUE_TEMPLATE_CACHE:
-                ref_res_template = _RESIDUE_TEMPLATE_CACHE[template_res_name].copy()
-            else:
-                try:
-                    # Parse once and cache
-                    fresh_template = struc.info.residue(template_res_name)
-                    _RESIDUE_TEMPLATE_CACHE[template_res_name] = fresh_template
-                    ref_res_template = fresh_template.copy()
-                except KeyError:
-                    logger.warning(f"Residue {res_name} not found in Biotite info, skipping.")
-                    continue
+                if i > 0 or (cyclic and len(chain_sequences) == 1):
+                    ref_res_template = ref_res_template[ref_res_template.atom_name != "H2"]
+                    ref_res_template = ref_res_template[ref_res_template.atom_name != "H3"]
+                    if res_name == "PRO":
+                        ref_res_template = ref_res_template[ref_res_template.atom_name != "H"]
 
-            # Remove terminal atoms
-            if i < sequence_length - 1 or (cyclic and len(chain_sequences) == 1):
-                ref_res_template = ref_res_template[ref_res_template.atom_name != "OXT"]
-                ref_res_template = ref_res_template[ref_res_template.atom_name != "HXT"]
+                # Rotamer selection
+                # The rotamer set is chosen from the residue's actual phi (not the
+                # requested conformation label) using the same rule as the validator,
+                # so random/PPII/turn residues also get backbone-appropriate rotamers.
+                rotamers = None
+                backbone_class = rotamer_backbone_class(current_phi) or res_conformation
+                if res_name in BACKBONE_DEPENDENT_ROTAMER_LIBRARY:
+                    if backbone_class in BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name]:
+                        rotamers = BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name][backbone_class]
+                if rotamers is None and res_name in ROTAMER_LIBRARY:
+                    rotamers = ROTAMER_LIBRARY[res_name]
 
-            if i > 0 or (cyclic and len(chain_sequences) == 1):
-                ref_res_template = ref_res_template[ref_res_template.atom_name != "H2"]
-                ref_res_template = ref_res_template[ref_res_template.atom_name != "H3"]
-                if res_name == "PRO":
-                    ref_res_template = ref_res_template[ref_res_template.atom_name != "H"]
+                if rotamers:
+                    weights = [float(r.get("prob", 0.0)) for r in rotamers]  # type: ignore[arg-type]
+                    selected_rotamer = rng.choices(rotamers, weights=weights, k=1)[0]
 
-            # Rotamer selection
-            # The rotamer set is chosen from the residue's actual phi (not the
-            # requested conformation label) using the same rule as the validator,
-            # so random/PPII/turn residues also get backbone-appropriate rotamers.
-            rotamers = None
-            backbone_class = rotamer_backbone_class(current_phi) or res_conformation
-            if res_name in BACKBONE_DEPENDENT_ROTAMER_LIBRARY:
-                if backbone_class in BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name]:
-                    rotamers = BACKBONE_DEPENDENT_ROTAMER_LIBRARY[res_name][backbone_class]
-            if rotamers is None and res_name in ROTAMER_LIBRARY:
-                rotamers = ROTAMER_LIBRARY[res_name]
+                    # Apply every chi angle of the chosen rotamer (chi1..chi4), not just
+                    # chi1, so the side chain actually matches a library rotamer. The
+                    # validator checks all chi angles against the same library.
+                    apply_rotamer_chis(ref_res_template, selected_rotamer, res_name)
 
-            if rotamers:
-                weights = [float(r.get("prob", 0.0)) for r in rotamers]  # type: ignore[arg-type]
-                selected_rotamer = rng.choices(rotamers, weights=weights, k=1)[0]
-
-                # Apply every chi angle of the chosen rotamer (chi1..chi4), not just
-                # chi1, so the side chain actually matches a library rotamer. The
-                # validator checks all chi angles against the same library.
-                apply_rotamer_chis(ref_res_template, selected_rotamer, res_name)
-
-            # -- Superimpose template onto constructed backbone frame -------------
-            template_backbone_n = ref_res_template[ref_res_template.atom_name == "N"]
-            template_backbone_ca = ref_res_template[ref_res_template.atom_name == "CA"]
-            template_backbone_c = ref_res_template[ref_res_template.atom_name == "C"]
-            mobile_backbone_from_template = (
-                template_backbone_n + template_backbone_ca + template_backbone_c
-            )
-
-            if len(mobile_backbone_from_template) != 3:
-                raise ValueError(
-                    f"Reference residue template for {res_name} is missing required "
-                    f"backbone atoms (N, CA, C) for superimposition. "
-                    f"Found atoms: {list(mobile_backbone_from_template.atom_name)}"
+                # -- Superimpose template onto constructed backbone frame -------------
+                template_backbone_n = ref_res_template[ref_res_template.atom_name == "N"]
+                template_backbone_ca = ref_res_template[ref_res_template.atom_name == "CA"]
+                template_backbone_c = ref_res_template[ref_res_template.atom_name == "C"]
+                mobile_backbone_from_template = (
+                    template_backbone_n + template_backbone_ca + template_backbone_c
                 )
 
-            target_backbone_constructed = struc.array(
-                [
-                    struc.Atom(
-                        n_coord,
-                        atom_name="N",
-                        res_id=res_id,
-                        res_name=res_name,
-                        element="N",
-                        hetero=False,
-                    ),
-                    struc.Atom(
-                        ca_coord,
-                        atom_name="CA",
-                        res_id=res_id,
-                        res_name=res_name,
-                        element="C",
-                        hetero=False,
-                    ),
-                    struc.Atom(
-                        c_coord,
-                        atom_name="C",
-                        res_id=res_id,
-                        res_name=res_name,
-                        element="C",
-                        hetero=False,
-                    ),
-                ]
-            )
+                if len(mobile_backbone_from_template) != 3:
+                    raise ValueError(
+                        f"Reference residue template for {res_name} is missing required "
+                        f"backbone atoms (N, CA, C) for superimposition. "
+                        f"Found atoms: {list(mobile_backbone_from_template.atom_name)}"
+                    )
 
-            _, transformation = superimpose_biotite(
-                target_backbone_constructed, mobile_backbone_from_template
-            )
-            transformed_res = ref_res_template
-            transformed_res.coord = transformation.apply(transformed_res.coord)
-            transformed_res.hetero[:] = False
-
-            o_mask = transformed_res.atom_name == "O"
-            if o_mask.any():
-                transformed_res.coord[o_mask] = o_coord
-
-            # D-amino acid chiral mirroring
-            if is_d and res_name != "GLY":
-                vec1 = c_coord - ca_coord
-                vec2 = n_coord - ca_coord
-                normal = np.cross(vec1, vec2)
-                normal /= np.linalg.norm(normal)
-                backbone_names = {"N", "CA", "C"}
-                for atom_idx in range(len(transformed_res)):
-                    if transformed_res.atom_name[atom_idx] not in backbone_names:
-                        p = transformed_res.coord[atom_idx]
-                        w = p - ca_coord
-                        dist_to_plane = np.dot(w, normal)
-                        transformed_res.coord[atom_idx] = p - 2 * dist_to_plane * normal
-
-            # -- Assign residue metadata ------------------------------------------
-            transformed_res.res_id[:] = res_id
-            if is_d:
-                transformed_res.res_name[:] = L_TO_D_MAPPING.get(res_name, res_name)
-            else:
-                transformed_res.res_name[:] = res_name
-            transformed_res.chain_id[:] = chain_id
-
-            # Add intent annotation for metadata generation
-            if "conformation_intent" not in transformed_res.get_annotation_categories():
-                transformed_res.set_annotation(
-                    "conformation_intent", np.array([res_conformation] * len(transformed_res))
+                target_backbone_constructed = struc.array(
+                    [
+                        struc.Atom(
+                            n_coord,
+                            atom_name="N",
+                            res_id=res_id,
+                            res_name=res_name,
+                            element="N",
+                            hetero=False,
+                        ),
+                        struc.Atom(
+                            ca_coord,
+                            atom_name="CA",
+                            res_id=res_id,
+                            res_name=res_name,
+                            element="C",
+                            hetero=False,
+                        ),
+                        struc.Atom(
+                            c_coord,
+                            atom_name="C",
+                            res_id=res_id,
+                            res_name=res_name,
+                            element="C",
+                            hetero=False,
+                        ),
+                    ]
                 )
-            else:
-                transformed_res.conformation_intent[:] = res_conformation
 
-            if i == 0:
-                current_chain_array = transformed_res.copy()
-            else:
-                current_chain_array += transformed_res
+                _, transformation = superimpose_biotite(
+                    target_backbone_constructed, mobile_backbone_from_template
+                )
+                transformed_res = ref_res_template
+                transformed_res.coord = transformation.apply(transformed_res.coord)
+                transformed_res.hetero[:] = False
+
+                o_mask = transformed_res.atom_name == "O"
+                if o_mask.any():
+                    transformed_res.coord[o_mask] = o_coord
+
+                # D-amino acid chiral mirroring
+                if is_d and res_name != "GLY":
+                    vec1 = c_coord - ca_coord
+                    vec2 = n_coord - ca_coord
+                    normal = np.cross(vec1, vec2)
+                    normal /= np.linalg.norm(normal)
+                    backbone_names = {"N", "CA", "C"}
+                    for atom_idx in range(len(transformed_res)):
+                        if transformed_res.atom_name[atom_idx] not in backbone_names:
+                            p = transformed_res.coord[atom_idx]
+                            w = p - ca_coord
+                            dist_to_plane = np.dot(w, normal)
+                            transformed_res.coord[atom_idx] = p - 2 * dist_to_plane * normal
+
+                # -- Assign residue metadata ------------------------------------------
+                transformed_res.res_id[:] = res_id
+                if is_d:
+                    transformed_res.res_name[:] = L_TO_D_MAPPING.get(res_name, res_name)
+                else:
+                    transformed_res.res_name[:] = res_name
+                transformed_res.chain_id[:] = chain_id
+
+                # Add intent annotation for metadata generation
+                if "conformation_intent" not in transformed_res.get_annotation_categories():
+                    transformed_res.set_annotation(
+                        "conformation_intent", np.array([res_conformation] * len(transformed_res))
+                    )
+                else:
+                    transformed_res.conformation_intent[:] = res_conformation
+
+                if i == 0:
+                    current_chain_array = transformed_res.copy()
+                else:
+                    current_chain_array += transformed_res
+
+            if not trapped:
+                break
 
         # Put every carbonyl O(i) and amide H(i+1) in its peptide plane now that
         # all backbone atoms are known (psi for residue i is only fixed once

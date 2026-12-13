@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Random coils no longer run back through themselves.** Each residue drew its
+  (φ, ψ) independently, so longer coils often put distant backbone atoms on top
+  of each other. Before keeping a random-coil residue's angles, the generator now
+  predicts where its C, O and Cβ and the next residue's N and Cα will land, and
+  redraws if any would hit an earlier residue (heavy atoms ≥ 3.0 Å, N–O ≥ 2.6 Å,
+  Cα–Cα ≥ 5.0 Å for residues four or more apart and ≥ 4.5 Å for residues three
+  apart). Redraws that would be Ramachandran outliers are skipped. If a chain
+  boxes itself in, it is rebuilt from the start, up to five times. A coil whose
+  first draws never crossed is unchanged, and other conformations are unaffected.
+  Over 60 seeds, validator failures fell from 18 to 0 (10 residues), 38 to 2 (20),
+  48 to 7 (30), 52 to 11 (40) and 59 to 22 (60); the remaining failures are mostly
+  side chains with no clash-free rotamer. The share of residues in the helical
+  region changed little (54% → 51%).
+
+  Coils are also less compact, because they no longer pass through themselves
+  (human EGF, 53 residues: mean Cα radius of gyration about 13 → 16 Å; real
+  unfolded proteins of this length are near 21 Å). Cysteines therefore start
+  farther apart, and `--minimize` only bonds pairs that start within 18 Å, so
+  fewer disulfides form from a random-coil start. For human EGF, all three
+  disulfides are reachable for 35 of 200 seeds, down from 81.
 - **Generated side chains no longer overlap other residues.** Each rotamer was drawn
   before the residues after it were built, so nothing stopped two side chains from
   landing on top of each other. For example, ACDEFGHIKLMNPQRSTVWY built as a helix
@@ -17,8 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the validator checks, using the seeded RNG. Over 20 seeds, validator failures
   fell from 14 to 1 (20-residue helix), 17 to 1 (30-residue helix), 20 to 2
   (60-residue helix) and 11 to 0 (30-residue strand). It adds about 0.7 s to a
-  200-residue helix. Random coils still often fail, because their backbone crosses
-  itself.
+  200-residue helix.
 - **No cis-prolines inside helices.** A cis peptide bond reverses the chain, so with
   helical residues on both sides the helix folded back through itself (CA–CA
   2.2 Å). Prolines with at least three helical residues on each side of the bond
@@ -43,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Output coordinates change for any structure whose side chains overlapped, any
 helical proline drawn as cis, any structure containing valine, and any helix with
-a proline after its first turn.
+a proline after its first turn, and any random coil that needed a redraw.
 
 ### Documentation
 - The validator's clash check is now documented as lenient: it flags only atoms

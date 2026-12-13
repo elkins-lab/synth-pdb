@@ -247,11 +247,12 @@ class TestGalleryExamples:
             "--cap-termini",
             "--gen-shifts",
             "--gen-relax",
-            # Seeded so the run time is predictable: disulfide closure minimizes with
-            # no iteration limit, and unseeded starts took 8-55 min in CI. Seed 4 took
-            # about 5 min single-threaded locally and closes all three disulfides.
+            # Seeded so the run time is predictable and all three disulfides form:
+            # cysteine pairs are only bonded when they start within 18 A, which a
+            # random-coil start allows for roughly one seed in six. Seed 41 took
+            # about 2 min locally.
             "--seed",
-            "4",
+            "41",
             "--output",
             str(output_file),
         ]
