@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-13
+
+### Upgrade notes
+- **pytest now loads synth-pdb's plugin automatically** in any environment
+  where synth-pdb is installed. It registers fixtures and a marker, and adds
+  about 0.3 s to pytest's startup (it imports synth-pdb and Biotite). To turn
+  it off, for speed or because its fixture names clash with yours, use
+  `pytest -p no:synth_pdb` or `addopts = ["-p", "no:synth_pdb"]` in your
+  pytest configuration.
+- The Streamlit app moved from `streamlit_app.py` to `demo/streamlit_app.py`.
+  Run it with `streamlit run demo/streamlit_app.py`.
+- Seeded output is unchanged from 2.4.0.
+
 ### Added
 - **pytest fixtures for synthetic structures.** Installing synth-pdb now makes
   `synth_pdb_structure`, `synth_pdb_file`, `synth_nef_file` and
