@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **pytest fixtures for synthetic structures.** Installing synth-pdb now makes
+  `synth_pdb_structure`, `synth_pdb_file`, `synth_nef_file` and
+  `synth_pdb_factory` available in any pytest suite, with no imports needed.
+  They give small, seeded, cached structures (and matching NEF restraints) for
+  testing structural-biology code; `@pytest.mark.synth_pdb(...)` picks the
+  structure per test. Disable with `pytest -p no:synth_pdb`. See the new guide,
+  "Use synth-pdb in your test suite".
+
 ## [2.4.0] - 2026-12-13
 
 ### Upgrade notes

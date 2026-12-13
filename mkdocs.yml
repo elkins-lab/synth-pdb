@@ -53,6 +53,7 @@ nav:
     - For Beginners: guides/beginners.md
     - For AI/ML Researchers: guides/ml-researchers.md
     - For NMR Spectroscopists: guides/nmr-spectroscopists.md
+    - Use synth-pdb in Your Test Suite: guides/testing.md
     - Command-Line Reference: guides/cli-reference.md
     - CLI Options Explained: guides/cli-options-explained.md
     - Understanding the PDB Output: guides/pdb-output.md

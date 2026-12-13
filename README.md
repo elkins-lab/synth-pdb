@@ -110,7 +110,7 @@ module.
 
 | If you are… | synth-pdb gives you… | Start here |
 | --- | --- | --- |
-| **Writing or testing structural-biology software** | Small, deterministic PDB/mmCIF/NEF fixtures with known properties and deliberate defects | [Beginner guide](https://elkins-lab.github.io/synth-pdb/guides/beginners/) |
+| **Writing or testing structural-biology software** | Small, deterministic PDB/mmCIF/NEF fixtures with known properties and deliberate defects, plus ready-made pytest fixtures | [Testing guide](https://elkins-lab.github.io/synth-pdb/guides/testing/) |
 | **Training or benchmarking ML models** | Bulk datasets, hard decoys, contact maps, distograms and zero-copy tensors | [ML guide](https://elkins-lab.github.io/synth-pdb/guides/ml-researchers/) |
 | **An NMR spectroscopist** | Synthetic NOEs, shifts, couplings, RDCs and relaxation for pipeline validation | [NMR guide](https://elkins-lab.github.io/synth-pdb/guides/nmr-spectroscopists/) |
 | **Teaching structural biology** | Colab notebooks where students build, break and measure structures | [Tutorial catalog](https://elkins-lab.github.io/synth-pdb/tutorial-catalog/) |

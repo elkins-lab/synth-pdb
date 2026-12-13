@@ -147,6 +147,10 @@ local-llm = [
 [project.scripts]
 synth-pdb = "synth_pdb.main:main"
 
+# pytest finds the synth_pdb fixtures automatically (disable: pytest -p no:synth_pdb).
+[project.entry-points.pytest11]
+synth_pdb = "synth_pdb.testing"
+
 [project.urls]
 Homepage = "https://github.com/elkins-lab/synth-pdb"
 Documentation = "https://elkins-lab.github.io/synth-pdb/"
