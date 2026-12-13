@@ -1,10 +1,16 @@
 import os
 from collections.abc import Iterator
 
-import matplotlib
 import pytest
 
-matplotlib.use("Agg")
+# Plotting tests draw off-screen. matplotlib is optional (the `viz` extra), so
+# suites run with a lighter install, such as the web demo's, still load.
+try:
+    import matplotlib
+except ImportError:
+    pass
+else:
+    matplotlib.use("Agg")
 
 # Parallel test runs (pytest-xdist) pin OpenMM to the CPU platform.
 #
