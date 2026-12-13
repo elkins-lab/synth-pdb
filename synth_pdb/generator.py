@@ -916,28 +916,32 @@ def _place_c_terminal_carboxyl(chain: struc.AtomArray) -> None:
     Chains without OXT (capped or cyclic chains, whose last residue is not a free
     carboxyl) are left unchanged.
     """
-    last = chain.res_id.max()
+    last = int(np.max(chain.res_id))
 
     def _index(name: str) -> int | None:
         hits = np.where((chain.res_id == last) & (chain.atom_name == name))[0]
         return int(hits[0]) if len(hits) else None
 
-    n, ca, c, o, oxt = (_index(x) for x in ("N", "CA", "C", "O", "OXT"))
-    if None in (n, ca, c, o, oxt):
+    found = [_index(x) for x in ("N", "CA", "C", "O", "OXT")]
+    if any(k is None for k in found):
         return
+    n, ca, c, o, oxt = (int(k) for k in found if k is not None)
     hxt = _index("HXT")
     xyz = chain.coord
+
+    def _dihedral(a: int, b: int, d: int, e: int) -> float:
+        return float(struc.dihedral(xyz[a], xyz[b], xyz[d], xyz[e]))
+
     # 1. OXT opposite O: rotate OXT (and HXT with it) about CA-C.
-    target = struc.dihedral(xyz[n], xyz[ca], xyz[c], xyz[o]) + np.pi
-    current = struc.dihedral(xyz[n], xyz[ca], xyz[c], xyz[oxt])
+    turn = _dihedral(n, ca, c, o) + np.pi - _dihedral(n, ca, c, oxt)
     moving = [oxt] if hxt is None else [oxt, hxt]
-    xyz[moving] = _rotate_about_axis(xyz[moving], xyz[c], xyz[c] - xyz[ca], target - current)
+    xyz[moving] = _rotate_about_axis(xyz[moving], xyz[c], xyz[c] - xyz[ca], turn)
     # 2. HXT syn to O: rotate HXT about C-OXT so that O-C-OXT-HXT = 0. The syn
     #    form is the usual one for a neutral carboxylic acid and matches the
     #    residue templates; it keeps HXT about 2.4 A from O.
     if hxt is not None:
-        current = struc.dihedral(xyz[o], xyz[c], xyz[oxt], xyz[hxt])
-        xyz[[hxt]] = _rotate_about_axis(xyz[[hxt]], xyz[oxt], xyz[oxt] - xyz[c], -current)
+        turn = -_dihedral(o, c, oxt, hxt)
+        xyz[[hxt]] = _rotate_about_axis(xyz[[hxt]], xyz[oxt], xyz[oxt] - xyz[c], turn)
 
 
 # EDUCATIONAL NOTE - Self-avoiding random coils:
