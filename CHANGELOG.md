@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Close-contact warnings, and `--strict-clashes`.** The clash check only flags
+  atoms closer than 0.5 Å. The validator now also reports close contacts: atoms
+  at least three bonds apart that are closer than 2.2 Å (two heavy atoms), 1.3 Å
+  (any pair with a hydrogen) or 1.8 Å (any pair with a metal ion). The limits come
+  from the experimental structures in the repository, none of which has any
+  close contact. By default they are warnings (`get_warnings()`, "Notes" in the
+  CLI); with `--strict-clashes` or `PDBValidator(..., strict_clashes=True)` they
+  count as violations. Most unminimized generated structures still have a few
+  (see "What the clash check catches" in the docs), so combine
+  `--guarantee-valid --strict-clashes` with `--minimize`.
+- The validator now builds bonds from its own atom list, so AtomArray input (as
+  used by the CLI) gets side-chain bonds instead of backbone bonds only. It also
+  bonds HIE/HID/HIP/CYX residues, disulfides, peptide bonds to caps and other
+  non-standard residues, and hydrogens with non-standard names (e.g. NMR "HN").
+
 ### Fixed
 - **Zinc ions are no longer placed on top of other atoms.** With the default
   `--metal-ions auto`, a detected zinc site's ion went at the centroid of its
@@ -18,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`cofactors._clear_ion_position`, deterministic). Every ion now keeps at least
   2.6 Å from non-ligand atoms, and no seed fails on zinc. Minimization still
   pulls the ligands onto the ion.
+- **The NME cap's nitrogen no longer sits on the last carbonyl O.** `--cap-termini`
+  placed the NME nitrogen for ψ = 135° but left the last residue's carbonyl O
+  where the free C-terminus had put it, so N was 0.9 Å from O (O–C–N about 40°
+  instead of about 122°). The O is now re-placed in the new peptide plane
+  (O–N 2.24 Å, O–CH3 2.75 Å). Found by the new close-contact check.
 - **Random coils no longer run back through themselves.** Each residue drew its
   (φ, ψ) independently, so longer coils often put distant backbone atoms on top
   of each other. Before keeping a random-coil residue's angles, the generator now

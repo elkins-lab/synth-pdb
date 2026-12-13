@@ -77,6 +77,8 @@ def _build_command_string(args: argparse.Namespace, argv: list[str] | None = Non
         cmd_parts.append(f"--structure '{args.structure}'")
     if args.validate:
         cmd_parts.append("--validate")
+    if getattr(args, "strict_clashes", False):
+        cmd_parts.append("--strict-clashes")
     if args.guarantee_valid:
         cmd_parts.append("--guarantee-valid")
         cmd_parts.append(f"--max-attempts {args.max_attempts}")
@@ -221,7 +223,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--validate",
         action="store_true",
-        help="Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics are reported as notes and do not count as violations.",
+        help="Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics and close contacts are reported as notes and do not count as violations.",
+    )
+    parser.add_argument(
+        "--strict-clashes",
+        action="store_true",
+        help="Count close contacts (heavy atoms under 2.2 A apart, pairs with a hydrogen under 1.3 A) as violations instead of notes. Experimental structures pass this; most unminimized generated structures do not, so combine with --minimize when using --guarantee-valid.",
     )
     parser.add_argument(
         "--guarantee-valid",
@@ -866,6 +873,9 @@ def main() -> None:
         args.validate = True
         logger.info("--guarantee-valid is set. Will attempt to generate a valid PDB.")
 
+    if getattr(args, "strict_clashes", False):
+        args.validate = True  # Strict clash checking is a validation setting
+
     if args.refine_clashes > 0:
         args.validate = True  # Refinement implies validation during initial generation
         logger.info(
@@ -1276,7 +1286,9 @@ def main() -> None:
 
                 if args.validate:
                     logger.info("Performing structural validation checks...")
-                    validator = PDBValidator(structure_obj)
+                    validator = PDBValidator(
+                        structure_obj, strict_clashes=getattr(args, "strict_clashes", False)
+                    )
                     validator.validate_all()
                     current_violations = validator.get_violations()
                     current_warnings = validator.get_warnings()
@@ -1434,7 +1446,10 @@ def main() -> None:
                 modified_atoms = PDBValidator._apply_steric_clash_tweak(parsed_atoms_for_refinement)
 
                 # Use PDBValidator directly with modified atoms for validation
-                temp_validator = PDBValidator(parsed_atoms=modified_atoms)
+                temp_validator = PDBValidator(
+                    parsed_atoms=modified_atoms,
+                    strict_clashes=getattr(args, "strict_clashes", False),
+                )
                 try:
                     temp_validator.validate_all()
                     new_violations = temp_validator.get_violations()
@@ -1557,7 +1572,8 @@ def main() -> None:
                     )
                 if final_warnings:
                     logger.info(
-                        f"Sequence notes ({len(final_warnings)}; informational, not structural violations):"
+                        f"Notes ({len(final_warnings)}; sequence heuristics and close contacts, "
+                        "not counted as violations):"
                     )
                     for note in final_warnings:
                         logger.info(f"  {note}")

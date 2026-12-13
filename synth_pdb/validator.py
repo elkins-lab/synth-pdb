@@ -47,11 +47,18 @@ class PDBValidator:
         self,
         pdb_content: str | struc.AtomArray | None = None,
         parsed_atoms: list[dict[str, Any]] | None = None,
+        strict_clashes: bool = False,
     ) -> None:
         """Initialize the validator with structure data.
 
         Supports legacy PDB strings, pre-parsed atom dictionaries, or
         modern Biotite AtomArray objects.
+
+        Args:
+            pdb_content: PDB text or a Biotite AtomArray.
+            parsed_atoms: Pre-parsed atom dictionaries, instead of pdb_content.
+            strict_clashes: Count close contacts (heavy atoms under 2.2 A, pairs
+                with a hydrogen under 1.3 A) as violations instead of warnings.
         """
         import biotite.structure as struc
 
@@ -75,7 +82,8 @@ class PDBValidator:
         self.grouped_atoms = self._group_atoms_by_residue()
         self.sequences_by_chain = self._get_sequences_by_chain()
         self.violations = []  # Stores detected violations
-        self.warnings: list[str] = []  # Non-structural notes (sequence heuristics)
+        self.warnings: list[str] = []  # Notes not counted as violations
+        self.strict_clashes = strict_clashes
 
     @staticmethod
     def _parse_atom_array(array: "struc.AtomArray") -> list[dict[str, Any]]:
@@ -1034,6 +1042,171 @@ class PDBValidator:
                             f"(Phi={phi_str}deg, Psi={psi_str}deg) is an Outlier for '{category}' category."
                         )
 
+    # EDUCATIONAL NOTE - Close contacts vs. clashes:
+    # The clash check above only flags atoms closer than 0.5 A, which catches atoms
+    # built on top of each other but not ordinary overlaps. Real structures keep
+    # non-bonded atoms much farther apart: across the experimental structures in
+    # this repository (1UBQ, 1D3Z, 1PGB, 2LGI, 1PIT, ...), no two heavy atoms 1-4
+    # or more bonds apart come closer than 2.29 A, and no pair involving a hydrogen
+    # closer than 1.38 A. Contacts below CLOSE_CONTACT_HEAVY / CLOSE_CONTACT_HYDROGEN
+    # are reported as warnings, or as violations with ``strict_clashes=True``.
+    # Metal ions bind their ligands at about 2.0-2.3 A, so they use
+    # CLOSE_CONTACT_METAL instead.
+    CLOSE_CONTACT_HEAVY = 2.2  # A; two heavy atoms
+    CLOSE_CONTACT_HYDROGEN = 1.3  # A; any pair involving a hydrogen
+    CLOSE_CONTACT_METAL = 1.8  # A; any pair involving a metal ion
+    _METALS = frozenset({"ZN", "FE", "MG", "CA", "MN", "CU", "CO", "NI", "NA", "K"})
+    # Protonation-state and oxidation-state names that the residue bond tables
+    # only know under their standard name.
+    _BOND_TEMPLATE_NAMES = {"HIE": "HIS", "HID": "HIS", "HIP": "HIS", "CYX": "CYS"}
+    # Bonds of residues whose atom names differ from their template: synth-pdb's
+    # NME cap names its methyl carbon CH3, the reference template calls it C.
+    _EXTRA_RESIDUE_BONDS = {"NME": [("N", "CH3")]}
+
+    def _atom_array(self) -> "struc.AtomArray":
+        """Build an AtomArray from ``self.atoms``, index-aligned with it."""
+        import biotite.structure as struc
+
+        n = len(self.atoms)
+        array = struc.AtomArray(n)
+        array.coord = np.array([a["coords"] for a in self.atoms], dtype=float)
+        array.atom_name = np.array([a["atom_name"] for a in self.atoms])
+        array.res_name = np.array(
+            [
+                self._BOND_TEMPLATE_NAMES.get(a["residue_name"], a["residue_name"])
+                for a in self.atoms
+            ]
+        )
+        array.res_id = np.array([int(a["residue_number"]) for a in self.atoms])
+        array.chain_id = np.array([a["chain_id"] for a in self.atoms])
+        array.element = np.array([str(a.get("element", "")).upper() for a in self.atoms])
+        return array
+
+    def _bonded_pairs(self) -> set[tuple[int, int]]:
+        """Index pairs that are bonded (1-2) or share a bonded neighbour (1-3).
+
+        Bonds come from the residue templates, plus three additions that the
+        templates miss: hydrogens with non-standard names (common in NMR files)
+        are bonded to their nearest heavy atom, cysteine SG pairs within 2.5 A
+        form disulfides, C(i)-N(i+1) peptide bonds to caps and other non-standard
+        residues are added when bond-length close, and protonation variants (HIE,
+        HID, HIP, CYX) use their standard residue's template. Falls back to backbone bonds only if bond
+        perception fails.
+        """
+        import biotite.structure as struc
+
+        pairs: set[tuple[int, int]] = set()
+        try:
+            array = self._atom_array()
+            bonds = struc.connect_via_residue_names(array, inter_residue=True)
+            is_h = np.isin(array.element, ["H", "D"])
+            bonded = np.zeros(len(array), dtype=bool)
+            for row in bonds.as_array():
+                bonded[row[0]] = bonded[row[1]] = True
+            heavy = np.where(~is_h)[0]
+            if len(heavy):
+                for k in np.where(is_h & ~bonded)[0]:
+                    d = np.linalg.norm(array.coord[heavy] - array.coord[k], axis=1)
+                    if d.min() < 1.3:
+                        bonds.add_bond(int(k), int(heavy[d.argmin()]))
+            # Peptide bonds the templates do not link (ACE/NME caps, non-standard
+            # residues): C of one residue to N of the next, if bond-length close.
+            c_atoms = np.where(array.atom_name == "C")[0]
+            n_atoms = np.where(array.atom_name == "N")[0]
+            for c_idx in c_atoms:
+                nxt = n_atoms[
+                    (array.chain_id[n_atoms] == array.chain_id[c_idx])
+                    & (array.res_id[n_atoms] == array.res_id[c_idx] + 1)
+                ]
+                for n_idx in nxt:
+                    if np.linalg.norm(array.coord[c_idx] - array.coord[n_idx]) < 1.6:
+                        bonds.add_bond(int(c_idx), int(n_idx))
+            for res_name, extra in self._EXTRA_RESIDUE_BONDS.items():
+                for chain, res_id in {
+                    (array.chain_id[k], array.res_id[k])
+                    for k in np.where(array.res_name == res_name)[0]
+                }:
+                    in_res = (array.chain_id == chain) & (array.res_id == res_id)
+                    for name1, name2 in extra:
+                        hits1 = np.where(in_res & (array.atom_name == name1))[0]
+                        hits2 = np.where(in_res & (array.atom_name == name2))[0]
+                        if len(hits1) and len(hits2):
+                            bonds.add_bond(int(hits1[0]), int(hits2[0]))
+            sg = np.where(array.atom_name == "SG")[0]
+            for x in sg:
+                for y in sg[sg > x]:
+                    if np.linalg.norm(array.coord[x] - array.coord[y]) < 2.5:
+                        bonds.add_bond(int(x), int(y))
+            neighbours: dict[int, list[int]] = {}
+            for row in bonds.as_array():
+                i, j = int(row[0]), int(row[1])
+                pairs.add((min(i, j), max(i, j)))
+                neighbours.setdefault(i, []).append(j)
+                neighbours.setdefault(j, []).append(i)
+            for centre in neighbours.values():
+                for a_idx in centre:
+                    for b_idx in centre:
+                        if a_idx < b_idx:
+                            pairs.add((a_idx, b_idx))
+        except Exception as e:
+            logger.warning(f"Bond perception failed, using backbone bonds only: {e}")
+            pairs = set()
+
+        if not pairs:
+            atom_num_to_idx = {a["atom_number"]: i for i, a in enumerate(self.atoms)}
+            for residues_in_chain in self.grouped_atoms.values():
+                numbers = sorted(residues_in_chain.keys())
+                for i, res_num in enumerate(numbers):
+                    res = residues_in_chain[res_num]
+                    chain = [res.get("N"), res.get("CA"), res.get("C"), res.get("O")]
+                    links = [(chain[0], chain[1]), (chain[1], chain[2]), (chain[2], chain[3])]
+                    if i + 1 < len(numbers):
+                        links.append((chain[2], residues_in_chain[numbers[i + 1]].get("N")))
+                    for a1, a2 in links:
+                        if a1 and a2:
+                            i1 = atom_num_to_idx.get(a1["atom_number"])
+                            i2 = atom_num_to_idx.get(a2["atom_number"])
+                            if i1 is not None and i2 is not None:
+                                pairs.add((min(i1, i2), max(i1, i2)))
+        return pairs
+
+    def _check_close_contacts(self, bonded_pairs: set[tuple[int, int]], strict: bool) -> None:
+        """Report non-bonded contacts closer than real structures allow.
+
+        Pairs already reported as clashes (under 0.5 A) are skipped. Findings go
+        to ``self.warnings``, or to ``self.violations`` when ``strict`` is True.
+        """
+        from scipy.spatial import cKDTree
+
+        if len(self.atoms) < 2:
+            return
+        coords = np.array([a["coords"] for a in self.atoms], dtype=float)
+        elements = [str(a.get("element", "")).upper() for a in self.atoms]
+        limit_for = []
+        for e in elements:
+            if e in self._METALS:
+                limit_for.append(self.CLOSE_CONTACT_METAL)
+            elif e in ("H", "D"):
+                limit_for.append(self.CLOSE_CONTACT_HYDROGEN)
+            else:
+                limit_for.append(self.CLOSE_CONTACT_HEAVY)
+        findings = self.violations if strict else self.warnings
+        for i, j in sorted(cKDTree(coords).query_pairs(self.CLOSE_CONTACT_HEAVY)):
+            if (i, j) in bonded_pairs:
+                continue
+            # The smaller limit applies: a hydrogen or a metal may come closer.
+            limit = min(limit_for[i], limit_for[j])
+            distance = float(np.linalg.norm(coords[i] - coords[j]))
+            if distance < 0.5 or distance >= limit:
+                continue
+            a1, a2 = self.atoms[i], self.atoms[j]
+            findings.append(
+                f"Close contact: Atoms {a1['atom_name']}-{a1['residue_number']}-{a1['chain_id']} "
+                f"and {a2['atom_name']}-{a2['residue_number']}-{a2['chain_id']} are "
+                f"{distance:.2f}A apart (experimental structures keep such pairs at least "
+                f"{limit:.2f}A apart)."
+            )
+
     def validate_steric_clashes(
         self,
         min_atom_distance: float = 0.5,
@@ -1057,95 +1230,9 @@ class PDBValidator:
         if num_atoms < 2:
             return  # Not enough atoms to check for clashes
 
-        import io
-
-        import biotite.structure as struc
-        import biotite.structure.io.pdb as pdb
-
-        # Build a set of bonded pairs to exclude from clash checks (1-2 and 1-3 interactions).
-        bonded_pairs = set()
-
-        try:
-            # Use Biotite to infer topology from residue templates (robust vs geminal hydrogens etc)
-            f = io.StringIO(self.pdb_content)
-            pdb_file = pdb.PDBFile.read(f)
-            array = pdb_file.get_structure(model=1)
-
-            # Connect atoms based on standard residue definitions
-            # check_bond_distances=False prevents removing bonds that are "stretched" in distorted samples
-            bonds = struc.connect_via_residue_names(array, inter_residue=True)
-
-            # Add 1-2 bonds (Directly bonded)
-            # as_set() returns numpy array of pairs. We convert to set of sorted tuples.
-            # CAUTION: Biotite indices are 0-based index into array.
-            # self.atoms list is also 0-based and should align 1-to-1 with array.
-            # We must map map array indices to self.atoms indices.
-            # Assuming 1-to-1 mapping since both parse the same file.
-
-            bond_array: np.ndarray = (
-                bonds.as_array()
-            )  # Shape (M, 2) or (M, 3) depending on version/args
-
-            adj_list: dict[int, list[int]] = {}  # for finding 1-3
-
-            for row in bond_array:
-                # Handle potential 3rd column (bond type)
-                i, j = row[0], row[1]
-                idx1, idx2 = int(i), int(j)
-                bonded_pairs.add(tuple(sorted((idx1, idx2))))
-
-                # Build adjacency for 1-3
-                if idx1 not in adj_list:
-                    adj_list[idx1] = []
-                if idx2 not in adj_list:
-                    adj_list[idx2] = []
-                adj_list[idx1].append(idx2)
-                adj_list[idx2].append(idx1)
-
-            # Add 1-3 bonds (Angles)
-            for i in adj_list:
-                for j in adj_list[i]:  # i-j is a bond
-                    for k in adj_list[j]:  # j-k is a bond
-                        if k != i:  # i-j-k is an angle
-                            bonded_pairs.add(tuple(sorted((i, k))))
-
-        except Exception as e:
-            logger.warning(
-                f"Biotite bond perception failed, falling back to simple backbone heuristic: {e}"
-            )
-
-            pass  # bonded_pairs will be populated by the fallback below if still empty
-
-        # Fallback: if Biotite bond perception failed, build bonded_pairs from backbone heuristic.
-        if not bonded_pairs:
-            # Map atom_number to index for lookup
-            atom_num_to_idx = {a["atom_number"]: i for i, a in enumerate(self.atoms)}
-
-            for chain_id, residues_in_chain in self.grouped_atoms.items():  # noqa: B007
-                sorted_res_numbers = sorted(residues_in_chain.keys())
-                for i, res_num in enumerate(sorted_res_numbers):
-                    current_res_atoms = residues_in_chain[res_num]
-                    n = current_res_atoms.get("N")
-                    ca = current_res_atoms.get("CA")
-                    c = current_res_atoms.get("C")
-                    o = current_res_atoms.get("O")
-
-                    def add_pair(a1: Any, a2: Any) -> None:
-                        if a1 and a2:
-                            idx1 = atom_num_to_idx.get(a1["atom_number"])
-                            idx2 = atom_num_to_idx.get(a2["atom_number"])
-                            if idx1 is not None and idx2 is not None:
-                                bonded_pairs.add(tuple(sorted((idx1, idx2))))
-
-                    add_pair(n, ca)
-                    add_pair(ca, c)
-                    add_pair(c, o)
-
-                    # Peptide bond
-                    if i + 1 < len(sorted_res_numbers):
-                        next_res_atoms = residues_in_chain.get(sorted_res_numbers[i + 1])
-                        if next_res_atoms:
-                            add_pair(c, next_res_atoms.get("N"))
+        # Covalently bonded atoms (1-2) and atoms sharing a bonded neighbour (1-3)
+        # are never clashes.
+        bonded_pairs = self._bonded_pairs()
 
         # Iterate over all unique pairs of atoms
         for i in range(num_atoms):
@@ -1216,6 +1303,9 @@ class PDBValidator:
                         f"Expected minimum vdW distance: {expected_min_vdw_distance:.2f}A (radii sum: {vdw1 + vdw2:.2f}A)."
                     )
                     # self.violations.append(...) - DISABLED
+
+        if not backbone_only:
+            self._check_close_contacts(bonded_pairs, strict=self.strict_clashes)
 
     def validate_peptide_plane(self, tolerance_deg: float = 30.0) -> None:
         """Validates peptide bond planarity by checking the omega (omega) dihedral angle.

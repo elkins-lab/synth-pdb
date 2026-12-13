@@ -79,7 +79,11 @@ my_training_data/
   - Implies `--validate`
   - Use with `--max-attempts` to limit iterations
   - Example: `--guarantee-valid --max-attempts 100`
-  - "Valid" means no violations under the validator's lenient checks; the clash check only flags atoms closer than 0.5 Å. See [What the clash check catches](../science/scope-and-limitations.md#what-the-clash-check-catches).
+  - "Valid" means no violations under the validator's lenient checks; the clash check only flags atoms closer than 0.5 Å. Add `--strict-clashes` to also reject close contacts (heavy atoms under 2.2 Å, hydrogens under 1.3 Å), usually together with `--minimize`. See [What the clash check catches](../science/scope-and-limitations.md#what-the-clash-check-catches).
+
+- `--strict-clashes`: Count close contacts as violations instead of notes
+  - Implies `--validate`
+  - Experimental structures pass; most unminimized generated structures do not, so combine with `--minimize` when using `--guarantee-valid`
 
 - `--max-attempts <N>`: Maximum generation attempts for `--guarantee-valid`
   - Default: `100`

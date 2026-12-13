@@ -24,9 +24,23 @@ The validator's steric clash check is deliberately lenient. It reports a violati
 - two atoms that are not bonded to each other, and not both bonded to the same third atom, are closer than **0.5 Å**, or
 - the Cα atoms of two non-adjacent residues are closer than **3.0 Å**.
 
-This catches atoms built on top of each other, but not ordinary overlaps. Two non-bonded heavy atoms are normally at least about 3 Å apart, and clash checkers such as MolProbity flag hydrogen overlaps of 0.4 Å or more. A structure can pass `synth-pdb`'s validator, including `--guarantee-valid`, and still contain contacts that MolProbity would call severe clashes. The check also computes a van der Waals overlap, but only logs it at debug level; it does not count as a violation.
+This catches atoms built on top of each other, but not ordinary overlaps. Two non-bonded heavy atoms are normally at least about 3 Å apart, and clash checkers such as MolProbity flag hydrogen overlaps of 0.4 Å or more.
 
-To get a structure without such contacts, use `--minimize` (requires `synth-pdb[physics]`), or check the output with an independent tool. The threshold is set by `min_atom_distance` in `PDBValidator.validate_steric_clashes()`; tightening the default is planned once the generator's remaining sources of close contacts are fixed.
+### Close contacts
+
+The validator also reports **close contacts**: two atoms at least three bonds apart that are closer than
+
+| Pair | Limit |
+|---|---|
+| two heavy atoms | 2.2 Å |
+| any pair involving a hydrogen | 1.3 Å |
+| any pair involving a metal ion | 1.8 Å |
+
+These limits come from experimental structures. Across the twelve reference structures in this repository (including 1UBQ, 1D3Z, 1PGB, 2LGI, 1PIT and 5PTI), no heavy-atom pair comes closer than 2.29 Å and no pair involving a hydrogen closer than 1.38 Å, and the check reports nothing for any of them.
+
+By default, close contacts are **warnings** (`PDBValidator.get_warnings()`, or "Notes" in the CLI output) and do not count as violations. With `--strict-clashes` (or `PDBValidator(..., strict_clashes=True)`) they count as violations, so `--guarantee-valid` and `--best-of-N` treat them as failures.
+
+Most generated structures still have a few close contacts before minimization, mainly side chains: aromatic rings near the carbonyl one helical turn back, and crowded random coils. Over 20 seeds, strict mode would fail 1 of 20 twenty-residue helices, 4 of 20 thirty-residue strands, but 17 of 20 forty-residue helices and 19 of 20 thirty-residue random coils. After `--minimize` (requires `synth-pdb[physics]`), most structures pass. So for `--guarantee-valid --strict-clashes`, add `--minimize`. Making strict checking the default is planned once the generator's remaining close contacts are fixed.
 
 ## Benchmark guidance
 

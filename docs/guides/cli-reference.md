@@ -155,7 +155,8 @@ synth-pdb --sequence "MEELQK" --visualize
 | `--llm-backend` | Backend to use for --prompt. 'local' downloads and runs a model locally. 'openai' requires OPENAI_API_KEY. Choices: `local`, `openai`. | `local` |
 | `--sequence` | Specify an amino acid sequence (e.g., 'AGV' or 'ALA-GLY-VAL'). Use ':' to separate multiple chains (e.g., 'ALA-GLY:SER-VAL'). Overrides random generation. | - |
 | `--plausible-frequencies` | Use biologically plausible amino acid frequencies for random sequence generation (ignored if --sequence is provided). | - |
-| `--validate` | Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics are reported as notes and do not count as violations. | - |
+| `--validate` | Run validation checks (bond lengths and angles, Ramachandran, steric clashes, chirality, side-chain rotamers) on the generated PDB. Sequence-composition heuristics and close contacts are reported as notes and do not count as violations. | - |
+| `--strict-clashes` | Count close contacts (heavy atoms under 2.2 A apart, pairs with a hydrogen under 1.3 A) as violations instead of notes. Experimental structures pass this; most unminimized generated structures do not, so combine with --minimize when using --guarantee-valid. | - |
 | `--guarantee-valid` | If set, repeatedly generate PDB files until a valid one (no violations) is produced. Implies --validate. Will stop after --max-attempts if no valid PDB is found. | - |
 | `--max-attempts` | Maximum number of regeneration attempts when --guarantee-valid is set. | `100` |
 | `--best-of-N` | Generate N PDBs, validate each, and select the one with the fewest violations. Implies --validate. Overrides --guarantee-valid. | `1` |

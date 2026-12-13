@@ -28,6 +28,7 @@ from .data import (
     BOND_LENGTH_C_O,
 )
 from .geometry import position_atom_3d_from_internal_coords
+from .geometry.nerf import place_peptide_plane_atoms
 
 logger = logging.getLogger(__name__)
 
@@ -250,6 +251,16 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
         ch3_nme_coord = position_atom_3d_from_internal_coords(
             ca_last.coord, c_last.coord, n_nme_coord, 1.45, 122.0, 180.0
         )
+
+        # 3. Put the last residue's carbonyl O in the new peptide plane. It was
+        # placed for a free C-terminus, so without this the NME nitrogen landed
+        # 0.9 A from it (O-C-N about 40 degrees instead of about 123).
+        o_mask = (structure.res_id == c_term_id) & (structure.atom_name == "O")
+        if o_mask.any():
+            o_coord, _ = place_peptide_plane_atoms(
+                ca_last.coord, c_last.coord, n_nme_coord, ch3_nme_coord
+            )
+            structure.coord[o_mask] = o_coord
 
         # Create NME atoms
         nme_res_id = c_term_id + 1
