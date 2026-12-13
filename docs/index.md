@@ -64,7 +64,7 @@ In structural biology and bioinformatics, researchers frequently require dataset
 
 ### 🔬 Validation Suite
 - **Geometric Checks**: Bond length, bond angle (Engh & Huber Z-scores), and peptide plane planarity.
-- **Ramachandran Checking**: Upgraded to Top2018 high-resolution datasets.
+- **Ramachandran and rotamer checking** on MolProbity's Top8000 reference contours.
 - **Physical Validation**: Steric clash detection and SASA-based burial ratios.
 
 ### ⚙️ Quality Control & Physics

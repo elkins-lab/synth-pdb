@@ -707,10 +707,11 @@ ROTAMER_LIBRARY: dict[str, list[RotamerEntry]] = {
         {"chi1": [-60.0], "prob": 0.20},  # Gauche- (m)
         {"chi1": [60.0], "prob": 0.07},  # Gauche+ (p)
     ],
+    # mt and tp are the only common leucine rotamers (64.5% and 30.1%); mp and tt,
+    # listed here before, are rare and strained. Top8000 central values (Hintze et al. 2016, Proteins 84:1177; Richardson Lab, CC BY 4.0).
     "LEU": [
-        {"chi1": [-60.0], "chi2": [65.0], "prob": 0.60},  # g-, g+
-        {"chi1": [-60.0], "chi2": [180.0], "prob": 0.25},  # g-, t
-        {"chi1": [180.0], "chi2": [65.0], "prob": 0.10},  # t, g+
+        {"chi1": [-66.0], "chi2": [174.0], "prob": 0.68},  # mt
+        {"chi1": [-177.0], "chi2": [63.0], "prob": 0.32},  # tp
     ],
     "ILE": [
         {"chi1": [-60.0], "chi2": [170.0], "prob": 0.60},  # g-, t
@@ -751,14 +752,21 @@ ROTAMER_LIBRARY: dict[str, list[RotamerEntry]] = {
         {"chi1": [180.0], "prob": 0.30},
         {"chi1": [60.0], "prob": 0.20},
     ],
+    # Top8000 central values (Hintze et al. 2016, Proteins 84:1177; Richardson Lab, CC BY 4.0).
     "ASN": [
-        {"chi1": [-60.0], "chi2": [-20.0], "prob": 0.40},
-        {"chi1": [180.0], "chi2": [-20.0], "prob": 0.30},
-        {"chi1": [-60.0], "chi2": [180.0], "prob": 0.15},  # Flip
+        {"chi1": [-70.0], "chi2": [-42.0], "prob": 0.49},  # m-40
+        {"chi1": [-171.0], "chi2": [-1.0], "prob": 0.29},  # t0
+        {"chi1": [64.0], "chi2": [7.0], "prob": 0.14},  # p0
+        {"chi1": [-64.0], "chi2": [115.0], "prob": 0.08},  # m110
     ],
+    # The five most common glutamine rotamers (88% of the data); the former leading
+    # entry, mp0, is a 3% rotamer that put OE1 against the backbone. Top8000 central values (Hintze et al. 2016, Proteins 84:1177; Richardson Lab, CC BY 4.0).
     "GLN": [
-        {"chi1": [-60.0], "chi2": [60.0], "chi3": [0.0], "prob": 0.40},
-        {"chi1": [-60.0], "chi2": [180.0], "chi3": [0.0], "prob": 0.30},
+        {"chi1": [-67.0], "chi2": [179.0], "chi3": [-4.0], "prob": 0.44},  # mt0
+        {"chi1": [-176.0], "chi2": [178.0], "chi3": [2.0], "prob": 0.21},  # tt0
+        {"chi1": [-64.0], "chi2": [-66.0], "chi3": [-39.0], "prob": 0.18},  # mm-40
+        {"chi1": [-177.0], "chi2": [66.0], "chi3": [41.0], "prob": 0.11},  # tp40
+        {"chi1": [65.0], "chi2": [-177.0], "chi3": [-3.0], "prob": 0.06},  # pt0
     ],
     # Charged
     "ASP": [
@@ -853,22 +861,16 @@ BACKBONE_DEPENDENT_ROTAMER_LIBRARY: dict[str, dict[str, list[RotamerEntry]]] = {
     # However, secondary structure still dictates Chi1 preferences.
     # In Helices, side chains project outwards and must avoid i-3/i-4 backbone atoms.
     # 'trans' (180 deg) at Chi1 is generally disfavored in helices compared to sheets.
+    # Top8000 frequencies, not split by backbone: mt 64.5%, tp 30.1%. The mp and tt
+    # rotamers listed here before are rare and strained (tt is a Top8000 outlier).
     "LEU": {
         "alpha": [
-            # In alpha-helices, g- (mt) is strongly preferred (~90%)
-            # Reference: Lovell et al., Proteins 2000.
-            {"chi1": [-60.0], "chi2": [180.0], "prob": 0.65},  # mt
-            {"chi1": [-60.0], "chi2": [60.0], "prob": 0.25},  # mp (trans is gauche to C-gamma)
-            {"chi1": [180.0], "chi2": [60.0], "prob": 0.05},  # tp
-            {"chi1": [180.0], "chi2": [180.0], "prob": 0.05},  # tt
+            {"chi1": [-66.0], "chi2": [174.0], "prob": 0.68},  # mt
+            {"chi1": [-177.0], "chi2": [63.0], "prob": 0.32},  # tp
         ],
         "beta": [
-            # In beta-sheets, the backbone is extended, allowing trans rotamers more easily.
-            # tp (trans, plus) becomes a major conformer.
-            {"chi1": [-60.0], "chi2": [180.0], "prob": 0.40},  # mt
-            {"chi1": [180.0], "chi2": [60.0], "prob": 0.40},  # tp (Distinctive for Beta)
-            {"chi1": [-60.0], "chi2": [60.0], "prob": 0.15},
-            {"chi1": [180.0], "chi2": [180.0], "prob": 0.05},
+            {"chi1": [-66.0], "chi2": [174.0], "prob": 0.68},  # mt
+            {"chi1": [-177.0], "chi2": [63.0], "prob": 0.32},  # tp
         ],
     },
     "LYS": {
@@ -969,14 +971,21 @@ BACKBONE_DEPENDENT_ROTAMER_LIBRARY: dict[str, dict[str, list[RotamerEntry]]] = {
             {"chi1": [60.0], "chi2": [180.0], "chi3": [0.0], "prob": 0.10},
         ],
     },
+    # Top8000 frequencies, not split by backbone; see the generic GLN entry.
     "GLN": {
         "alpha": [
-            {"chi1": [-60.0], "chi2": [60.0], "chi3": [0.0], "prob": 0.70},
-            {"chi1": [180.0], "chi2": [60.0], "chi3": [0.0], "prob": 0.20},
+            {"chi1": [-67.0], "chi2": [179.0], "chi3": [-4.0], "prob": 0.44},  # mt0
+            {"chi1": [-176.0], "chi2": [178.0], "chi3": [2.0], "prob": 0.21},  # tt0
+            {"chi1": [-64.0], "chi2": [-66.0], "chi3": [-39.0], "prob": 0.18},  # mm-40
+            {"chi1": [-177.0], "chi2": [66.0], "chi3": [41.0], "prob": 0.11},  # tp40
+            {"chi1": [65.0], "chi2": [-177.0], "chi3": [-3.0], "prob": 0.06},  # pt0
         ],
         "beta": [
-            {"chi1": [180.0], "chi2": [60.0], "chi3": [0.0], "prob": 0.50},
-            {"chi1": [-60.0], "chi2": [60.0], "chi3": [0.0], "prob": 0.40},
+            {"chi1": [-67.0], "chi2": [179.0], "chi3": [-4.0], "prob": 0.44},  # mt0
+            {"chi1": [-176.0], "chi2": [178.0], "chi3": [2.0], "prob": 0.21},  # tt0
+            {"chi1": [-64.0], "chi2": [-66.0], "chi3": [-39.0], "prob": 0.18},  # mm-40
+            {"chi1": [-177.0], "chi2": [66.0], "chi3": [41.0], "prob": 0.11},  # tp40
+            {"chi1": [65.0], "chi2": [-177.0], "chi3": [-3.0], "prob": 0.06},  # pt0
         ],
     },
     "MET": {

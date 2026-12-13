@@ -163,7 +163,7 @@ include = ["synth_pdb*"]
 exclude = ["tests*", "scratch*", "benchmarks*", "examples*", "scripts*", "docs*"]
 
 [tool.setuptools.package-data]
-synth_pdb = ["py.typed", "quality/models/*.npz", "quality/models/*.pt"]
+synth_pdb = ["py.typed", "quality/models/*.npz", "quality/models/*.pt", "reference_data/*.npz", "reference_data/*.md"]
 
 [tool.black]
 line-length = 100

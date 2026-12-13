@@ -29,16 +29,16 @@ The `validator` module implements standard checks to ensure generated structures
 
 ### Bond Geometry
 
-Standard bond lengths (N-CA, CA-C, C-N, C-O) and angles are checked against equilibrium values with configurable tolerances.
+Standard bond lengths (N-CA, CA-C, C-N, C-O) are checked against equilibrium values. Backbone bond angles (N-CA-C, CA-C-O, C-N-CA) are compared with Engh & Huber (1991) means for the residue type (general, glycine, proline) and flagged beyond 4 standard deviations, MolProbity's cutoff.
 
 ### Ramachandran Analysis
 
-Dihedral angles ($\phi, \psi$) are validated against **MolProbity-style** polygonal regions. The module distinguishes between:
-- **Favored**: 98% of high-quality protein structures.
-- **Allowed**: 99.8% of high-quality protein structures.
-- **Outlier**: Highly improbable conformations.
+Dihedral angles ($\phi, \psi$) are scored on MolProbity's **Top8000** percentile contours (Williams et al. 2018), the same reference data MolProbity uses:
+- **Favored**: at least 2% of the reference data is less common.
+- **Allowed**: down to 0.05% (general residues) or 0.1% (other categories).
+- **Outlier**: rarer than that.
 
-Specific polygons are used for **Glycine**, **Proline**, and **Pre-Proline** residues.
+Separate contours are used for **glycine**, **trans-proline**, **cis-proline**, **pre-proline**, **isoleucine/valine** and **general** residues. `get_ramachandran_statistics()` reports the favored, allowed and outlier percentages; MolProbity's goal for high-quality structures is at least 98% favored.
 
 ### Steric Clashes
 
@@ -50,7 +50,9 @@ Detects overlapping atoms that are too close in space.
 
 ### Side-Chain Rotamers
 
-Validates side-chain conformations against the **Dunbrack Backbone-Dependent Rotamer Library**. Rotamers that deviate significantly from favored staggered conformations are flagged.
+Side-chain χ angles are scored on MolProbity's **Top8000** rotamer contours (Hintze et al. 2016): an outlier is a conformation that 0.3% or fewer of side chains of that residue type adopt, and favored is 2% or more. Symmetric groups (the Phe/Tyr ring, Asp and Glu carboxylates) are folded onto themselves as in MolProbity. `get_rotamer_quality_report()` reports the favored and outlier percentages.
+
+The reference data come from the Richardson Lab (Duke University) under CC BY 4.0; see `synth_pdb/reference_data/README.md` for the source and citations.
 
 ## Usage Examples
 

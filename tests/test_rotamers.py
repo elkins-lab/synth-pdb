@@ -109,31 +109,19 @@ def test_val_rotamer_dependence_on_structure():
     )
 
 
-def test_leu_rotamer_dependence_on_structure():
-    """Verify LEU rotamer dependence. Expecting failure until implemented."""
-    # 1. Sample Alpha Helix
-    alpha_angles = sample_rotamer_distribution("alpha", res_name="LEU", n_samples=30)
-    alpha_counts = Counter([classify_rotamer(a) for a in alpha_angles])
+def test_leu_rotamers_follow_top8000():
+    """Leucine uses only its two common rotamers, mt and tp, in helices and strands.
 
-    # 2. Sample Beta Sheet
-    beta_angles = sample_rotamer_distribution("beta", res_name="LEU", n_samples=30)
-    beta_counts = Counter([classify_rotamer(a) for a in beta_angles])
-
-    print(f"\nLEU Alpha Counts: {alpha_counts}")
-    print(f"LEU Beta Counts:  {beta_counts}")
-
-    # Generic LEU: g- (0.85 approx?), t (0.10)
-    # Backbone Dependent Plan:
-    # Alpha: g- (0.90+), t (very rare)
-    # Beta: g- (0.60), t (0.30+)
-
-    alpha_trans = alpha_counts["t"] / 30.0
-    beta_trans = beta_counts["t"] / 30.0
-
-    # This assertion should FAIL if both use Generic Library
-    assert abs(alpha_trans - beta_trans) > 0.10, (
-        f"LEU: Distributions similar. Alpha={alpha_trans}, Beta={beta_trans}"
-    )
+    The library used to include mp and tt, which are rare and strained (tt is an
+    outlier in MolProbity's Top8000 rotamer contours). Top8000 frequencies are not
+    split by backbone, so helices and strands share them: mt 68%, tp 32%.
+    """
+    for conformation in ("alpha", "beta"):
+        angles = sample_rotamer_distribution(conformation, res_name="LEU", n_samples=30)
+        counts = Counter(classify_rotamer(a) for a in angles)
+        # chi1 is g- (mt) or trans (tp); never g+.
+        assert set(counts) <= {"g-", "t"}, (conformation, counts)
+        assert 0.05 <= counts["t"] / 30.0 <= 0.6, (conformation, counts)
 
 
 def test_phe_rotamer_dependence_on_structure():

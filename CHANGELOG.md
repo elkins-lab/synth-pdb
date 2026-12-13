@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The validator's Ramachandran and rotamer checks now use MolProbity's
+  Top8000 reference data** (Richardson Lab, Duke University; CC BY 4.0;
+  Williams et al. 2018, Hintze et al. 2016), shipped as
+  `synth_pdb/reference_data/top8000.npz` (1.7 MB) and built by
+  `scripts/build_top8000_grids.py`. The old checks used hand-drawn polygons with
+  no left-handed or bridge region, and a short rotamer list matched within 40°
+  with no symmetry handling. They flagged large parts of real proteins: the
+  1.8 Å crystal structure 1UBQ got 5 Ramachandran and 31 rotamer violations
+  (MolProbity reports no Ramachandran outliers for it). Now 1UBQ, 1PGB, 3E0H and
+  1D3Z have no Ramachandran outliers, and rotamer outliers fell to 1–11%, all
+  in older structures.
+  - Ramachandran: separate contours for general, Gly, Ile/Val, pre-Pro,
+    trans-Pro and cis-Pro residues; favored ≥ 2%, outlier below 0.05% (general)
+    or 0.1% (others). Chain breaks are skipped.
+  - Rotamers: every χ angle is scored, and the symmetric Phe/Tyr ring and
+    Asp/Glu carboxylate are folded; outlier ≤ 0.3%, favored ≥ 2%.
+    `get_rotamer_quality_report()` now also returns `allowed_rotamers_pct` and
+    `outlier_pct`. The `tolerance` argument of `validate_side_chain_rotamers()`
+    is ignored.
+  - Bond angles: N-CA-C, CA-C-O and C-N-CA are compared with Engh & Huber (1991)
+    means for general, Gly and Pro residues, and flagged beyond 4 standard
+    deviations, MolProbity's cutoff. Before, all used a flat ±5° around the
+    generator's construction angles (N-CA-C 110.0° instead of 111.2°). Passing
+    `tolerance=` keeps the old rule, which the quality filter's features use.
+  - `get_ramachandran_statistics()` now scores every chain; before, it read
+    residue names from the first chain only and never applied pre-proline rules.
+  - The quality filter is unchanged: its model was trained on features from
+    the old polygons.
+- **Leucine, glutamine and asparagine rotamers follow Top8000 frequencies.** The
+  generator's Leu library included tt (a Top8000 outlier) and mp at 25%; its
+  leading Gln rotamer (mp0, 70%) is a 3% rotamer that put OE1 against the
+  backbone; Asn listed a rare chi2. All library rotamers now score as favored.
+  This also removed most close contacts in strands and PPII (structures that
+  would fail `--strict-clashes`: PPII 17 → 0 of 20, strands 4 → 1).
+- Random coils use the same Top8000 contours to avoid Ramachandran outliers, and
+  now also redraw a first draw that is an outlier.
+
 ### Fixed
 - **The wheel installs only `synth_pdb`.** Package discovery searched the whole
   repository with setuptools' namespace-package rules, so the 2.3.0 wheel (and

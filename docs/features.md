@@ -49,8 +49,8 @@ A complete list of what synth-pdb can generate, validate and export.
 🔬 **Validation Suite**
 - Bond length validation
 - Bond angle validation (**Engh & Huber Z-scores**: geometry validated against the landmark 1991 standard deviations)
-- Ramachandran angle checking — upgraded to **Top2018** high-resolution dataset (~15,000 chains)
-- Side-Chain Rotamer validation (Chi1/Chi2 angles checked against backbone-dependent Dunbrack library)
+- Ramachandran angle checking on MolProbity's **Top8000** contours (general, Gly, Ile/Val, pre-Pro, trans- and cis-Pro)
+- Side-chain rotamer validation on MolProbity's **Top8000** rotamer contours (all χ angles, symmetric groups folded)
 - Steric clash detection: atom pairs closer than 0.5 Å, and Cα atoms of non-adjacent residues closer than 3.0 Å (a lenient check), plus close-contact warnings calibrated on experimental structures (`--strict-clashes` makes them violations; see [What the clash check catches](science/scope-and-limitations.md#what-the-clash-check-catches))
 - Peptide plane planarity (omega angle)
 - Sequence improbability detection (charge clusters, hydrophobic stretches, etc.)

@@ -82,8 +82,8 @@ The report checks:
 | Check | What it validates |
 |-------|------------------|
 | **Bond lengths** | Engh & Huber Z-scores vs. ideal geometry |
-| **Ramachandran** | φ/ψ angles against Top2018 high-res dataset |
-| **Rotamers** | Side-chain χ angles vs. Dunbrack library |
+| **Ramachandran** | φ/ψ angles on MolProbity's Top8000 contours |
+| **Rotamers** | Side-chain χ angles on MolProbity's Top8000 rotamer contours |
 | **Steric clashes** | van der Waals overlap between non-bonded atoms |
 | **Planarity** | Peptide ω angle deviation |
 

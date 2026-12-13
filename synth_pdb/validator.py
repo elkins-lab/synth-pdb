@@ -331,61 +331,22 @@ class PDBValidator:
         return grouped_atoms
 
     def get_ramachandran_statistics(self) -> dict[str, float]:
-        """Calculates the percentage of residues in Favored and Allowed regions.
+        """Percentage of residues in Favored and Allowed regions (Top8000 contours).
 
         SCIENTIFIC BASIS:
-        According to the Top8000 peer-reviewed dataset (Lovell et al. 2003),
-        high-quality protein structures should have:
-        - Favored: > 98.0%
-        - Allowed: > 99.8%
+        MolProbity's goals for high-quality structures, from the Top8000 dataset
+        (Williams et al. 2018): at least 98% favored and at most 0.05% outliers.
         """
-        phi_psi = self.calculate_all_phi_psi()
-        total = len(phi_psi)
+        assessments = self._ramachandran_assessments()
+        total = len(assessments)
         if total == 0:
             return {"favored_pct": 0.0, "allowed_pct": 0.0, "outlier_pct": 0.0}
-
-        favored_count = 0
-        allowed_count = 0
-
-        for res_id, (phi, psi) in phi_psi.items():
-            # Determine residue type for specific polygons
-            res_name = self.grouped_atoms[next(iter(self.grouped_atoms))][res_id]["CA"][
-                "residue_name"
-            ]
-
-            cat = "General"
-            if res_name == "GLY":
-                cat = "GLY"
-            elif res_name == "PRO":
-                cat = "PRO"
-            elif res_name == "PREPRO":
-                cat = "Pre-Pro"
-
-            # Check Favored
-            is_favored = False
-            for poly in RAMACHANDRAN_POLYGONS[cat]["Favored"]:
-                if self._is_point_in_polygon((phi, psi), poly):
-                    is_favored = True
-                    break
-
-            if is_favored:
-                favored_count += 1
-                allowed_count += 1
-                continue
-
-            # Check Allowed
-            is_allowed = False
-            for poly in RAMACHANDRAN_POLYGONS[cat]["Allowed"]:
-                if self._is_point_in_polygon((phi, psi), poly):
-                    is_allowed = True
-                    break
-
-            if is_allowed:
-                allowed_count += 1
+        favored = sum(1 for r in assessments if r["status"] == "Favored")
+        outliers = sum(1 for r in assessments if r["status"] == "Outlier")
         return {
-            "favored_pct": (favored_count / total) * 100.0,
-            "allowed_pct": (allowed_count / total) * 100.0,
-            "outlier_pct": ((total - allowed_count) / total) * 100.0,
+            "favored_pct": favored / total * 100.0,
+            "allowed_pct": (total - outliers) / total * 100.0,
+            "outlier_pct": outliers / total * 100.0,
         }
 
     def refresh_content(self) -> None:
@@ -575,26 +536,35 @@ class PDBValidator:
         return {"mean_bond_zscore": mean_z}
 
     def get_rotamer_quality_report(self) -> dict[str, Any]:
-        """Calculates sidechain quality based on Dunbrack Rotamer Library probabilities.
+        """Side-chain quality against MolProbity's Top8000 rotamer contours.
 
         SCIENTIFIC BASIS:
-        Sidechains exist in discrete rotameric states. A 'Rotamer Outlier'
-        is a conformation that falls outside the allowed 99.7% density of the
-        peer-reviewed Dunbrack library.
+        Side chains exist in discrete rotameric states. MolProbity's goals for
+        high-quality structures (Williams et al. 2018): at least 98% favored and
+        under 0.3% outliers.
+
+        Returns:
+            ``favored_rotamers_pct`` (favored side chains), ``allowed_rotamers_pct``
+            (all that are not outliers), ``outlier_pct`` and ``outlier_count``.
+
         """
-        # This is a statistical summary based on current validator state.
-        # We ensure validate_side_chain_rotamers has been run.
-        if not any("Rotamer violation" in v for v in self.violations):
-            self.validate_side_chain_rotamers()
-
-        total_residues = sum(len(c) for c in self.grouped_atoms.values())
-        # The violation string typically starts with "Rotamer violation"
-        outliers = [v for v in self.violations if "Rotamer violation" in v]
-
-        outlier_pct = (len(outliers) / total_residues * 100.0) if total_residues > 0 else 0.0
-        favored_pct = 100.0 - outlier_pct
-
-        return {"favored_rotamers_pct": favored_pct, "outlier_count": len(outliers)}
+        assessments = self._rotamer_assessments()
+        total = len(assessments)
+        if total == 0:
+            return {
+                "favored_rotamers_pct": 100.0,
+                "allowed_rotamers_pct": 100.0,
+                "outlier_pct": 0.0,
+                "outlier_count": 0,
+            }
+        favored = sum(1 for r in assessments if r["status"] == "Favored")
+        outliers = sum(1 for r in assessments if r["status"] == "Outlier")
+        return {
+            "favored_rotamers_pct": favored / total * 100.0,
+            "allowed_rotamers_pct": (total - outliers) / total * 100.0,
+            "outlier_pct": outliers / total * 100.0,
+            "outlier_count": outliers,
+        }
 
     def get_chirality_statistics(self) -> dict[str, Any]:
         """Summary of protein handedness (L vs D amino acids).
@@ -685,7 +655,7 @@ class PDBValidator:
         # A model is defensible ONLY if it passes physics AND (if provided) AI/NMR judges.
         is_plausible = (
             z_scores["mean_bond_zscore"] < 3.0
-            and rotamers["favored_rotamers_pct"] > 80.0
+            and rotamers.get("allowed_rotamers_pct", rotamers["favored_rotamers_pct"]) > 80.0
             and ramachandran["outlier_pct"] < 5.0
             and energy < 1e5
             and sasa["burial_ratio"] >= 0.8
@@ -852,9 +822,37 @@ class PDBValidator:
                                 f"deviates from standard ({expected_length:.2f}A) by more than {tolerance}A. Actual: {actual_length:.2f}"
                             )
 
-    def validate_bond_angles(self, tolerance: float = 5.0) -> None:
-        """Validates backbone bond angles (N-CA-C, CA-C-O, CA-C-N_next) against standard values."""
+    # EDUCATIONAL NOTE - Engh & Huber backbone angles:
+    # Backbone bond angles in real proteins scatter around residue-specific means
+    # (Engh & Huber 1991, Acta Cryst. A47:392-400; values as used by MolProbity and
+    # the major refinement programs). Glycine has no side chain and opens N-CA-C;
+    # proline's ring changes C-N-CA. An angle is flagged when it lies more than
+    # BOND_ANGLE_SIGMA_LIMIT standard deviations from its mean, MolProbity's cutoff.
+    # (mean, standard deviation) in degrees, for general residues, Gly and Pro.
+    ENGH_HUBER_ANGLES: dict[str, dict[str, tuple[float, float]]] = {
+        "N-CA-C": {"general": (111.2, 2.8), "GLY": (112.5, 2.9), "PRO": (111.8, 2.5)},
+        "CA-C-O": {"general": (120.8, 1.7), "GLY": (120.8, 2.1), "PRO": (120.2, 2.4)},
+        "C-N-CA": {"general": (121.7, 1.8), "GLY": (120.6, 1.7), "PRO": (122.6, 5.0)},
+    }
+    BOND_ANGLE_SIGMA_LIMIT = 4.0
+
+    def validate_bond_angles(self, tolerance: float | None = None) -> None:
+        """Validate backbone bond angles (N-CA-C, CA-C-O, C-N-CA).
+
+        By default each angle is compared with its Engh & Huber mean for the
+        residue type and flagged beyond ``BOND_ANGLE_SIGMA_LIMIT`` standard
+        deviations. The residue type is that of the angle's central atom (for
+        C-N-CA, the residue the N belongs to).
+
+        Args:
+            tolerance: If given, use the former rule instead: a fixed deviation in
+                degrees from the generator's construction angles. Kept for the
+                quality filter's features, which were trained with it.
+        """
         logger.info("Performing bond angle validation.")
+        if tolerance is None:
+            self._validate_bond_angles_engh_huber()
+            return
 
         angle_standards = {
             "N-CA-C": ANGLE_N_CA_C,
@@ -1000,9 +998,132 @@ class PDBValidator:
                     phi_psi[res_num] = (phi, psi)
         return phi_psi
 
+    def _validate_bond_angles_engh_huber(self) -> None:
+        """Flag backbone angles more than 4 sigma from their Engh & Huber means."""
+        from .top8000 import RESIDUE_ALIASES
+
+        def standard(angle: str, res_name: str) -> tuple[float, float]:
+            name = RESIDUE_ALIASES.get(res_name, res_name)
+            table = self.ENGH_HUBER_ANGLES[angle]
+            return table.get(name, table["general"])
+
+        def check(angle: str, value: float, res_name: str, where: str, chain_id: str) -> None:
+            mean, sigma = standard(angle, res_name)
+            z = (value - mean) / sigma
+            if abs(z) > self.BOND_ANGLE_SIGMA_LIMIT:
+                self.violations.append(
+                    f"Bond angle violation: Chain {chain_id}, {where} {angle} angle "
+                    f"({value:.2f}deg) deviates from standard ({mean:.2f}deg) by "
+                    f"{abs(value - mean):.1f}deg ({abs(z):.1f} sigma; limit "
+                    f"{self.BOND_ANGLE_SIGMA_LIMIT:.0f} sigma, Engh & Huber 1991)."
+                )
+
+        for chain_id, residues_in_chain in self.grouped_atoms.items():
+            numbers = sorted(residues_in_chain.keys())
+            for i, res_num in enumerate(numbers):
+                res = residues_in_chain[res_num]
+                n, ca, c, o = res.get("N"), res.get("CA"), res.get("C"), res.get("O")
+                if not ca:
+                    continue
+                name = ca["residue_name"]
+                where = f"Residue {res_num} {name}"
+                if n and c:
+                    value = self._calculate_angle(n["coords"], ca["coords"], c["coords"])
+                    check("N-CA-C", value, name, where, chain_id)
+                if c and o:
+                    value = self._calculate_angle(ca["coords"], c["coords"], o["coords"])
+                    check("CA-C-O", value, name, where, chain_id)
+                if c and i + 1 < len(numbers):
+                    nxt = residues_in_chain[numbers[i + 1]]
+                    nn, nca = nxt.get("N"), nxt.get("CA")
+                    if nn and nca and self._calculate_distance(c["coords"], nn["coords"]) < 2.0:
+                        value = self._calculate_angle(c["coords"], nn["coords"], nca["coords"])
+                        next_name = nca["residue_name"]
+                        check(
+                            "C-N-CA",
+                            value,
+                            next_name,
+                            f"Residue {res_num} {name}-Residue {numbers[i + 1]} {next_name}",
+                            chain_id,
+                        )
+
+    def _ramachandran_assessments(self) -> list[dict[str, Any]]:
+        """Classify every residue with a defined (phi, psi) against Top8000 data.
+
+        Residues are scored on the grid for their kind (see ``synth_pdb.top8000``):
+        glycine, trans- and cis-proline (from the preceding omega), the residue
+        before a proline, isoleucine/valine, and all others. Angles are not
+        computed across chain breaks (C(i-1)-N(i) longer than 2.0 A).
+
+        Returns:
+            One dict per residue with chain, residue number and name, phi, psi,
+            category, status ("Favored", "Allowed" or "Outlier") and grid value.
+
+        """
+        from .top8000 import ramachandran_category, ramachandran_status
+
+        results: list[dict[str, Any]] = []
+        for chain_id, residues_in_chain in self.grouped_atoms.items():
+            numbers = sorted(residues_in_chain.keys())
+            for i, res_num in enumerate(numbers):
+                res = residues_in_chain[res_num]
+                if not (res.get("N") and res.get("CA") and res.get("C")):
+                    continue
+                prev = residues_in_chain.get(numbers[i - 1]) if i > 0 else None
+                nxt = residues_in_chain.get(numbers[i + 1]) if i + 1 < len(numbers) else None
+                linked_prev = bool(
+                    prev
+                    and prev.get("C")
+                    and self._calculate_distance(prev["C"]["coords"], res["N"]["coords"]) < 2.0
+                )
+                linked_next = bool(
+                    nxt
+                    and nxt.get("N")
+                    and self._calculate_distance(res["C"]["coords"], nxt["N"]["coords"]) < 2.0
+                )
+                if not (linked_prev and linked_next):
+                    continue
+                assert prev is not None and nxt is not None
+                phi = self._calculate_dihedral_angle(
+                    prev["C"]["coords"], res["N"]["coords"], res["CA"]["coords"], res["C"]["coords"]
+                )
+                psi = self._calculate_dihedral_angle(
+                    res["N"]["coords"], res["CA"]["coords"], res["C"]["coords"], nxt["N"]["coords"]
+                )
+                omega = (
+                    self._calculate_dihedral_angle(
+                        prev["CA"]["coords"],
+                        prev["C"]["coords"],
+                        res["N"]["coords"],
+                        res["CA"]["coords"],
+                    )
+                    if prev.get("CA")
+                    else None
+                )
+                res_name = res["CA"]["residue_name"]
+                next_name = nxt["CA"]["residue_name"] if nxt.get("CA") else None
+                category = ramachandran_category(res_name, next_name, omega)
+                status, value = ramachandran_status(category, phi, psi)
+                results.append(
+                    {
+                        "chain_id": chain_id,
+                        "residue_number": res_num,
+                        "residue_name": res_name,
+                        "phi": phi,
+                        "psi": psi,
+                        "category": category,
+                        "status": status,
+                        "value": value,
+                    }
+                )
+        return results
+
     def validate_ramachandran(self) -> None:
-        """Validates Ramachandran angles (Phi, Psi) against MolProbity-defined polygonal regions.
-        Checks if angles fall within simplified "Favored" (98%) or "Allowed" (99.8%) polygons.
+        """Flag Ramachandran outliers using MolProbity's Top8000 reference contours.
+
+        A residue is an outlier when fewer than 0.05% (general residues) or 0.1%
+        (glycine, proline, pre-proline, Ile/Val) of residues in high-quality
+        structures have a (phi, psi) that rare. See ``synth_pdb.top8000``.
 
         ### Educational Note - Computational Efficiency & Convergence:
         -----------------------------------------------
@@ -1018,91 +1139,16 @@ class PDBValidator:
            physics engine, we avoid wasting GPU/CPU time minimizing structures
            that are likely trapped in local minima or effectively "broken".
         """
-        logger.info("Performing Ramachandran angle validation (MolProbity-style polygons).")
+        from .top8000 import RAMA_CATEGORY_LABELS
 
-        for chain_id, residues_in_chain in self.grouped_atoms.items():  # noqa: B007
-            sorted_res_numbers = sorted(residues_in_chain.keys())
-            for i, res_num in enumerate(sorted_res_numbers):
-                current_res_atoms = residues_in_chain[res_num]
-                res_name = current_res_atoms.get("CA", {}).get("residue_name")
-
-                # Skip if not a standard amino acid or if info is missing
-                if (
-                    not current_res_atoms.get("N")
-                    or not current_res_atoms.get("CA")
-                    or not current_res_atoms.get("C")
-                ):
-                    continue
-
-                phi = None
-                psi = None
-
-                # Calculate Phi (Phi): C(i-1) - N(i) - CA(i) - C(i)
-                if i > 0:
-                    prev_res_num = sorted_res_numbers[i - 1]
-                    prev_res_atoms = residues_in_chain.get(prev_res_num)
-                    if prev_res_atoms and prev_res_atoms.get("C"):
-                        p1 = prev_res_atoms["C"]["coords"]
-                        p2 = current_res_atoms["N"]["coords"]
-                        p3 = current_res_atoms["CA"]["coords"]
-                        p4 = current_res_atoms["C"]["coords"]
-                        phi = self._calculate_dihedral_angle(p1, p2, p3, p4)
-
-                # Calculate Psi (Psi): N(i) - CA(i) - C(i) - N(i+1)
-                if i < len(sorted_res_numbers) - 1:
-                    next_res_num = sorted_res_numbers[i + 1]
-                    next_res_atoms = residues_in_chain.get(next_res_num)
-                    if next_res_atoms and next_res_atoms.get("N"):
-                        p1 = current_res_atoms["N"]["coords"]
-                        p2 = current_res_atoms["CA"]["coords"]
-                        p3 = current_res_atoms["C"]["coords"]
-                        p4 = next_res_atoms["N"]["coords"]
-                        psi = self._calculate_dihedral_angle(p1, p2, p3, p4)
-
-                if phi is not None and psi is not None:
-                    phi_str = f"{phi:.2f}"
-                    psi_str = f"{psi:.2f}"
-
-                    # Determine residue category for validation
-                    # Categories: General, GLY, PRO, Pre-Pro
-                    category = "General"  # Default
-                    if res_name == "GLY":
-                        category = "GLY"
-                    elif res_name == "PRO":
-                        category = "PRO"
-                    elif i < len(sorted_res_numbers) - 1:
-                        next_r_num = sorted_res_numbers[i + 1]
-                        next_r_name = (
-                            residues_in_chain.get(next_r_num, {}).get("CA", {}).get("residue_name")
-                        )
-                        if next_r_name == "PRO":
-                            category = "Pre-Pro"
-
-                    # Get Polygons
-                    polygons = RAMACHANDRAN_POLYGONS.get(category, RAMACHANDRAN_POLYGONS["General"])
-
-                    status = "Outlier"
-
-                    # Check Favored
-                    is_favored = False
-                    for poly in polygons["Favored"]:
-                        if self._is_point_in_polygon((phi, psi), poly):
-                            is_favored = True
-                            status = "Favored"
-                            break
-
-                    # Check Allowed if not Favored
-                    if not is_favored:
-                        for poly in polygons["Allowed"]:
-                            if self._is_point_in_polygon((phi, psi), poly):
-                                status = "Allowed"
-                                break
-
-                    if status == "Outlier":
-                        self.violations.append(
-                            f"Ramachandran violation: Chain {chain_id}, Residue {res_num} {res_name} "
-                            f"(Phi={phi_str}deg, Psi={psi_str}deg) is an Outlier for '{category}' category."
-                        )
+        logger.info("Performing Ramachandran validation (Top8000 contours).")
+        for r in self._ramachandran_assessments():
+            if r["status"] == "Outlier":
+                self.violations.append(
+                    f"Ramachandran violation: Chain {r['chain_id']}, Residue {r['residue_number']} "
+                    f"{r['residue_name']} (Phi={r['phi']:.2f}deg, Psi={r['psi']:.2f}deg) is an "
+                    f"Outlier for '{RAMA_CATEGORY_LABELS[r['category']]}' category."
+                )
 
     # EDUCATIONAL NOTE - Close contacts vs. clashes:
     # The clash check above only flags atoms closer than 0.5 A, which catches atoms
@@ -1729,8 +1775,63 @@ class PDBValidator:
 
         return modified_atoms
 
-    def validate_side_chain_rotamers(self, tolerance: float = 40.0) -> None:
-        """Validates side-chain rotamers against the Backbone-Dependent Library.
+    def _rotamer_assessments(self) -> list[dict[str, Any]]:
+        """Classify every side chain against MolProbity's Top8000 rotamer contours.
+
+        Residues without side-chain dihedrals (Gly, Ala) or with missing atoms are
+        skipped. See ``synth_pdb.top8000``.
+
+        Returns:
+            One dict per residue with chain, residue number and name, measured chi
+            angles, status ("Favored", "Allowed" or "Outlier") and grid value.
+
+        """
+        from .top8000 import PROLINE_CHI, RESIDUE_ALIASES, rotamer_status
+
+        results: list[dict[str, Any]] = []
+        for chain_id, residues_in_chain in self.grouped_atoms.items():
+            for res_num in sorted(residues_in_chain.keys()):
+                res = residues_in_chain[res_num]
+                if "CA" not in res:
+                    continue
+                res_name = res["CA"]["residue_name"]
+                standard = RESIDUE_ALIASES.get(res_name, res_name)
+                if standard == "PRO":
+                    chi_atoms = PROLINE_CHI
+                elif standard in AMINO_ACID_CHI_DEFINITIONS:
+                    chi_atoms = [list(d["atoms"]) for d in AMINO_ACID_CHI_DEFINITIONS[standard]]
+                else:
+                    continue
+                if any(name not in res for atoms in chi_atoms for name in atoms):
+                    continue
+                chis = [
+                    self._calculate_dihedral_angle(*(res[name]["coords"] for name in atoms))
+                    for atoms in chi_atoms
+                ]
+                assessed = rotamer_status(standard, chis)
+                if assessed is None:
+                    continue
+                status, value = assessed
+                results.append(
+                    {
+                        "chain_id": chain_id,
+                        "residue_number": res_num,
+                        "residue_name": res_name,
+                        "chis": chis,
+                        "status": status,
+                        "value": value,
+                    }
+                )
+        return results
+
+    def validate_side_chain_rotamers(self, tolerance: float | None = None) -> None:
+        """Flag rotamer outliers using MolProbity's Top8000 rotamer contours.
+
+        A side chain is an outlier when 0.3% or fewer of side chains of that
+        residue type in high-quality structures have chi angles that rare. The
+        generator places side chains from its Backbone-Dependent Library of
+        common rotamers; this check scores them, like any other structure,
+        against the Top8000 reference data rather than that library.
 
         Educational Note - Side Chain Packing:
         --------------------------------------
@@ -1739,139 +1840,21 @@ class PDBValidator:
         These are typically staggered conformations (gauche+, gauche-, trans).
         A "Rotamer Outlier" usually indicates a high-energy, eclipsed state that is physically unlikely.
 
-        The library provides valid (chi1, chi2...) clusters for Alpha and Beta backbones.
-        We check if the side-chain dihedral angles match any of the allowed low-energy
-        conformations defined in `BACKBONE_DEPENDENT_ROTAMER_LIBRARY`.
+        Args:
+            tolerance: No longer used; kept so existing calls keep working. The
+                check previously compared chi angles to a short list of library
+                rotamers within this many degrees.
         """
-        logger.info("Performing side-chain rotamer validation.")
-
-        for chain_id, residues_in_chain in self.grouped_atoms.items():  # noqa: B007
-            sorted_res_numbers = sorted(residues_in_chain.keys())
-            for i, res_num in enumerate(sorted_res_numbers):
-                current_res = residues_in_chain[res_num]
-                # Default safety: Get CA to find residue name
-                if "CA" not in current_res:
-                    continue
-                res_name = current_res["CA"]["residue_name"]
-
-                # Skip if no definition (GLY, ALA, PRO - PRO has special ring, GLY/ALA have no Chi)
-                if res_name not in AMINO_ACID_CHI_DEFINITIONS:
-                    continue
-
-                # 1. Determine local backbone conformation (Phi)
-                # Needed to select Alpha vs Beta library
-                phi = None
-                if i > 0:
-                    prev_res = residues_in_chain[sorted_res_numbers[i - 1]]
-                    if (
-                        "C" in prev_res
-                        and "N" in current_res
-                        and "CA" in current_res
-                        and "C" in current_res
-                    ):
-                        phi = self._calculate_dihedral_angle(
-                            prev_res["C"]["coords"],
-                            current_res["N"]["coords"],
-                            current_res["CA"]["coords"],
-                            current_res["C"]["coords"],
-                        )
-
-                # Classify Backbone with the same rule the generator uses:
-                # phi in [-90, -30] -> alpha set; other phi -> beta set; no phi
-                # (N-terminus) -> either set is acceptable.
-                backbone_class = rotamer_backbone_class(phi)
-                backbone_type = backbone_class or "undefined"
-
-                # 2. Calculate Measure Chi Angles
-                measured_chis = {}
-                missing_atoms = False
-
-                chi_defs = AMINO_ACID_CHI_DEFINITIONS[res_name]
-                for chi_def in chi_defs:
-                    chi_name = chi_def["name"]
-                    atom_names = chi_def["atoms"]  # [N, CA, CB, CG]
-
-                    coords = []
-                    for name in atom_names:
-                        if name in current_res:
-                            coords.append(current_res[name]["coords"])
-                        else:
-                            missing_atoms = True
-                            break
-
-                    if missing_atoms:
-                        logger.debug(
-                            f"Skipping Rotamer check for {res_name} {res_num}: missing atoms for {chi_name}."
-                        )
-                        break
-
-                    # Calculate Dihedral
-                    angle = self._calculate_dihedral_angle(*coords)
-                    measured_chis[chi_name] = angle
-
-                if missing_atoms:
-                    continue
-
-                # 3. Check against Library
-                # library_entry is a list of valid rotamers: [{'chi1': [-60], ...}, ...]
-                residue_library = BACKBONE_DEPENDENT_ROTAMER_LIBRARY.get(res_name, {})
-                if backbone_class is None:
-                    library_entry = residue_library.get("alpha", []) + residue_library.get(
-                        "beta", []
-                    )
-                else:
-                    library_entry = residue_library.get(backbone_class, [])
-
-                if not library_entry:
-                    # Fallback or skip if not found
-                    continue
-
-                match_found = False
-
-                # We check if the measured configuration matches ANY of the allowed rotamers
-                for allowed_rotamer in library_entry:
-                    # Check if ALL defined chi angles in this rotamer match the measured ones
-                    # allowed_rotamer = {'chi1': [-60], 'chi2': [180], 'prob': 0.1}
-
-                    this_rotamer_matches = True
-                    for key, val_list in allowed_rotamer.items():
-                        if not key.startswith("chi"):
-                            continue
-
-                        if key not in measured_chis:
-                            # If library has a chi we didn't measure (e.g. we missed atoms), we can't strict match
-                            # But if we calculated everything in CHI_DEFINITIONS, we should be good.
-                            continue
-
-                        measured = measured_chis[key]
-
-                        # val_list is List[float] for chi keys, float for 'prob'
-                        if not isinstance(val_list, list):
-                            continue
-                        min_diff = 360.0
-                        for v in val_list:
-                            diff = abs(measured - v)
-                            diff = min(diff, 360.0 - diff)
-                            if diff < min_diff:
-                                min_diff = diff
-
-                        if min_diff > tolerance:
-                            this_rotamer_matches = False
-                            break
-
-                    if this_rotamer_matches:
-                        match_found = True
-                        break
-
-                if not match_found:
-                    # Construct nice error message with measured vs closest allowed?
-                    # For brevity, just listing measured.
-                    chi_str = ", ".join([f"{k}={v:.1f}deg" for k, v in measured_chis.items()])
-                    self.violations.append(
-                        f"Rotamer violation: Chain {chain_id}, Residue {res_num} {res_name} "
-                        f"({backbone_type}-backbone). Side-chain conformation ({chi_str}) "
-                        f"is an Outlier (does not match any allowed {res_name} rotamers within {tolerance}deg tolerance)."
-                    )
+        logger.info("Performing side-chain rotamer validation (Top8000 contours).")
+        for r in self._rotamer_assessments():
+            if r["status"] != "Outlier":
+                continue
+            chi_str = ", ".join(f"chi{k + 1}={c:.1f}deg" for k, c in enumerate(r["chis"]))
+            self.violations.append(
+                f"Rotamer violation: Chain {r['chain_id']}, Residue {r['residue_number']} "
+                f"{r['residue_name']}. Side-chain conformation ({chi_str}) is an Outlier "
+                f"(rarer than 99.7% of {r['residue_name']} side chains in the Top8000 reference data)."
+            )
 
     def validate_chirality(self) -> None:
         """Validate L-amino acid chirality at C-alpha.

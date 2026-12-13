@@ -334,9 +334,10 @@ class TestPDBValidator:
         between the side chain and the backbone carbonyl oxygen. This region is
         essentially "forbidden" for all residues except Glycine.
         """
-        # Test violation for General residue (ALA) with Phi=+60, Psi=+60
-        # This is Left-handed Alpha region, forbidden for ALA (General)
-        # Should be an Outlier because Phi > -30.
+        # Test violation for General residue (ALA) with Phi=+120, Psi=-60.
+        # Almost no residues in high-quality structures adopt this (0.0005% of the
+        # Top8000 data), so it is an Outlier. (Phi=+60, Psi=+60, used here before,
+        # is the left-handed helix: rare for ALA but within the Top8000 contours.)
 
         # Initial atoms
         c1_res1 = np.array([0.0, 1.0, 0.0])
@@ -348,7 +349,7 @@ class TestPDBValidator:
         # We observed that input 60.0 yields -60.0.
         # So we input -60.0 to get +60.0.
         # We want Phi=+60.
-        target_phi = 60.0
+        target_phi = 120.0
         c2_res2 = _position_atom_3d_from_internal_coords(
             p1=c1_res1,
             p2=n2_res2,
@@ -359,9 +360,7 @@ class TestPDBValidator:
         )
 
         # Calculate P5 (Res3 N) for Psi=+60
-        # We want Psi=+60.
-        # We want Psi=+60.
-        target_psi = 60.0
+        target_psi = -60.0
         n3_res3 = _position_atom_3d_from_internal_coords(
             p1=n2_res2,
             p2=ca2_res2,

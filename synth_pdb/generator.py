@@ -68,7 +68,6 @@ from .data import (
     L_TO_D_MAPPING,
     NON_STANDARD_RESIDUES,
     ONE_TO_THREE_LETTER_CODE,
-    RAMACHANDRAN_POLYGONS,
     RAMACHANDRAN_PRESETS,
     RAMACHANDRAN_REGIONS,
     ROTAMER_LIBRARY,
@@ -998,26 +997,18 @@ def _is_ramachandran_outlier(
 ) -> bool:
     """Whether the validator would call these angles a Ramachandran outlier.
 
-    D-amino acids are never reported as outliers here: their mirrored angles
-    fall outside the L-residue polygons the validator uses.
+    Uses the same Top8000 reference contours as the validator (see
+    ``synth_pdb.top8000``); the peptide bond before the residue is assumed trans.
+    D-amino acids are never reported as outliers here: their mirrored angles fall
+    outside the L-residue contours.
     """
-    from .validator import PDBValidator
+    from .top8000 import ramachandran_category, ramachandran_status
 
     if is_d:
         return False
-    if res_name == "GLY":
-        category = "GLY"
-    elif res_name == "PRO":
-        category = "PRO"
-    elif next_res_name == "PRO":
-        category = "Pre-Pro"
-    else:
-        category = "General"
-    polygons = RAMACHANDRAN_POLYGONS.get(category, RAMACHANDRAN_POLYGONS["General"])
-    return not any(
-        PDBValidator._is_point_in_polygon((phi, psi), poly)
-        for poly in polygons["Favored"] + polygons["Allowed"]
-    )
+    category = ramachandran_category(res_name, next_res_name, None)
+    status, _ = ramachandran_status(category, phi, psi)
+    return status == "Outlier"
 
 
 def _avoid_backbone_crossing(
@@ -1098,10 +1089,12 @@ def _avoid_backbone_crossing(
         ca_gap = (np.linalg.norm(alphas - next_ca, axis=1) - ca_limits).min()
         return float(min(heavy_gap, ca_gap))
 
-    # Keep the first draw if it is clear, so the random stream is untouched for
-    # coils that never cross themselves. Otherwise keep drawing, remembering the
-    # clearest candidate in case none is fully clear.
+    # Keep the first draw if it is clear and not a Ramachandran outlier, so the
+    # random stream is untouched for coils that never cross themselves. Otherwise
+    # keep drawing, remembering the clearest candidate in case none is fully clear.
     best, best_clearance = angles, clearance(*angles)
+    if is_outlier(*angles):
+        best_clearance = -np.inf  # any non-outlier redraw is preferred
     attempts = 1
     while best_clearance < 0 and attempts < CROSSING_MAX_ATTEMPTS:
         candidate = redraw()

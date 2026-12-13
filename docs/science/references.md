@@ -60,7 +60,11 @@ For students and researchers interested in the physics behind the code, here are
 
 ### Validation
 7.  **Williams, C. J., et al. (2018).** MolProbity: More and better reference data for improved all-atom structure validation. *Protein Science, 27*(1), 293–315.
-    - Used for: Ramachandran polygon definitions and validation criteria.
+    - Used for: the Top8000 Ramachandran contours and thresholds used by `PDBValidator`.
+7a. **Hintze, B. J., Lewis, S. M., Richardson, J. S., & Richardson, D. C. (2016).** MolProbity's ultimate rotamer-library distributions for model validation. *Proteins, 84*(9), 1177–1189.
+    - Used for: the Top8000 rotamer contours used by `PDBValidator`, and the leucine, glutamine and asparagine rotamer frequencies used by the generator.
+7b. **Engh, R. A., & Huber, R. (1991).** Accurate bond and angle parameters for X-ray protein structure refinement. *Acta Crystallographica A, 47*, 392–400.
+    - Used for: backbone bond-angle means and standard deviations in `PDBValidator`.
 8.  **Lovell, S. C., et al. (2003).** Structure validation by Calpha geometry: phi,psi and Cbeta deviation. *Proteins: Structure, Function and Bioinformatics, 50*(3), 437–450.
     - Used for: Early reference for Ramachandran validation concepts.
 
@@ -131,7 +135,7 @@ This project's validation logic is inspired by the foundational work of the **Ri
 
 *   **Ramachandran Validation (Top8000)**:
     Lovell, S. C., et al. (2003). "Structure validation by Calpha geometry: phi,psi and Cbeta deviation." *Proteins: Structure, Function, and Bioinformatics*, 50(3), 437–450.
-    > Used for: `PDBValidator` Ramachandran polygons.
+    > Used for: early Ramachandran validation concepts. (The quality filter's features still use simplified polygons; `PDBValidator` uses the Top8000 contours of Williams et al. 2018.)
 
 *   **MolProbity**:
     Chen, V. B., et al. (2010). "MolProbity: all-atom structure validation for macromolecular crystallography." *Acta Crystallographica Section D*, 66(1), 12–21.

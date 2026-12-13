@@ -61,8 +61,9 @@ The preferred shape of a side chain strongly depends on the shape of the backbon
 **What**: Realistic backbone geometry validation based on amino acid type using MolProbity/Top8000 data.
 - **Glycine (GLY)**: Correctly allowed in left-handed alpha region (phi > 0).
 - **Proline (PRO)**: Checks against restricted phi angles.
-- **General**: All other residues are checked against standard Favored/Allowed polygons.
-- **Precision**: Uses point-in-polygon algorithms for accurate classification (Favored, Allowed, Outlier).
+- **Pre-proline, Ile/Val, cis-/trans-proline**: each has its own contours.
+- **General**: All other residues use the general Top8000 contours.
+- **Precision**: (φ, ψ) is scored on MolProbity's Top8000 percentile grids (Favored, Allowed, Outlier), the same reference data MolProbity uses.
 
 #### 📐 NeRF Geometry (The Construction Engine)
 **What**: Natural Extension Reference Frame algorithm
@@ -110,10 +111,10 @@ When `--validate` is enabled, the tool checks for:
 
 1. **Bond Lengths**: Compares N-CA, CA-C, C-N, C-O distances against standard values (±0.05 Å tolerance)
 
-2. **Bond Angles**: Validates N-CA-C, CA-C-N, CA-C-O angles (±5° tolerance)
+2. **Bond Angles**: Validates N-CA-C, CA-C-O and C-N-CA angles against Engh & Huber (1991) means, flagging deviations beyond 4 standard deviations
 
-3. **Ramachandran Angles**: Checks phi/psi dihedral angles against MolProbity-defined polygonal regions
-   - **Categories**: General, Glycine, Proline, Pre-Proline
+3. **Ramachandran Angles**: Scores phi/psi on MolProbity's Top8000 contours
+   - **Categories**: General, Glycine, Ile/Val, Pre-Proline, trans-Proline, cis-Proline
    - **Levels**: Distinguishes between Favored, Allowed, and Outlier status
 
 4. **Steric Clashes**: Detects atoms that are too close
