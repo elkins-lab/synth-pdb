@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Zinc ions are no longer placed on top of other atoms.** With the default
+  `--metal-ions auto`, a detected zinc site's ion went at the centroid of its
+  four ligands, which before minimization can be up to 40 Å apart; the centroid
+  often fell on the backbone. In a 30-residue helix of ACDEFGHIKLMNPQRSTVWY…,
+  every ion had another atom within about 1 Å (as close as 0.24 Å), and 4 of 20
+  seeds failed the validator. The ion now goes at the centroid only if no other
+  atom is within 2.6 Å, and otherwise at the nearest clear point
+  (`cofactors._clear_ion_position`, deterministic). Every ion now keeps at least
+  2.6 Å from non-ligand atoms, and no seed fails on zinc. Minimization still
+  pulls the ligands onto the ion.
 - **Random coils no longer run back through themselves.** Each residue drew its
   (φ, ψ) independently, so longer coils often put distant backbone atoms on top
   of each other. Before keeping a random-coil residue's angles, the generator now
@@ -62,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Output coordinates change for any structure whose side chains overlapped, any
 helical proline drawn as cis, any structure containing valine, and any helix with
-a proline after its first turn, and any random coil that needed a redraw.
+a proline after its first turn, any random coil that needed a redraw, and any zinc ion whose centroid position was crowded.
 
 ### Documentation
 - The validator's clash check is now documented as lenient: it flags only atoms
