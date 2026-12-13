@@ -15,6 +15,7 @@ The `validator` module implements standard checks to ensure generated structures
       members:
         - __init__
         - validate_all
+        - validate_models
         - validate_bond_lengths
         - validate_bond_angles
         - validate_ramachandran
@@ -43,8 +44,9 @@ Specific polygons are used for **Glycine**, **Proline**, and **Pre-Proline** res
 
 Detects overlapping atoms that are too close in space.
 - **Minimum Distance**: Atoms must be ≥ 0.5 Å apart.
-- **VdW Overlap**: Atoms are checked against their Van der Waals radii.
 - **CA-CA Spacing**: C-alpha atoms of non-consecutive residues must be ≥ 3.0 Å apart.
+- **Close contacts**: closer pairs that real structures avoid (heavy atoms under 2.2 Å, pairs with a hydrogen under 1.3 Å) are reported as warnings, or as violations with `strict_clashes=True`. See [What the clash check catches](../science/scope-and-limitations.md#what-the-clash-check-catches).
+- Van der Waals overlaps are only logged at debug level.
 
 ### Side-Chain Rotamers
 
@@ -69,6 +71,16 @@ validator.validate_all()
 violations = validator.get_violations()
 for v in violations:
     print(v)
+```
+
+### Multi-model files (NMR ensembles)
+
+The validator checks one model at a time: by default the first model of a multi-model file, or another with `model=` (counted by position, from 1). Only the first alternate location of each atom is read. To check every model of an ensemble:
+
+```python
+results = PDBValidator.validate_models(open("ensemble.pdb").read())
+for model, violations in results.items():
+    print(model, len(violations))
 ```
 
 ## Educational Notes

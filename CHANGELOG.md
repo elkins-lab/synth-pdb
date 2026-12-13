@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The validator reads one model at a time.** A multi-model file, such as an NMR
+  ensemble, was validated as if every model were part of one structure, with each
+  atom on top of its copies, and checking a 20-model file (1PIT, 17,780 atoms)
+  took many minutes. It now validates the first model by default, or another with
+  `PDBValidator(..., model=k)`; `PDBValidator.validate_models()` checks each
+  model separately. AtomArrayStack input works the same way. Only the first
+  alternate location of each atom is read.
+- **Much faster clash check.** The all-pairs Python loop (and a debug message
+  formatted for every pair) is replaced by a k-d tree neighbour search, with
+  identical results: about 18× faster on generated structures, and under a second
+  for a real 900-atom protein.
+- Inferred bonds (disulfides, hydrogens with non-standard names, peptide bonds
+  to caps) now require a realistic length, so two atoms on top of each other are
+  reported as a clash rather than treated as bonded.
+
 ## [2.3.0] - 2026-12-13
 
 ### Upgrade notes

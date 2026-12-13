@@ -48,6 +48,7 @@ class PDBValidator:
         pdb_content: str | struc.AtomArray | None = None,
         parsed_atoms: list[dict[str, Any]] | None = None,
         strict_clashes: bool = False,
+        model: int = 1,
     ) -> None:
         """Initialize the validator with structure data.
 
@@ -59,16 +60,29 @@ class PDBValidator:
             parsed_atoms: Pre-parsed atom dictionaries, instead of pdb_content.
             strict_clashes: Count close contacts (heavy atoms under 2.2 A, pairs
                 with a hydrogen under 1.3 A) as violations instead of warnings.
+            model: Which model of multi-model PDB text to validate (1-based).
+                Models are validated one at a time; see ``validate_models``.
         """
         import biotite.structure as struc
 
+        if isinstance(pdb_content, struc.AtomArrayStack):
+            # One model at a time, as for multi-model PDB text.
+            if not 1 <= model <= pdb_content.stack_depth():
+                raise ValueError(f"Model {model} not found in the structure stack")
+            pdb_content = pdb_content[model - 1]
         if isinstance(pdb_content, struc.AtomArray):
             # Support direct AtomArray input (Polyglot update)
             self.atoms = self._parse_atom_array(pdb_content)
             self.pdb_content = None
         elif pdb_content:
             self.pdb_content = pdb_content
-            self.atoms = self._parse_pdb_atoms(pdb_content)
+            self.atoms = self._parse_pdb_atoms(pdb_content, model=model)
+            if not self.atoms and model != 1:
+                raise ValueError(f"Model {model} not found in the PDB content")
+            if self._count_models(pdb_content) > 1:
+                # Keep only the validated model, so checks that re-read the text
+                # (bond perception, energy) see the same atoms.
+                self.pdb_content = self.atoms_to_pdb_content(self.atoms)
         elif parsed_atoms is not None:
             # Ensure coords are numpy arrays if they aren't already
             for atom in parsed_atoms:
@@ -114,6 +128,31 @@ class PDBValidator:
             parsed_atoms.append(atom)
         return parsed_atoms
 
+    @staticmethod
+    def _count_models(pdb_content: str) -> int:
+        """Number of MODEL records in PDB text (1 if there are none)."""
+        n = sum(1 for line in pdb_content.splitlines() if line.startswith("MODEL"))
+        return max(n, 1)
+
+    @classmethod
+    def validate_models(cls, pdb_content: str, **kwargs: Any) -> dict[int, list[str]]:
+        """Validate every model of a multi-model PDB file separately.
+
+        Args:
+            pdb_content: PDB text, e.g. an NMR ensemble.
+            **kwargs: Passed to the constructor (e.g. ``strict_clashes=True``).
+
+        Returns:
+            Violations for each model, keyed by 1-based model number.
+
+        """
+        results: dict[int, list[str]] = {}
+        for model in range(1, cls._count_models(pdb_content) + 1):
+            validator = cls(pdb_content=pdb_content, model=model, **kwargs)
+            validator.validate_all()
+            results[model] = validator.get_violations()
+        return results
+
     def get_pdb_content(self) -> str:
         """Returns the PDB content string, generating it if it hasn't been already."""
         if self.pdb_content is None:
@@ -121,7 +160,7 @@ class PDBValidator:
         return self.pdb_content
 
     @staticmethod
-    def _parse_pdb_atoms(pdb_content: str) -> list[dict[str, Any]]:
+    def _parse_pdb_atoms(pdb_content: str, model: int = 1) -> list[dict[str, Any]]:
         """Parses the PDB content and extracts atom information, specifically coordinates.
 
         EDUCATIONAL NOTE - Physics of the Ramachandran Plot:
@@ -141,11 +180,29 @@ class PDBValidator:
         This validator checks if your synthetic structure resides in these energetically
         favorable "Polygons of Life".
 
+        Only one model is read: in a multi-model file (an NMR ensemble or a
+        trajectory) every model is a separate copy of the structure, and reading
+        them together would put each atom on top of its copies. ``model`` is
+        1-based; files without MODEL records are a single model. Only the first
+        alternate location of each atom is kept, for the same reason. Models are
+        numbered by position in the file.
+
         Returns a list of dictionaries, each representing an atom with residue and chain info.
         """
         parsed_atoms = []
+        # Models are counted by position (the nth MODEL record), not by the serial
+        # number written on it, which some files start at 0 or leave out.
+        current_model = 1
+        models_seen = 0
+        seen_atoms: set[tuple[str, int, str, str]] = set()
         for line in pdb_content.splitlines():
             stripped_line = line.strip()
+            if stripped_line.startswith("MODEL"):
+                models_seen += 1
+                current_model = models_seen
+                continue
+            if current_model != model:
+                continue
             if stripped_line.startswith("ATOM") or stripped_line.startswith("HETATM"):
                 record_name = stripped_line[:6].strip()
                 try:
@@ -163,6 +220,11 @@ class PDBValidator:
                     temp_factor = float(stripped_line[60:66].strip())
                     element = stripped_line[76:78].strip()
                     charge = stripped_line[78:80].strip()
+
+                    atom_key = (chain_id, residue_number, insertion_code, atom_name)
+                    if alt_loc and atom_key in seen_atoms:
+                        continue  # a later alternate location of an atom already read
+                    seen_atoms.add(atom_key)
 
                     parsed_atoms.append(
                         {
@@ -1087,9 +1149,9 @@ class PDBValidator:
 
         Bonds come from the residue templates, plus three additions that the
         templates miss: hydrogens with non-standard names (common in NMR files)
-        are bonded to their nearest heavy atom, cysteine SG pairs within 2.5 A
-        form disulfides, C(i)-N(i+1) peptide bonds to caps and other non-standard
-        residues are added when bond-length close, and protonation variants (HIE,
+        are bonded to their nearest heavy atom (0.8-1.3 A), cysteine SG pairs at
+        1.8-2.5 A form disulfides, C(i)-N(i+1) peptide bonds to caps and other
+        non-standard residues are added at 1.1-1.6 A, and protonation variants (HIE,
         HID, HIP, CYX) use their standard residue's template. Falls back to backbone bonds only if bond
         perception fails.
         """
@@ -1107,7 +1169,7 @@ class PDBValidator:
             if len(heavy):
                 for k in np.where(is_h & ~bonded)[0]:
                     d = np.linalg.norm(array.coord[heavy] - array.coord[k], axis=1)
-                    if d.min() < 1.3:
+                    if 0.8 <= d.min() < 1.3:  # X-H bonds are 0.95-1.1 A
                         bonds.add_bond(int(k), int(heavy[d.argmin()]))
             # Peptide bonds the templates do not link (ACE/NME caps, non-standard
             # residues): C of one residue to N of the next, if bond-length close.
@@ -1119,7 +1181,7 @@ class PDBValidator:
                     & (array.res_id[n_atoms] == array.res_id[c_idx] + 1)
                 ]
                 for n_idx in nxt:
-                    if np.linalg.norm(array.coord[c_idx] - array.coord[n_idx]) < 1.6:
+                    if 1.1 <= np.linalg.norm(array.coord[c_idx] - array.coord[n_idx]) < 1.6:
                         bonds.add_bond(int(c_idx), int(n_idx))
             for res_name, extra in self._EXTRA_RESIDUE_BONDS.items():
                 for chain, res_id in {
@@ -1135,7 +1197,7 @@ class PDBValidator:
             sg = np.where(array.atom_name == "SG")[0]
             for x in sg:
                 for y in sg[sg > x]:
-                    if np.linalg.norm(array.coord[x] - array.coord[y]) < 2.5:
+                    if 1.8 <= np.linalg.norm(array.coord[x] - array.coord[y]) < 2.5:
                         bonds.add_bond(int(x), int(y))
             neighbours: dict[int, list[int]] = {}
             for row in bonds.as_array():
@@ -1234,75 +1296,83 @@ class PDBValidator:
         # are never clashes.
         bonded_pairs = self._bonded_pairs()
 
-        # Iterate over all unique pairs of atoms
-        for i in range(num_atoms):
-            atom1 = self.atoms[i]
+        # EDUCATIONAL NOTE - Neighbour search instead of all pairs:
+        # Checking every pair of atoms costs O(N^2): about 400,000 pairs for a
+        # 900-atom protein, which took minutes in pure Python. Clashes are by
+        # definition short-range, so a k-d tree finds just the pairs within the
+        # largest cutoff in about O(N log N), and only those are examined.
+        from scipy.spatial import cKDTree
 
-            if backbone_only and atom1["atom_name"] not in backbone_names:
+        coords = np.array([a["coords"] for a in self.atoms], dtype=float)
+        candidates: np.ndarray = np.arange(num_atoms)
+        if backbone_only:
+            candidates = np.array(
+                [k for k, a in enumerate(self.atoms) if a["atom_name"] in backbone_names], dtype=int
+            )
+        if len(candidates) < 2:
+            return
+        log_vdw = logger.isEnabledFor(logging.DEBUG)
+        max_vdw = 2 * max(VAN_DER_WAALS_RADII.values(), default=1.5) * vdw_overlap_factor
+        cutoff = max(min_atom_distance, min_ca_distance, max_vdw if log_vdw else 0.0)
+        local_pairs: list[list[int]] = (
+            np.asarray(cKDTree(coords[candidates]).query_pairs(cutoff, output_type="ndarray"))
+            .reshape(-1, 2)
+            .tolist()
+        )
+        # Map back to atom indices, smaller first, in the same order as the former
+        # nested loop: by first atom, then second.
+        pair_list: list[tuple[int, int]] = sorted(
+            (
+                min(int(candidates[a]), int(candidates[b])),
+                max(int(candidates[a]), int(candidates[b])),
+            )
+            for a, b in local_pairs
+        )
+
+        for i, j in pair_list:
+            # Skip covalently bonded atoms (direct bonds and 1-3 angles)
+            if (i, j) in bonded_pairs:
                 continue
+            atom1, atom2 = self.atoms[i], self.atoms[j]
+            distance = float(np.linalg.norm(coords[i] - coords[j]))
 
-            for j in range(i + 1, num_atoms):
-                atom2 = self.atoms[j]
-
-                # Skip if atoms are identical (should not happen with range(i+1, num_atoms))
-                if atom1["atom_number"] == atom2["atom_number"]:
-                    continue
-
-                if backbone_only and atom2["atom_name"] not in backbone_names:
-                    continue
-
-                # Skip covalently bonded atoms (direct bonds and 1-3 angles)
-                if tuple(sorted((i, j))) in bonded_pairs:
-                    continue
-
-                distance = self._calculate_distance(atom1["coords"], atom2["coords"])
-                logger.debug(
-                    f"Steric clash check between atom {atom1['atom_number']} and {atom2['atom_number']}. Distance: {distance:.2f}A"
+            # General atom-atom minimum distance check
+            if distance < min_atom_distance:
+                self.violations.append(
+                    f"Steric clash (min distance): Atoms {atom1['atom_name']}-{atom1['residue_number']}-{atom1['chain_id']} "
+                    f"and {atom2['atom_name']}-{atom2['residue_number']}-{atom2['chain_id']} are too close ({distance:.2f}A). "
+                    f"Minimum allowed: {min_atom_distance:.2f}A."
                 )
 
-                # General atom-atom minimum distance check
-                if distance < min_atom_distance:
-                    self.violations.append(
-                        f"Steric clash (min distance): Atoms {atom1['atom_name']}-{atom1['residue_number']}-{atom1['chain_id']} "
-                        f"and {atom2['atom_name']}-{atom2['residue_number']}-{atom2['chain_id']} are too close ({distance:.2f}A). "
-                        f"Minimum allowed: {min_atom_distance:.2f}A."
-                    )
-                    logger.debug(f"Added violation: {self.violations[-1]}")
+            # Calpha-Calpha minimum distance check for non-consecutive residues
+            if (
+                atom1["atom_name"] == "CA"
+                and atom2["atom_name"] == "CA"
+                and atom1["chain_id"] == atom2["chain_id"]
+                and abs(atom1["residue_number"] - atom2["residue_number"]) > 1
+                and distance < min_ca_distance
+            ):
+                self.violations.append(
+                    f"Steric clash (CA-CA distance): Calpha atoms in "
+                    f"Residue {atom1['residue_number']} ({atom1['residue_name']}) and "
+                    f"Residue {atom2['residue_number']} ({atom2['residue_name']}) "
+                    f"in chain {atom1['chain_id']} are too close ({distance:.2f}A). "
+                    f"Minimum allowed for non-adjacent: {min_ca_distance:.2f}A."
+                )
 
-                # Calpha-Calpha minimum distance check for non-consecutive residues
-                if (
-                    atom1["atom_name"] == "CA"
-                    and atom2["atom_name"] == "CA"
-                    and atom1["chain_id"] == atom2["chain_id"]
-                    and abs(atom1["residue_number"] - atom2["residue_number"]) > 1
-                ):  # Exclude adjacent CAs
-                    if distance < min_ca_distance:
-                        self.violations.append(
-                            f"Steric clash (CA-CA distance): Calpha atoms in "
-                            f"Residue {atom1['residue_number']} ({atom1['residue_name']}) and "
-                            f"Residue {atom2['residue_number']} ({atom2['residue_name']}) "
-                            f"in chain {atom1['chain_id']} are too close ({distance:.2f}A). "
-                            f"Minimum allowed for non-adjacent: {min_ca_distance:.2f}A."
-                        )
-                        logger.debug(f"Added violation: {self.violations[-1]}")
-
-                # Van der Waals overlap check
-                vdw1 = VAN_DER_WAALS_RADII.get(
-                    atom1["element"], 1.5
-                )  # Default to 1.5 if element not found
+            # Van der Waals overlap: logged at debug level only, not a violation,
+            # to avoid noise from H-bonds and packing. Built only when debug
+            # logging is on, since formatting a message per pair is expensive.
+            if log_vdw:
+                vdw1 = VAN_DER_WAALS_RADII.get(atom1["element"], 1.5)
                 vdw2 = VAN_DER_WAALS_RADII.get(atom2["element"], 1.5)
-
-                expected_min_vdw_distance = (vdw1 + vdw2) * vdw_overlap_factor
-                if distance < expected_min_vdw_distance:
-                    # Downgrade VdW overlap to debug log. We only flag severe clashes (< min_atom_distance) as violations
-                    # to avoid noise from H-bonds/packing in the AI filter.
+                expected = (vdw1 + vdw2) * vdw_overlap_factor
+                if distance < expected:
                     logger.debug(
                         f"Steric clash (VdW overlap): Atoms {atom1['atom_name']}-{atom1['residue_number']}-{atom1['chain_id']} "
-                        f"({atom1['element']}) and {atom2['atom_name']}-{atom2['residue_number']}-{atom2['chain_id']} "
-                        f"({atom2['element']}) overlap significantly ({distance:.2f}A). "
-                        f"Expected minimum vdW distance: {expected_min_vdw_distance:.2f}A (radii sum: {vdw1 + vdw2:.2f}A)."
+                        f"and {atom2['atom_name']}-{atom2['residue_number']}-{atom2['chain_id']} "
+                        f"overlap ({distance:.2f}A < {expected:.2f}A)."
                     )
-                    # self.violations.append(...) - DISABLED
 
         if not backbone_only:
             self._check_close_contacts(bonded_pairs, strict=self.strict_clashes)
