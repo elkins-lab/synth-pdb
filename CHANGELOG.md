@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-13
+
+### Upgrade notes
+- **The validator now judges structures against real reference data**
+  (MolProbity's Top8000 contours and Engh & Huber angles). It accepts much more
+  of real proteins than before, and it may flag different residues than 2.3.0
+  in your own structures. Generated helices, strands and PPII pass.
+- **Multi-model files are validated one model at a time** (the first by
+  default). Use `PDBValidator(..., model=k)` or `PDBValidator.validate_models()`
+  to check other models.
+- **Coordinates change for a given seed** in structures containing Leu, Gln or
+  Asn, and in random coils whose first draw was a Ramachandran outlier.
+- `get_rotamer_quality_report()` adds `allowed_rotamers_pct` and `outlier_pct`;
+  the `tolerance` argument of `validate_side_chain_rotamers()` is ignored.
+- Earlier wheels also installed stray `incubator` and `artifacts` packages.
+  Upgrading with pip removes their files; an empty `artifacts` folder may remain
+  in site-packages and can be deleted.
+
 ### Changed
 - **The validator's Ramachandran and rotamer checks now use MolProbity's
   Top8000 reference data** (Richardson Lab, Duke University; CC BY 4.0;
