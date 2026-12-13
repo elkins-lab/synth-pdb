@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The wheel installs only `synth_pdb`.** Package discovery searched the whole
+  repository with setuptools' namespace-package rules, so the 2.3.0 wheel (and
+  earlier ones) also installed the repository's `incubator/` and `artifacts/`
+  directories as top-level packages named `incubator` and `artifacts`, which
+  could shadow or collide with other packages. `packages.find` now includes
+  `synth_pdb*` only.
 - **The validator reads one model at a time.** A multi-model file, such as an NMR
   ensemble, was validated as if every model were part of one structure, with each
   atom on top of its copies, and checking a 20-model file (1PIT, 17,780 atoms)

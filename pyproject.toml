@@ -156,6 +156,10 @@ Changelog = "https://github.com/elkins-lab/synth-pdb/blob/master/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["."]
+# Only synth_pdb is installed. Without "include", setuptools' namespace-package
+# discovery also packaged other directories holding Python files (incubator/,
+# artifacts/) as top-level packages.
+include = ["synth_pdb*"]
 exclude = ["tests*", "scratch*", "benchmarks*", "examples*", "scripts*", "docs*"]
 
 [tool.setuptools.package-data]
