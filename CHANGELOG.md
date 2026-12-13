@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The C-terminal carboxyl oxygens no longer overlap.** The walk places the last
+  residue's O, but OXT and its hydrogen HXT came from the residue template in the
+  template's own orientation. In every generated linear chain, OXT sat 0.6 Å from
+  O (O–C–OXT about 26° instead of about 120°) and HXT 1.2 Å from O. The
+  validator missed it because its clash limit is 0.5 Å. OXT is now turned to sit
+  opposite O about the CA–C bond, and HXT syn to O, keeping the template's bond
+  lengths and angles (O–OXT 2.2 Å, O–HXT 2.4 Å). Capped termini are unaffected.
 - **Random coils no longer run back through themselves.** Each residue drew its
   (φ, ψ) independently, so longer coils often put distant backbone atoms on top
   of each other. Before keeping a random-coil residue's angles, the generator now
@@ -62,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Output coordinates change for any structure whose side chains overlapped, any
 helical proline drawn as cis, any structure containing valine, and any helix with
-a proline after its first turn, and any random coil that needed a redraw.
+a proline after its first turn, any random coil that needed a redraw, and the C-terminal OXT/HXT of every uncapped chain.
 
 ### Documentation
 - The validator's clash check is now documented as lenient: it flags only atoms

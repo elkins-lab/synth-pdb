@@ -881,6 +881,65 @@ def _place_chain_peptide_plane_atoms(chain: struc.AtomArray, cyclic: bool = Fals
             chain.coord[h_idx] = h_coord
 
 
+def _rotate_about_axis(
+    points: np.ndarray, origin: np.ndarray, axis: np.ndarray, angle: float
+) -> np.ndarray:
+    """Rotate points by ``angle`` radians about the line through origin along axis.
+
+    Uses Rodrigues' rotation formula. A rotation about a bond axis changes only
+    the torsion angle of the moved atoms; their bond lengths and bond angles to
+    the axis atoms stay exactly as they were.
+    """
+    k = axis / np.linalg.norm(axis)
+    v = points - origin
+    rotated = (
+        v * np.cos(angle)
+        + np.cross(k, v) * np.sin(angle)
+        + np.outer(v @ k, k) * (1 - np.cos(angle))
+    )
+    out: np.ndarray = rotated + origin
+    return out
+
+
+# EDUCATIONAL NOTE - The C-terminal carboxyl group:
+# The last residue of a linear chain ends in a carboxyl group, C(=O)-OXT. Its two
+# oxygens sit on opposite sides of the CA-C bond, about 2.2 A apart (O-C-OXT about
+# 125 degrees). The walk places O itself, while OXT (and its hydrogen HXT) came
+# from the residue template in the template's own orientation, so in every
+# structure OXT landed almost on top of O (0.6 A apart, O-C-OXT about 26 degrees).
+# Both are now turned to match O: OXT opposite O about the CA-C bond, and HXT
+# syn to O about the C-OXT bond, as in the template. Rotations keep the template's
+# bond lengths and angles.
+def _place_c_terminal_carboxyl(chain: struc.AtomArray) -> None:
+    """Turn OXT/HXT of the chain's last residue to match its O, in place.
+
+    Chains without OXT (capped or cyclic chains, whose last residue is not a free
+    carboxyl) are left unchanged.
+    """
+    last = chain.res_id.max()
+
+    def _index(name: str) -> int | None:
+        hits = np.where((chain.res_id == last) & (chain.atom_name == name))[0]
+        return int(hits[0]) if len(hits) else None
+
+    n, ca, c, o, oxt = (_index(x) for x in ("N", "CA", "C", "O", "OXT"))
+    if None in (n, ca, c, o, oxt):
+        return
+    hxt = _index("HXT")
+    xyz = chain.coord
+    # 1. OXT opposite O: rotate OXT (and HXT with it) about CA-C.
+    target = struc.dihedral(xyz[n], xyz[ca], xyz[c], xyz[o]) + np.pi
+    current = struc.dihedral(xyz[n], xyz[ca], xyz[c], xyz[oxt])
+    moving = [oxt] if hxt is None else [oxt, hxt]
+    xyz[moving] = _rotate_about_axis(xyz[moving], xyz[c], xyz[c] - xyz[ca], target - current)
+    # 2. HXT syn to O: rotate HXT about C-OXT so that O-C-OXT-HXT = 0. The syn
+    #    form is the usual one for a neutral carboxylic acid and matches the
+    #    residue templates; it keeps HXT about 2.4 A from O.
+    if hxt is not None:
+        current = struc.dihedral(xyz[o], xyz[c], xyz[oxt], xyz[hxt])
+        xyz[[hxt]] = _rotate_about_axis(xyz[[hxt]], xyz[oxt], xyz[oxt] - xyz[c], -current)
+
+
 # EDUCATIONAL NOTE - Self-avoiding random coils:
 # Each residue of a random coil draws its (phi, psi) independently, so after a
 # few dozen residues the chain often turns back through itself: 48 of 60
@@ -1575,6 +1634,7 @@ def _build_peptide_chains(
             _place_chain_peptide_plane_atoms(
                 current_chain_array, cyclic=cyclic and len(chain_sequences) == 1
             )
+            _place_c_terminal_carboxyl(current_chain_array)
 
         # Center the chain at its own origin before applying offset
         # This ensures offset_step correctly separates the mass centers.
