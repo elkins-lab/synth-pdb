@@ -130,4 +130,4 @@ These files under `examples/` are convenient for viewer-only demos and teaching:
 
 - **NOE cylinders after generation**: `synth-pdb --length 20 --minimize --gen-nef --visualize` — see [Interactive Visualization](../visualization.md#nmr-restraints-noes)
 - **PyMOL restraint scripts** from an existing PDB + NEF: [Visualization Examples](../examples/visualization.md#2-pymol-scripting)
-- **Streamlit GUI** (`streamlit_app.py`): generate structures and embed the same HTML viewer in a local web UI — launch with `streamlit run streamlit_app.py` from the repo root after installing Streamlit
+- **[Web Demo](web-demo.md)**: a Streamlit app that generates structures and embeds the same viewer; run it locally with `streamlit run demo/streamlit_app.py`

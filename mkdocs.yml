@@ -48,6 +48,7 @@ nav:
     - Quick Start: getting-started/quickstart.md
     - First Structure: getting-started/first-structure.md
     - View an Existing PDB: getting-started/view-existing-pdb.md
+    - Web Demo: getting-started/web-demo.md
     - Usage: usage.md
   - User Guides:
     - For Beginners: guides/beginners.md

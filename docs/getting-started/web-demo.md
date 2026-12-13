@@ -1,0 +1,61 @@
+# Web Demo
+
+synth-pdb includes a small web app, built with [Streamlit](https://streamlit.io), for trying
+the generator without writing code. It lives in
+[`demo/streamlit_app.py`](https://github.com/elkins-lab/synth-pdb/blob/master/demo/streamlit_app.py).
+
+## What it does
+
+- **Generate**: build a structure from a sequence, a conformation preset or per-region
+  structure, and a seed. The page shows it in a 3D viewer, offers the PDB file for
+  download, and validates it (violations, notes, Ramachandran and rotamer statistics).
+  It also shows the `synth-pdb` command that rebuilds the same coordinates, so anything
+  you make in the browser can be reproduced from the terminal.
+- **NMR data**: predicted backbone chemical shifts as a table and CSV file, and synthetic
+  NOE distance restraints as a NEF file (see the [NMR guide](../guides/nmr-spectroscopists.md)), with an adjustable
+  distance cutoff.
+- **Stress tests**: inputs at the edge of what the generator handles, such as a
+  tryptophan helix with maximal torsion noise or a D-amino acid peptide, to see what the
+  validator catches.
+
+Energy minimization and cyclic peptides need [OpenMM](https://openmm.org). The demo's
+requirements include it; if it isn't installed, those options are switched off. Sequences
+are limited to 200 residues to keep a shared server responsive.
+
+## Run it locally
+
+From a clone of the repository:
+
+```bash
+pip install -r demo/requirements.txt
+streamlit run demo/streamlit_app.py
+```
+
+Streamlit opens the app in your browser at `http://localhost:8501`. To try code from your
+checkout rather than the PyPI release, also run `pip install -e .`.
+
+## Host it
+
+Both services below are free for public apps and install `demo/requirements.txt`
+themselves.
+
+**Streamlit Community Cloud**
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with a GitHub account that
+   can see the repository.
+2. Choose **Create app**, then the repository, branch `master` and main file path
+   `demo/streamlit_app.py`.
+3. Deploy. The first build takes a few minutes while OpenMM installs.
+
+Community Cloud looks for `requirements.txt` next to the app first, which is why the demo
+has its own: the one at the repository root installs the development tools.
+
+**Hugging Face Spaces**
+
+1. Create a Space with the **Streamlit** SDK.
+2. Copy `demo/streamlit_app.py` into it as `app.py`, and `demo/requirements.txt` as
+   `requirements.txt`.
+3. Commit; the Space builds and starts on its own.
+
+The app installs synth-pdb from PyPI, so a hosted copy picks up new releases on its next
+rebuild.

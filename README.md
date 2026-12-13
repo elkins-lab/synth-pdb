@@ -84,6 +84,9 @@ Every option is listed in the
 and the [CLI Cookbook](https://elkins-lab.github.io/synth-pdb/examples/cookbook/) has
 dozens of ready-made recipes.
 
+Prefer a browser? The [web demo](https://elkins-lab.github.io/synth-pdb/getting-started/web-demo/)
+is a Streamlit app that generates, validates and downloads structures and their NMR data.
+
 ## Python API
 
 ```python

@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   testing structural-biology code; `@pytest.mark.synth_pdb(...)` picks the
   structure per test. Disable with `pytest -p no:synth_pdb`. See the new guide,
   "Use synth-pdb in your test suite".
+- **Web demo, ready to host.** The Streamlit app moved to `demo/streamlit_app.py`,
+  with its own `demo/requirements.txt` for Streamlit Community Cloud or Hugging
+  Face Spaces. See the new "Web Demo" page.
+- A 1280x640 social-preview image (`docs/images/social-preview.png`) and the
+  script that builds it, `scripts/make_social_preview.py`.
+
+### Changed
+- **The web demo was rewritten so every control does what it says.** The old
+  NMR tab reported data "exported to /outputs" without generating anything, and
+  the Physics tab's settings were never used. The demo now builds real
+  chemical shifts (CSV) and NOE restraints (NEF), validates each structure,
+  takes a seed, and shows the `synth-pdb` command that reproduces the result.
+  The stress-test presets explain what each one probes.
 
 ## [2.4.0] - 2026-12-13
 

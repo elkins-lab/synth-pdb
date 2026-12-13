@@ -126,4 +126,4 @@ synth-pdb --length 30 --conformation random --minimize --visualize
 - [Visualization Examples](examples/visualization.md) — PyMOL, solvent, contact maps
 - [Viewer API](api/viewer.md) — `view_structure_in_browser` reference
 - [Technical Notes](technical_notes.md) — 3Dmol hydrogen / `keepH` quirks
-- Streamlit GUI: `streamlit run streamlit_app.py` (repo root) embeds the same HTML viewer after generation
+- [Web Demo](getting-started/web-demo.md): a Streamlit app that embeds the same viewer after generation
