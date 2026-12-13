@@ -21,6 +21,7 @@ New to the project? Use this map (full detail on the [Documentation Map](documen
 
 | I want to… | Start here |
 |------------|------------|
+| Try it in the browser, no install | [Web demo](https://synth-pdb.streamlit.app/) |
 | Install & generate quickly | [Getting Started](getting-started/quickstart.md) |
 | **View an existing PDB** (no generation) | [View an Existing PDB](getting-started/view-existing-pdb.md) |
 | Browse CLI recipes | [Examples Gallery](examples/gallery.md) |

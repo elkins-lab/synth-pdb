@@ -5,6 +5,7 @@
 [![Tests](https://github.com/elkins-lab/synth-pdb/actions/workflows/test.yml/badge.svg)](https://github.com/elkins-lab/synth-pdb/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/elkins-lab/synth-pdb/branch/master/graph/badge.svg)](https://codecov.io/gh/elkins-lab/synth-pdb)
 [![Documentation](https://img.shields.io/badge/docs-live-brightgreen)](https://elkins-lab.github.io/synth-pdb/)
+[![Web demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://synth-pdb.streamlit.app/)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.18357242-blue)](https://doi.org/10.5281/zenodo.18357242)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -84,8 +85,9 @@ Every option is listed in the
 and the [CLI Cookbook](https://elkins-lab.github.io/synth-pdb/examples/cookbook/) has
 dozens of ready-made recipes.
 
-Prefer a browser? The [web demo](https://elkins-lab.github.io/synth-pdb/getting-started/web-demo/)
-is a Streamlit app that generates, validates and downloads structures and their NMR data.
+Prefer a browser? **[Try the web demo](https://synth-pdb.streamlit.app/)**: generate, validate and download
+structures and their NMR data, with no install
+([about the demo](https://elkins-lab.github.io/synth-pdb/getting-started/web-demo/)).
 
 ## Python API
 

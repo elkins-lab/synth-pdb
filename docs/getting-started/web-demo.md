@@ -1,8 +1,13 @@
 # Web Demo
 
 synth-pdb includes a small web app, built with [Streamlit](https://streamlit.io), for trying
-the generator without writing code. It lives in
-[`demo/streamlit_app.py`](https://github.com/elkins-lab/synth-pdb/blob/master/demo/streamlit_app.py).
+the generator without writing code.
+
+**Try it now: [synth-pdb.streamlit.app](https://synth-pdb.streamlit.app/)**. No install or account needed. The hosted
+app can take up to a minute to wake if nobody has used it recently.
+
+Its code is [`demo/streamlit_app.py`](https://github.com/elkins-lab/synth-pdb/blob/master/demo/streamlit_app.py),
+so you can also run it locally or host your own copy, as described below.
 
 ## What it does
 
