@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Quality-filter Ramachandran features now use the validator's residue-specific
+  Top8000 contours. The bundled classifier was retrained, so quality scores
+  can change for the same structure.
+
 ## [2.5.0] - 2026-12-13
 
 ### Upgrade notes
