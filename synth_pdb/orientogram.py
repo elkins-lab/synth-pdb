@@ -100,9 +100,11 @@ def compute_6d_orientations(
         p3_f = p3.reshape(-1, 3)
 
         # Ideal L-Alanine C-beta geometry (Z-Matrix)
+        # The N-C-CA-CB dihedral is positive for an L residue. The opposite sign
+        # gives the mirror image: CB lands where the alpha hydrogen belongs.
         bl = np.full(b * num_missing, 1.522)
         ba = np.full(b * num_missing, 110.1)
-        di = np.full(b * num_missing, -122.66)
+        di = np.full(b * num_missing, 122.66)
 
         cb_placed = position_atoms_batch(p1_f, p2_f, p3_f, bl, ba, di)
         cb_coords[:, missing_cb] = cb_placed.reshape(b, num_missing, 3)

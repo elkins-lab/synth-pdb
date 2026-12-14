@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from synth_pdb.batch_generator import BatchedGenerator
 from synth_pdb.orientogram import compute_6d_orientations
 
 
@@ -96,3 +97,25 @@ def test_orientations_edge_cases():
     for key in ["omega", "theta", "phi"]:
         assert orientations[key].shape == (1, 1, 1)
         assert not np.isnan(orientations[key][0, 0, 0])
+
+
+def test_virtual_cbeta_matches_real_cbeta():
+    """Rebuilt C-betas land on the L side, where the real ones are."""
+    n_residues = 8
+    batch = BatchedGenerator("ACDEFHIK", n_batch=2, full_atom=True).generate_batch(
+        seed=1, conformation="alpha"
+    )
+    names = np.array(batch.atom_names)
+    residues = np.array(batch.residue_indices)
+    real = compute_6d_orientations(batch.coords, batch.atom_names, residues.tolist(), n_residues)
+
+    # Strip one C-beta at a time: every distance to it must barely move. Stripping
+    # all of them would hide a mirror-image error, which largely cancels in a helix.
+    for residue in range(1, n_residues + 1):
+        keep = ~((names == "CB") & (residues == residue))
+        rebuilt = compute_6d_orientations(
+            batch.coords[:, keep], names[keep].tolist(), residues[keep].tolist(), n_residues
+        )
+        np.testing.assert_allclose(rebuilt["dist"], real["dist"], atol=0.25)
+        for key in ("omega", "theta", "phi"):
+            assert np.isfinite(rebuilt[key]).all()

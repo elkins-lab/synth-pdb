@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Virtual C-beta position in 6D orientations.** `compute_6d_orientations` and
+  `BatchedPeptide.get_6d_orientations` rebuilt a missing C-beta (glycine, or any
+  residue without one) with the wrong chirality, about 2.45 Å from where it
+  belongs. Distances and angles involving those residues change; residues with
+  a real C-beta are unaffected.
+
 ## [2.5.0] - 2026-12-13
 
 ### Upgrade notes
