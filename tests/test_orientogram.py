@@ -119,3 +119,38 @@ def test_virtual_cbeta_matches_real_cbeta():
         np.testing.assert_allclose(rebuilt["dist"], real["dist"], atol=0.25)
         for key in ("omega", "theta", "phi"):
             assert np.isfinite(rebuilt[key]).all()
+
+
+def test_backbone_oxygen_is_not_read_as_cbeta():
+    """N, CA, C, O input (four atoms per residue) gets rebuilt C-betas, not O."""
+    n_residues = 8
+    batch = BatchedGenerator("ACDEFHIK", n_batch=2, full_atom=True).generate_batch(
+        seed=1, conformation="alpha"
+    )
+    names = np.array(batch.atom_names)
+    residues = np.array(batch.residue_indices)
+
+    def orientations(*atoms: str) -> dict[str, np.ndarray]:
+        keep = np.isin(names, atoms)
+        return compute_6d_orientations(
+            batch.coords[:, keep], names[keep].tolist(), residues[keep].tolist(), n_residues
+        )
+
+    with_oxygen = orientations("N", "CA", "C", "O")
+    without_oxygen = orientations("N", "CA", "C")
+    for key in without_oxygen:
+        np.testing.assert_allclose(with_oxygen[key], without_oxygen[key])
+    real = orientations("N", "CA", "C", "CB")
+    np.testing.assert_allclose(with_oxygen["dist"], real["dist"], atol=0.3)
+
+
+def test_atom_order_does_not_matter():
+    """Atoms are matched by name, so their order within a residue is irrelevant."""
+    coords = np.random.default_rng(0).normal(size=(1, 8, 3))
+    names = ["N", "CA", "C", "CB"] * 2
+    residues = [1, 1, 1, 1, 2, 2, 2, 2]
+    order = [3, 2, 1, 0, 7, 6, 5, 4]
+    expected = compute_6d_orientations(coords, names, residues, 2)
+    shuffled = compute_6d_orientations(coords[:, order], [names[i] for i in order], residues, 2)
+    for key in expected:
+        np.testing.assert_allclose(shuffled[key], expected[key])

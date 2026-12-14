@@ -43,45 +43,32 @@ def compute_6d_orientations(
     b = coords.shape[0]
     length = n_residues
 
-    # 1. Extract core frame atoms (N, Ca, C, Cb)
-    # The `atoms` selection should match the order they were provided (N, CA, C, O, CB, etc.)
-    # Based on SynthPDB default ordering, we extract them like this:
-    # This might need adjustment based on how coords are formed.
-    # Assuming (b, l*AtomsPerRes, 3), and standard order: N(0), CA(1), C(2), O(3), CB(4)
-    # E.g., N is 0::5, CA is 1::5, C is 2::5, CB is 4::5 (if full atom)
-    # For robust extraction, we assume input is exactly N, CA, C, Cb -> (b, l*4, 3)
+    # 1. Extract core frame atoms (N, CA, C, CB)
+    # Atoms are always picked by name, never by position or count: four atoms per
+    # residue can mean N, CA, C, CB but also N, CA, C, O (a plain backbone), and
+    # reading O as the C-beta gives wrong orientations without any error.
+    n_coords = np.zeros((b, length, 3))
+    ca_coords = np.zeros((b, length, 3))
+    c_coords = np.zeros((b, length, 3))
+    cb_coords = np.zeros((b, length, 3))
+    has_cb = np.zeros(length, dtype=bool)
 
-    if coords.shape[1] == length * 4:
-        n_coords = coords[:, 0::4, :]  # (b, length, 3)
-        ca_coords = coords[:, 1::4, :]  # (b, length, 3)
-        c_coords = coords[:, 2::4, :]  # (b, length, 3)
-        cb_coords = coords[:, 3::4, :]  # (b, length, 3)
-        has_cb = np.ones(length, dtype=bool)  # All residues have CB if input is 4 atoms per residue
-    else:
-        # Fallback to standard CA-only or different encoding (Placeholder)
-        # Using vectorized boolean masking for speed
-        n_coords = np.zeros((b, length, 3))
-        ca_coords = np.zeros((b, length, 3))
-        c_coords = np.zeros((b, length, 3))
-        cb_coords = np.zeros((b, length, 3))
-        has_cb = np.zeros(length, dtype=bool)
+    atom_names_arr = np.array(atom_names)
+    res_indices_arr = np.array(residue_indices) - 1  # 0-indexed
 
-        atom_names_arr = np.array(atom_names)
-        res_indices_arr = np.array(residue_indices) - 1  # 0-indexed
+    # Create masks for each atom type
+    n_mask = atom_names_arr == "N"
+    ca_mask = atom_names_arr == "CA"
+    c_mask = atom_names_arr == "C"
+    cb_mask = atom_names_arr == "CB"
 
-        # Create masks for each atom type
-        n_mask = atom_names_arr == "N"
-        ca_mask = atom_names_arr == "CA"
-        c_mask = atom_names_arr == "C"
-        cb_mask = atom_names_arr == "CB"
-
-        # Assign coordinates using fancy indexing
-        # We use res_indices_arr[mask] to map the b-batch of specific atoms to their residues
-        n_coords[:, res_indices_arr[n_mask]] = coords[:, n_mask]
-        ca_coords[:, res_indices_arr[ca_mask]] = coords[:, ca_mask]
-        c_coords[:, res_indices_arr[c_mask]] = coords[:, c_mask]
-        cb_coords[:, res_indices_arr[cb_mask]] = coords[:, cb_mask]
-        has_cb[res_indices_arr[cb_mask]] = True
+    # Assign coordinates using fancy indexing
+    # We use res_indices_arr[mask] to map the b-batch of specific atoms to their residues
+    n_coords[:, res_indices_arr[n_mask]] = coords[:, n_mask]
+    ca_coords[:, res_indices_arr[ca_mask]] = coords[:, ca_mask]
+    c_coords[:, res_indices_arr[c_mask]] = coords[:, c_mask]
+    cb_coords[:, res_indices_arr[cb_mask]] = coords[:, cb_mask]
+    has_cb[res_indices_arr[cb_mask]] = True
 
     # 2. Handle GLY (Virtual C-beta)
     # If C-beta is missing, reconstruct it using standard geometry
