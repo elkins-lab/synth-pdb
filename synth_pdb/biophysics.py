@@ -122,12 +122,23 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
     """
     logger.info("Adding terminal caps (ACE/NME)...")
 
+    chain_ids = list(dict.fromkeys(structure.chain_id.tolist()))
+    if len(chain_ids) > 1:
+        capped_chains = [
+            cap_termini(structure[structure.chain_id == chain_id]) for chain_id in chain_ids
+        ]
+        result = capped_chains[0]
+        for chain in capped_chains[1:]:
+            result = result + chain
+        return result
+
     # 1. Identify Termini
     # Filter for non-hetero atoms to ensure we cap the protein chain,
     # not an injected metal ion or other cofactor.
     protein_indices = np.where(~structure.hetero)[0]
     if len(protein_indices) == 0:
         return structure
+    chain_id = structure.chain_id[protein_indices[0]]
 
     protein_res_ids = sorted(set(structure.res_id[protein_indices]))
     n_term_id = protein_res_ids[0]
@@ -215,7 +226,7 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
             ),
         ]
         ace_structure = struc.array(ace_atoms)
-        ace_structure.chain_id[:] = "A"
+        ace_structure.chain_id[:] = chain_id
 
     except IndexError:
         logger.warning("Could not build ACE cap: Missing N/CA/C on N-terminus.")
@@ -283,7 +294,7 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
             ),
         ]
         nme_structure = struc.array(nme_atoms)
-        nme_structure.chain_id[:] = "A"
+        nme_structure.chain_id[:] = chain_id
 
     except IndexError:
         logger.warning("Could not build NME cap: Missing N/CA/C on C-terminus.")
