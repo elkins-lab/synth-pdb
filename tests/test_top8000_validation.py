@@ -35,7 +35,7 @@ def test_packaged_grids_and_provenance() -> None:
     assert str(grids["source_commit"]) == "7b0c33dd2885380f44c49ede639d84d5e87abad9"
     assert grids["rama_general"].shape == (180, 180)
     assert grids["rota_lys"].shape == (36, 36, 36, 36)
-    notice = (ROOT / "synth_pdb" / "reference_data" / "README.md").read_text()
+    notice = (ROOT / "synth_pdb" / "reference_data" / "README.md").read_text(encoding="utf-8")
     assert "CC BY 4.0" in notice and "Richardson Lab" in notice
 
 
