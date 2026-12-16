@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SSBOND_BONDED_MAX` and `SSBOND_ANNOTATION_MAX`. The generator previously
   hardcoded its capture window, so the writer and the checker could have
   drifted apart.
+- **Rendered tutorial outputs on the documentation site.** The docs workflow
+  now executes the 19 notebooks listed in `.github/rendered-notebooks.txt`
+  before running mkdocs, so published tutorials show their figures, tables and
+  3D viewers instead of bare source code. Execution happens in the workflow's
+  own checkout and nothing is committed, because `gh-deploy` pushes only the
+  built site. A notebook earns rendered output by being executed in
+  `test_notebooks_colab.yml`; `tests/test_rendered_notebooks.py` enforces that
+  coupling, along with the nav entries and `execute: false` that the
+  arrangement depends on.
 
 ### Upgrade notes
 - Batched peptide structures now contain one additional atom (`OXT`) per
