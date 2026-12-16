@@ -32,6 +32,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
 
 ### Fixed
+- **Nine tutorials killed their own kernel on Colab.** Their setup cells ended
+  with `os.kill(os.getpid(), 9)` and a printed instruction to run everything
+  again. SIGKILL is not a restart: Colab shows a crashed session and wipes the
+  output, including the instruction, so no structure appeared until the reader
+  worked out for themselves that the notebook had to be run twice. The kill is
+  gone from all nine, and `virtual_nmr_spectrometer` no longer pins
+  `numpy<2.0`, the downgrade the restart existed to force. That pin is obsolete:
+  synth-pdb requires only `numpy>=1.26.4`, and the stack installs and runs on
+  NumPy 2.x. Since Colab already ships NumPy 2.x, the pin was downgrading a
+  working runtime under packages built against it.
+  `tests/test_notebook_colab_hygiene.py` guards both, because the Colab branch
+  is one no CI run executes.
 - **Disulfide detection could claim several bonds from one cysteine.** Where
   three or more sulfurs sat within the capture window, every close pair was
   annotated, so a residue could appear in two or three `SSBOND` records. A
