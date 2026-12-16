@@ -33,7 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   built site. A notebook earns rendered output by being executed in
   `test_notebooks_colab.yml`; `tests/test_rendered_notebooks.py` enforces that
   coupling, along with the nav entries and `execute: false` that the
-  arrangement depends on.
+  arrangement depends on. Because the docs build runs with `CI` blank, to get
+  Plotly figures rather than suppressed ones, `test_notebooks_colab.yml` also
+  re-runs the rendered notebooks that branch on `CI` with it blank, so both
+  paths are checked before a deploy takes one.
 
 ### Upgrade notes
 - Batched peptide structures now contain one additional atom (`OXT`) per

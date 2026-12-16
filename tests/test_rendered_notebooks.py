@@ -206,6 +206,38 @@ class TestRenderedNotebooks(unittest.TestCase):
             "interactive tutorials would be suppressed on the published site",
         )
 
+    def test_ci_branching_notebooks_are_tested_on_the_render_path(self) -> None:
+        """Notebook CI must also exercise the branch the docs build takes.
+
+        Every ordinary step of test_notebooks_colab.yml runs with the CI=true
+        that GitHub Actions sets, so for the six tutorials that branch on it,
+        those steps prove only the ``if IN_CI:`` path. The docs build blanks CI
+        and runs the other one. Without a step covering that, the rule in
+        .github/rendered-notebooks.txt would be a half-truth -- CI would prove a
+        notebook runs, but not on the path the deploy uses, and a breakage would
+        surface as a failed docs release rather than a failed check here.
+        """
+        workflow = self._read(self.test_workflow)
+
+        # Find the step that blanks CI and read to the end of its block, rather
+        # than searching the file as a whole: a mention of either thing in some
+        # other step's comment must not satisfy this.
+        blocks = re.split(r"\n    - name:", workflow)
+        blanking = [b for b in blocks if re.search(r"CI:\s*(\"\"|'')", b)]
+        self.assertEqual(
+            1,
+            len(blanking),
+            "Expected exactly one step in test_notebooks_colab.yml to blank CI, "
+            f"found {len(blanking)}. Without it, nothing exercises the branch the "
+            "docs build takes.",
+        )
+        self.assertIn(
+            ".github/rendered-notebooks.txt",
+            blanking[0],
+            "The CI-blank step does not derive its notebooks from the rendered "
+            "list, so the two can drift apart",
+        )
+
     def test_workflows_execute_on_the_same_python(self) -> None:
         """Both workflows must execute notebooks on the same interpreter.
 

@@ -13,6 +13,15 @@
 # tests/test_rendered_notebooks.py enforces that coupling, so adding a line
 # here without adding the notebook to the test workflow fails the test suite.
 #
+# One subtlety behind that rule. GitHub Actions sets CI=true for every step, so
+# the test workflow's ordinary steps take the `if IN_CI:` branch of the six
+# interactive tutorials that test for it. The docs build blanks CI, to get
+# Plotly figures instead of suppressed ones, and so runs the other branch. The
+# test workflow therefore has a final step that re-runs exactly the notebooks
+# here which branch on CI, with CI blank, so both paths are covered before a
+# deploy ever takes one. Without it the rule above would be a half-truth: CI
+# would prove a notebook runs, but not on the path the docs job uses.
+#
 # Deliberately absent, with reasons:
 #   examples/ml_loading/mlx_handover.ipynb
 #       MLX is macOS-only and cannot run on the Linux runner.
