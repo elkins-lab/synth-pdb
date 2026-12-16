@@ -7,12 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`PDBValidator.validate_disulfides()`** checks that `SSBOND` records describe
+  disulfides a molecule could have. Cysteine's SG is divalent and one bond is
+  already spent on CB, so the single free valence that remains allows one
+  partner per cysteine and one bond per pair. A residue named in two records,
+  the same pair named twice, or a residue bonded to itself is now a violation.
+  The records are also cross-checked against the coordinates: naming a residue
+  that is absent, is not a cysteine, or has no SG atom is a violation, as are
+  sulfurs closer than 1.5 Å or further apart than 4.5 Å. A pair between 2.2 Å
+  and 4.5 Å is reported as a warning rather than a violation, because
+  generation annotates pairs that minimization is expected to close.
+  `validate_disulfides()` runs as part of `validate_all()`, so
+  `--guarantee-valid` and `--best-of-N` reject structures whose header claims a
+  bond the coordinates contradict.
+- **Shared disulfide thresholds** in `synth_pdb.data`: `SSBOND_MIN_SEPARATION`,
+  `SSBOND_BONDED_MAX` and `SSBOND_ANNOTATION_MAX`. The generator previously
+  hardcoded its capture window, so the writer and the checker could have
+  drifted apart.
+
 ### Upgrade notes
 - Batched peptide structures now contain one additional atom (`OXT`) per
   chain, in both backbone-only and full-atom modes. This also changes the
   atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
 
 ### Fixed
+- **Disulfide detection could claim several bonds from one cysteine.** Where
+  three or more sulfurs sat within the capture window, every close pair was
+  annotated, so a residue could appear in two or three `SSBOND` records. A
+  cysteine has one SG atom and forms at most one disulfide, so those structures
+  were chemically impossible. Pairs are now assigned shortest contact first,
+  each sulfur used once, matching what the physics engine does when it perceives
+  bonds for minimization. Structures with well-separated disulfides are
+  unaffected; a compact cysteine cluster now yields fewer records.
 - **Virtual C-beta position in 6D orientations.** `compute_6d_orientations` and
   `BatchedPeptide.get_6d_orientations` rebuilt a missing C-beta (glycine, or any
   residue without one) with the wrong chirality, about 2.45 Å from where it
