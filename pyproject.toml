@@ -205,6 +205,7 @@ select = [
     "UP",  # pyupgrade
     "B",   # flake8-bugbear
     "C4",  # flake8-comprehensions
+    "G004",  # Logging statements should use lazy formatting
 ]
 ignore = [
     "E501",  # line too long (handled by black)

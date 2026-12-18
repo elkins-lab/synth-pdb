@@ -21,6 +21,7 @@ from typing import Any
 import biotite.structure as struc
 import numpy as np
 
+from ._logging import DefaultFormat
 from .data import (
     ANGLE_C_N_CA,
     ANGLE_CA_C_N,
@@ -46,7 +47,7 @@ def apply_ph_titration(
         Modified atom array with updated residue names (HIS -> HIE/HID/HIP).
 
     """
-    logger.info(f"Applying pH Titration (pH={ph})...")
+    logger.info("Applying pH Titration (pH=%s)...", DefaultFormat(ph))
 
     # Iterate residues
     # We need to scan usually.
@@ -62,7 +63,7 @@ def apply_ph_titration(
         if mask.any():
             count = len(set(structure.res_id[mask]))
             structure.res_name[mask] = "HIP"
-            logger.info(f"Protonated {count} Histidines to HIP (pH {ph} < 6.0)")
+            logger.info("Protonated %s Histidines to HIP (pH %s < 6.0)", count, DefaultFormat(ph))
 
     # 2. High/Physiological pH -> Neutral Tautomers (HIE/HID)
     else:
@@ -88,7 +89,9 @@ def apply_ph_titration(
 
         if his_res_ids:
             logger.info(
-                f" assigned tautomers (HIE/HID) to {len(his_res_ids)} Histidines (pH {ph} > 6.0)"
+                " assigned tautomers (HIE/HID) to %s Histidines (pH %s > 6.0)",
+                len(his_res_ids),
+                DefaultFormat(ph),
             )
 
     return structure
@@ -336,7 +339,10 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
         )
         if c_term_mask.any():
             final_structure = final_structure[~c_term_mask]
-            logger.debug(f"Removed terminal atoms from residue {c_term_id} to accommodate NME cap.")
+            logger.debug(
+                "Removed terminal atoms from residue %s to accommodate NME cap.",
+                c_term_id,
+            )
 
         # Append to the global array
         final_structure = final_structure + nme_structure
