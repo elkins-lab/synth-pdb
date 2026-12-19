@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
 
 ### Fixed
+- **29 Colab badges pointed at a branch that does not exist.** The badges
+  embedded in the tutorial notebooks used `elkins/synth-pdb/blob/main`, and
+  this repository has no `main` branch, so Colab had nothing to open. All 37
+  notebook badges now use `elkins-lab/synth-pdb/blob/master`, matching the
+  badges in `README.md` and the documentation, which were already correct —
+  which is why a reader arriving from the docs site saw a working link while
+  the same notebook's own badge failed. `tests/test_notebook_colab_hygiene.py`
+  now checks every badge against the owner and branch `README.md` uses, and
+  that the file it names is in the repository.
 - **Nine tutorials killed their own kernel on Colab.** Their setup cells ended
   with `os.kill(os.getpid(), 9)` and a printed instruction to run everything
   again. SIGKILL is not a restart: Colab shows a crashed session and wipes the
