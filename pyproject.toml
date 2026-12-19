@@ -232,7 +232,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]  # re-exports are intentional
-"tests/*" = ["N", "B"]   # naming/bugbear not enforced in tests
+"tests/*" = ["N", "B", "G004"]
+"scripts/*" = ["G004"]
+"examples/*" = ["G004"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["synth_pdb"]
