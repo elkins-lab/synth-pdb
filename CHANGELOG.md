@@ -7,6 +7,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`PDBValidator.validate_disulfides()`** checks that `SSBOND` records describe
+  disulfides a molecule could have. Cysteine's SG is divalent and one bond is
+  already spent on CB, so the single free valence that remains allows one
+  partner per cysteine and one bond per pair. A residue named in two records,
+  the same pair named twice, or a residue bonded to itself is now a violation.
+  The records are also cross-checked against the coordinates: naming a residue
+  that is absent, is not a cysteine, or has no SG atom is a violation, as are
+  sulfurs closer than 1.5 Å or further apart than 4.5 Å. A pair between 2.2 Å
+  and 4.5 Å is reported as a warning rather than a violation, because
+  generation annotates pairs that minimization is expected to close.
+  `validate_disulfides()` runs as part of `validate_all()`, so
+  `--guarantee-valid` and `--best-of-N` reject structures whose header claims a
+  bond the coordinates contradict.
+- **Shared disulfide thresholds** in `synth_pdb.data`: `SSBOND_MIN_SEPARATION`,
+  `SSBOND_BONDED_MAX` and `SSBOND_ANNOTATION_MAX`. The generator previously
+  hardcoded its capture window, so the writer and the checker could have
+  drifted apart.
+- **Rendered tutorial outputs on the documentation site.** The docs workflow
+  now executes the 19 notebooks listed in `.github/rendered-notebooks.txt`
+  before running mkdocs, so published tutorials show their figures, tables and
+  3D viewers instead of bare source code. Execution happens in the workflow's
+  own checkout and nothing is committed, because `gh-deploy` pushes only the
+  built site. A notebook earns rendered output by being executed in
+  `test_notebooks_colab.yml`; `tests/test_rendered_notebooks.py` enforces that
+  coupling, along with the nav entries and `execute: false` that the
+  arrangement depends on. Because the docs build runs with `CI` blank, to get
+  Plotly figures rather than suppressed ones, `test_notebooks_colab.yml` also
+  re-runs the rendered notebooks that branch on `CI` with it blank, so both
+  paths are checked before a deploy takes one.
+
+### Upgrade notes
+- Batched peptide structures now contain one additional atom (`OXT`) per
+  chain, in both backbone-only and full-atom modes. This also changes the
+  atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
+
+### Fixed
+- **29 Colab badges pointed at a branch that does not exist.** The badges
+  embedded in the tutorial notebooks used `elkins/synth-pdb/blob/main`, and
+  this repository has no `main` branch, so Colab had nothing to open. All 37
+  notebook badges now use `elkins-lab/synth-pdb/blob/master`, matching the
+  badges in `README.md` and the documentation, which were already correct —
+  which is why a reader arriving from the docs site saw a working link while
+  the same notebook's own badge failed. `tests/test_notebook_colab_hygiene.py`
+  now checks every badge against the owner and branch `README.md` uses, and
+  that the file it names is in the repository.
+- **Nine tutorials killed their own kernel on Colab.** Their setup cells ended
+  with `os.kill(os.getpid(), 9)` and a printed instruction to run everything
+  again. SIGKILL is not a restart: Colab shows a crashed session and wipes the
+  output, including the instruction, so no structure appeared until the reader
+  worked out for themselves that the notebook had to be run twice. The kill is
+  gone from all nine, and `virtual_nmr_spectrometer` no longer pins
+  `numpy<2.0`, the downgrade the restart existed to force. That pin is obsolete:
+  synth-pdb requires only `numpy>=1.26.4`, and the stack installs and runs on
+  NumPy 2.x. Since Colab already ships NumPy 2.x, the pin was downgrading a
+  working runtime under packages built against it.
+  `tests/test_notebook_colab_hygiene.py` guards both, because the Colab branch
+  is one no CI run executes.
+- **Disulfide detection could claim several bonds from one cysteine.** Where
+  three or more sulfurs sat within the capture window, every close pair was
+  annotated, so a residue could appear in two or three `SSBOND` records. A
+  cysteine has one SG atom and forms at most one disulfide, so those structures
+  were chemically impossible. Pairs are now assigned shortest contact first,
+  each sulfur used once, matching what the physics engine does when it perceives
+  bonds for minimization. Structures with well-separated disulfides are
+  unaffected; a compact cysteine cluster now yields fewer records.
+- **Virtual C-beta position in 6D orientations.** `compute_6d_orientations` and
+  `BatchedPeptide.get_6d_orientations` rebuilt a missing C-beta (glycine, or any
+  residue without one) with the wrong chirality, about 2.45 Å from where it
+  belongs. Distances and angles involving those residues change; residues with
+  a real C-beta are unaffected.
+- **Backbone-only input to `compute_6d_orientations`.** Any input with four atoms
+  per residue was assumed to be N, CA, C, CB, so for N, CA, C, O coordinates the
+  carbonyl O was used as the C-beta. Atoms are now always selected by name, and
+  a missing C-beta is rebuilt.
+
 ## [2.5.0] - 2026-12-13
 
 ### Upgrade notes

@@ -296,6 +296,7 @@ class BatchedGenerator:
             sequence_str: The primary sequence. Use ':' for chains (e.g. 'ALA:GLY').
             n_batch: Number of structures to generate in a single vectorized pass.
             full_atom: If True, generates all heavy atoms (Kabsch superimposition).
+                Otherwise, output contains N, CA, C, O per residue, plus OXT per chain.
 
         """
         # 1. Resolve multi-chain sequence topology
@@ -342,6 +343,7 @@ class BatchedGenerator:
         self.template_atom_names = []
         self.template_backbones = []
         self.offsets = []
+        self.terminal_oxygens: dict[int, tuple[int, float, float]] = {}
         self.chain_start_indices = []  # Residue global indices where chains begin
 
         current_atom_offset = 0
@@ -357,9 +359,25 @@ class BatchedGenerator:
                 is_d = full_res_name.startswith("D-")
                 res_name = full_res_name[2:] if is_d else full_res_name
 
+                is_terminal = i == len(seq) - 1
+                # Ideal carboxyl geometry for backbone-only output or missing template OXT.
+                bond, angle = 1.25, np.deg2rad(116.0)
                 if full_atom:
                     # Fetch sidechain templates for Kabsch superimposition
                     template = struc_info.residue(res_name)
+                    if is_terminal and "OXT" in template.atom_name:
+                        # Match the serial generator's residue-specific C-OXT geometry.
+                        ca, c, oxt = (
+                            template.coord[np.flatnonzero(template.atom_name == name)[0]]
+                            for name in ("CA", "C", "OXT")
+                        )
+                        v, axis = oxt - c, ca - c
+                        bond = float(np.linalg.norm(v))
+                        angle = float(
+                            np.arccos(
+                                np.clip(np.dot(v, axis) / (bond * np.linalg.norm(axis)), -1.0, 1.0)
+                            )
+                        )
                     # Prune terminal capping atoms not used in internal peptide bonds
                     mask = ~np.isin(template.atom_name, ["OXT", "H2", "H3", "HXT"])
                     template = template[mask]  # type: ignore[index]
@@ -378,6 +396,15 @@ class BatchedGenerator:
                     names = ["N", "CA", "C", "O"]
                     n_atoms = 4
 
+                if is_terminal:
+                    self.terminal_oxygens[current_res_global_idx] = (
+                        current_atom_offset + n_atoms,
+                        float(bond),
+                        float(angle),
+                    )
+                    names = [*names, "OXT"]
+                    n_atoms += 1
+
                 self.atom_names.extend(names)
                 self.residue_indices.extend([current_res_global_idx + 1] * n_atoms)
                 self.atom_chain_ids.extend([chain_id] * n_atoms)
@@ -387,6 +414,44 @@ class BatchedGenerator:
 
         self.total_atoms = current_atom_offset
         self.n_res = current_res_global_idx
+
+    def _place_terminal_oxygens(self, coords: np.ndarray) -> None:
+        """Place each OXT opposite O in the CA-C-O plane, across the batch.
+
+        A free C-terminus has two oxygen atoms attached to the same carbon.
+        The carbon is approximately trigonal planar, so OXT belongs on the
+        opposite side of the CA-C axis from the carbonyl oxygen. Simply
+        retaining the template oxygen after the NeRF walk would not ensure
+        this: the walk independently sets the carbonyl O orientation.
+
+        Decompose the existing C-O vector into axial and perpendicular
+        components relative to C-CA. Normalize the perpendicular component
+        and reverse it for OXT, then apply the desired bond length and angle.
+        This is equivalent to putting the two oxygen dihedrals opposite one
+        another, without having to extract and reconstruct torsion angles.
+
+        The axis and radial vectors have shape (B, 3), so these calculations
+        remain independent for every structure even when drift is enabled.
+        Use the final written CA, C and O positions rather than the idealized
+        walk coordinates in full-atom mode, where template alignment can
+        introduce small differences.
+
+        A separate terminal slot per chain keeps residue and chain metadata
+        aligned with coordinates, including sequences of one residue. Internal
+        residues never receive OXT because their carbonyl carbon is joined to
+        the next residue by a peptide bond. No HXT is introduced here; this
+        change only restores the terminal heavy atom requested by the issue.
+        """
+        for i, (oxt_idx, bond, angle) in self.terminal_oxygens.items():
+            names = self.template_atom_names[i] if self.full_atom else ["N", "CA", "C", "O"]
+            offset = self.offsets[i]
+            ca, c, o = (coords[:, offset + names.index(name)] for name in ("CA", "C", "O"))
+            axis = ca - c
+            axis /= np.linalg.norm(axis, axis=-1, keepdims=True)
+            radial = o - c
+            radial -= np.sum(radial * axis, axis=-1, keepdims=True) * axis
+            radial /= np.linalg.norm(radial, axis=-1, keepdims=True)
+            coords[:, oxt_idx] = c + bond * (np.cos(angle) * axis - np.sin(angle) * radial)
 
     def clear_cache(self) -> None:
         """Explicitly clear template caches to free memory."""
@@ -645,6 +710,8 @@ class BatchedGenerator:
                 if "H" in names_j:
                     fa_coords[:, off_j + names_j.index("H")] = h_j
 
+            self._place_terminal_oxygens(fa_coords)
+
             # Center structures that approach PDB coordinate limits (>500A)
             # (Protects against PDB coordinate field overflow for large ensembles)
             #
@@ -663,18 +730,24 @@ class BatchedGenerator:
                 fa_coords, self.sequence, self.atom_names, self.residue_indices, self.atom_chain_ids
             )
 
+        # Keep the internal NeRF walk at four atoms per residue, then insert
+        # terminal oxygens into the output topology before centering.
+        output_coords = np.empty((b, self.total_atoms, 3))
+        output_coords[:, np.asarray(self.atom_names, dtype=str) != "OXT"] = backbone_coords
+        self._place_terminal_oxygens(output_coords)
+
         # Center backbone structures that approach PDB coordinate limits (>500A)
         # CRITICAL: See maintenance note above regarding parity.
-        any_overflow = np.any(np.abs(backbone_coords) > 500.0, axis=(1, 2))
+        any_overflow = np.any(np.abs(output_coords) > 500.0, axis=(1, 2))
         if np.any(any_overflow):
-            centroids = np.mean(backbone_coords[any_overflow], axis=1, keepdims=True)
-            backbone_coords[any_overflow] -= centroids
+            centroids = np.mean(output_coords[any_overflow], axis=1, keepdims=True)
+            output_coords[any_overflow] -= centroids
 
         # Return the backbone-only ensemble
         return BatchedPeptide(
-            backbone_coords,
+            output_coords,
             self.sequence,
-            ["N", "CA", "C", "O"] * length,
+            self.atom_names,
             self.residue_indices,
             self.atom_chain_ids,
         )

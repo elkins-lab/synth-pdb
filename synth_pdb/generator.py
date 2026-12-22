@@ -71,6 +71,8 @@ from .data import (
     RAMACHANDRAN_PRESETS,
     RAMACHANDRAN_REGIONS,
     ROTAMER_LIBRARY,
+    SSBOND_ANNOTATION_MAX,
+    SSBOND_MIN_SEPARATION,
     STANDARD_AMINO_ACIDS,
     proline_compatible_phi,
     proline_kink_psi,
@@ -332,7 +334,7 @@ def _get_random_sequence(
     try:
         length_int = int(length)
     except (TypeError, ValueError):
-        logger.warning(f"Invalid sequence length: {length}. Returning empty list.")
+        logger.warning("Invalid sequence length: %s. Returning empty list.", length)
         return []
 
     if length_int <= 0:
@@ -375,7 +377,10 @@ def _detect_disulfide_bonds(peptide: struc.AtomArray) -> list:
         peptide: Biotite AtomArray structure
 
     Returns:
-        List of tuples (res_id1, res_id2) representing disulfide bonds
+        List of tuples (res_id1, res_id2) representing disulfide bonds, in
+        residue order. Each residue appears at most once: a cysteine has one SG
+        atom, so where several sulfurs are mutually close the shortest contacts
+        win and the rest are dropped.
 
     Example:
         >>> disulfides = _detect_disulfide_bonds(structure)
@@ -394,7 +399,8 @@ def _detect_disulfide_bonds(peptide: struc.AtomArray) -> list:
     # Get unique residue IDs
     cys_res_ids = np.unique(cys_residues.res_id)
 
-    # Check all pairs of CYS residues
+    # Collect every candidate pair with its distance, then choose between them.
+    candidates: list[tuple[float, int, int]] = []
     for i, res_id1 in enumerate(cys_res_ids):
         for res_id2 in cys_res_ids[i + 1 :]:  # Avoid duplicates
             # Get SG atoms for both residues
@@ -407,13 +413,52 @@ def _detect_disulfide_bonds(peptide: struc.AtomArray) -> list:
                 p2 = sg2[0].coord
                 distance = np.sqrt(np.sum((p1 - p2) ** 2))
 
-                # Check if within disulfide bond range
-                # Minimized structures can be highly strained (especially small cyclic rings),
-                # so we use a generous range [1.5, 4.5] to ensure the SSBOND record is generated
-                # if the physics engine identified a bond or if residues are close enough.
-                if 1.5 <= distance <= 4.5:
-                    disulfides.append((int(res_id1), int(res_id2)))
+                # Check if within disulfide bond range. The window is generous
+                # on purpose: a minimized structure can be strained (small
+                # cyclic rings above all), and annotating a pair the physics
+                # engine is about to pull together is what gives minimization a
+                # restraint to work on. The validator shares these bounds, so
+                # the record it checks is the record generation meant to write.
+                if SSBOND_MIN_SEPARATION <= distance <= SSBOND_ANNOTATION_MAX:
+                    candidates.append((float(distance), int(res_id1), int(res_id2)))
 
+    # EDUCATIONAL NOTE - Why proximity alone is not enough:
+    # =====================================================
+    # Cysteine's SG is divalent in a thiol or disulfide, and one of its two
+    # bonds already goes to CB. The single remaining valence can reach exactly
+    # one partner, which is why a cysteine forms at most one disulfide, and why
+    # a given pair can be bonded only once rather than doubly.
+    #
+    # Proximity is symmetric and makes no such promise: in a compact
+    # structure three or more sulfurs can all sit inside the capture window, and
+    # reporting every close pair would claim two or three bonds from the same
+    # atom. Divalent sulfur cannot do that, so the result would be a structure
+    # no molecule could adopt.
+    #
+    # Resolving it is the assignment problem on a graph whose nodes are sulfurs
+    # and whose edges are candidate bonds, with each node used at most once. We
+    # take the greedy solution: sort by distance and accept a pair only if
+    # neither sulfur is already bonded. Greedy is not guaranteed to minimise the
+    # total distance, but it always yields a valid assignment, and the shortest
+    # contact is the one most likely to be a genuine bond. It is also what the
+    # physics engine does when it perceives bonds for minimization, so the
+    # annotation written here agrees with the topology simulated there.
+    candidates.sort()
+    bonded: set[int] = set()
+    for _distance, res_id1, res_id2 in candidates:
+        if res_id1 in bonded or res_id2 in bonded:
+            logger.debug(
+                "Skipping disulfide %s-%s: a closer partner is already bonded",
+                res_id1,
+                res_id2,
+            )
+            continue
+        bonded.update((res_id1, res_id2))
+        disulfides.append((res_id1, res_id2))
+
+    # Report in residue order, which is what SSBOND records conventionally use,
+    # rather than the distance order the pairs were chosen in.
+    disulfides.sort()
     return disulfides
 
 
@@ -1496,7 +1541,7 @@ def _build_peptide_chains(
                         _RESIDUE_TEMPLATE_CACHE[template_res_name] = fresh_template
                         ref_res_template = fresh_template.copy()
                     except KeyError:
-                        logger.warning(f"Residue {res_name} not found in Biotite info, skipping.")
+                        logger.warning("Residue %s not found in Biotite info, skipping.", res_name)
                         continue
 
                 # Remove terminal atoms
@@ -1638,7 +1683,7 @@ def _build_peptide_chains(
         # Only do this if the chain itself is large enough to risk overflow.
         if current_chain_array.array_length() > 0:
             if np.any(np.abs(current_chain_array.coord) > 500.0):
-                logger.info(f"Chain {chain_id} coordinates approach PDB limits. Centering.")
+                logger.info("Chain %s coordinates approach PDB limits. Centering.", chain_id)
                 chain_centroid = np.mean(current_chain_array.coord, axis=0)
                 current_chain_array.coord -= chain_centroid
 
@@ -1841,8 +1886,8 @@ def _do_energy_minimization(
 
             if equilibrate:
                 logger.info(
-                    f"Running MD Equilibration ({equilibrate_steps} steps). "
-                    "This includes minimization."
+                    "Running MD Equilibration (%s steps). This includes minimization.",
+                    equilibrate_steps,
                 )
                 success = minimizer.equilibrate(
                     input_path,
@@ -1953,12 +1998,12 @@ def _do_energy_minimization(
                     atomic_and_ter_content = "\n".join(patched_lines) + "\n"
 
             except Exception as ptm_err:
-                logger.warning(f"Failed to restore non-standard names: {ptm_err}")
+                logger.warning("Failed to restore non-standard names: %s", ptm_err)
 
             return atomic_and_ter_content, peptide
 
     except Exception as e:
-        logger.error(f"Error during minimization workflow: {e}")
+        logger.error("Error during minimization workflow: %s", e)
         return None, peptide
 
 
@@ -2438,7 +2483,7 @@ def generate_pdb_content(
             )
 
     if seed is not None and str(seed) != "<no value>":
-        logger.info(f"Setting random seed to {seed} for reproducibility.")
+        logger.info("Setting random seed to %s for reproducibility.", seed)
         random.seed(seed)
         np.random.seed(seed)
 
@@ -2703,7 +2748,7 @@ class PeptideResult:
 
             # Defensive check for empty or invalid content
             if not content_str or ("ATOM" not in content_str and "HETATM" not in content_str):
-                logger.error(f"PeptideResult ({self.format}) contains no atomic data.")
+                logger.error("PeptideResult (%s) contains no atomic data.", self.format)
                 self._structure = struc.AtomArray(0)
                 return self._structure
 

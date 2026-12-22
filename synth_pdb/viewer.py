@@ -57,7 +57,7 @@ def view_structure_in_browser(
 
     """
     try:
-        logger.info(f"Opening 3D viewer for {filename}")
+        logger.info("Opening 3D viewer for %s", filename)
 
         # Generate HTML with embedded 3Dmol.js viewer
         html = _create_3dmol_html(
@@ -74,10 +74,10 @@ def view_structure_in_browser(
         # Open in default browser
         webbrowser.open(f"file://{temp_path}")
 
-        logger.info(f"3D viewer opened in browser: {temp_path}")
+        logger.info("3D viewer opened in browser: %s", temp_path)
 
     except Exception as e:
-        logger.error(f"Failed to open 3D viewer: {e}")
+        logger.error("Failed to open 3D viewer: %s", e)
         raise
 
 
@@ -792,7 +792,7 @@ def _find_ssbonds(pdb_content: str) -> list:
                     continue
         return ssbonds
     except Exception as e:
-        logger.warning(f"Could not parse SSBOND records: {e}")
+        logger.warning("Could not parse SSBOND records: %s", e)
         return []
 
 
@@ -890,7 +890,7 @@ def _find_hbonds(pdb_content: str) -> list:
         return hbonds
 
     except Exception as e:
-        logger.warning(f"Could not calculate H-bonds: {e}\n{traceback.format_exc()}")
+        logger.warning("Could not calculate H-bonds: %s\n%s", e, traceback.format_exc())
         return []
 
 
@@ -918,5 +918,5 @@ def _find_conects(pdb_content: str) -> list:
                     continue
         return conects
     except Exception as e:
-        logger.warning(f"Could not parse CONECT records: {e}")
+        logger.warning("Could not parse CONECT records: %s", e)
         return []
