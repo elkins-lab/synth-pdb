@@ -2,8 +2,14 @@
 """Static usability checks for the tutorial notebooks.
 
 These catch the failures that notebook *execution* does not: a 3D viewer that
-is built but never displayed still runs without error, and an unexecuted
-notebook renders on the docs site as code with no figures at all.
+is built but never displayed still runs without error, and a notebook
+committed with outputs keeps showing them after the code has moved on.
+
+Outputs are never committed. The docs workflow executes the notebooks in
+.github/rendered-notebooks.txt in its own checkout before building the site,
+and the rest publish as code with a Colab badge (see issue #64). A stored
+output in the repository is therefore always stale or accidental, so it is
+an error.
 
 Usage:
     python scripts/check_notebook_usability.py [paths...]
@@ -23,9 +29,6 @@ DEFAULT_GLOBS = ("docs/tutorials/*.ipynb", "examples/**/*.ipynb")
 
 # `view = py3Dmol.view(...)`: captures the name the viewer is bound to.
 VIEWER_ASSIGNMENT = re.compile(r"^\s*(\w+)\s*=\s*py3Dmol\.view\(", re.MULTILINE)
-
-# Notebooks whose cells legitimately have no output (pure setup/install docs).
-ALLOW_NO_OUTPUT: set[str] = set()
 
 
 def _source(cell: dict) -> str:
@@ -102,26 +105,19 @@ def check_notebook(path: Path) -> list[tuple[str, str, str]]:
             ("warning", "viewer-hard-import", "imports py3Dmol with no ImportError fallback")
         )
 
-    # Unexecuted notebooks render on the docs site as code with no figures.
-    # Every examples/ notebook is published, via the docs/tutorials symlinks.
-    if path.name not in ALLOW_NO_OUTPUT:
-        with_output = sum(1 for _, _, c in cells if c.get("outputs"))
-        if cells and with_output == 0:
-            found.append(
-                (
-                    "error",
-                    "no-stored-output",
-                    f"no outputs stored in any of {len(cells)} code cells",
-                )
+    # Committed outputs go stale against the code they document, and the
+    # docs build regenerates them for the notebooks that are rendered.
+    with_output = [i for i, _, c in cells if c.get("outputs")]
+    if with_output:
+        found.append(
+            (
+                "error",
+                "stored-output",
+                f"outputs committed in {len(with_output)} code cell(s) "
+                f"({', '.join(str(i) for i in with_output)}); clear them with "
+                "`jupyter nbconvert --clear-output --inplace`",
             )
-        elif cells and with_output < len(cells) // 2:
-            found.append(
-                (
-                    "warning",
-                    "partial-output",
-                    f"only {with_output}/{len(cells)} code cells have stored output",
-                )
-            )
+        )
 
     return found
 

@@ -1,4 +1,4 @@
-"""Tests for the viewer-never-shown check in scripts/check_notebook_usability.py."""
+"""Tests for scripts/check_notebook_usability.py."""
 
 from __future__ import annotations
 
@@ -20,17 +20,18 @@ BUILD = (
 )
 
 
-def _notebook(tmp_path: Path, *cells: tuple[str, str]) -> Path:
+def _cell(kind: str, src: str, outputs: list[dict] | None = None) -> dict:
+    if kind != "code":
+        return {"cell_type": kind, "source": src, "metadata": {}}
+    return {"cell_type": "code", "source": src, "metadata": {}, "outputs": outputs or []}
+
+
+def _notebook(tmp_path: Path, *cells: tuple[str, str] | dict) -> Path:
     path = tmp_path / "nb.ipynb"
     path.write_text(
         json.dumps(
             {
-                "cells": [
-                    {"cell_type": kind, "source": src, "metadata": {}, "outputs": []}
-                    if kind == "code"
-                    else {"cell_type": kind, "source": src, "metadata": {}}
-                    for kind, src in cells
-                ],
+                "cells": [c if isinstance(c, dict) else _cell(*c) for c in cells],
                 "metadata": {},
                 "nbformat": 4,
                 "nbformat_minor": 5,
@@ -79,3 +80,34 @@ def test_show_before_build_does_not_count(tmp_path: Path) -> None:
 def test_other_viewer_shown_later_does_not_count(tmp_path: Path) -> None:
     path = _notebook(tmp_path, ("code", BUILD), ("code", "other_view.show()\n"))
     assert _never_shown(path) == ["cell 0: py3Dmol view is built but never shown"]
+
+
+STREAM = {"output_type": "stream", "name": "stdout", "text": ["hello\n"]}
+
+
+def _codes(path: Path) -> dict[str, str]:
+    return {code: msg for _, code, msg in usability.check_notebook(path)}
+
+
+def test_notebook_without_outputs_passes(tmp_path: Path) -> None:
+    """Code-only is the intended state: the docs build supplies any outputs."""
+    path = _notebook(tmp_path, ("markdown", "# Title"), ("code", "x = 1\n"))
+    assert usability.check_notebook(path) == []
+
+
+def test_committed_outputs_are_an_error(tmp_path: Path) -> None:
+    path = _notebook(
+        tmp_path,
+        _cell("code", "print('hello')\n", [STREAM]),
+        ("code", "x = 1\n"),
+        _cell("code", "print('again')\n", [STREAM]),
+    )
+    levels = {code: level for level, code, _ in usability.check_notebook(path)}
+    assert levels == {"stored-output": "error"}
+    assert "2 code cell(s) (0, 2)" in _codes(path)["stored-output"]
+
+
+def test_old_output_rules_are_gone(tmp_path: Path) -> None:
+    """The pre-#69 rules asked for outputs; neither may come back."""
+    path = _notebook(tmp_path, ("code", "x = 1\n"), ("code", "y = 2\n"))
+    assert {"no-stored-output", "partial-output"}.isdisjoint(_codes(path))
