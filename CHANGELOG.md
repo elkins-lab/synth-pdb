@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-22
+
+### Upgrade notes
+- **Some seeded output changes.** The same seed and settings can give
+  different files from 2.5.0 in these cases:
+  - Batched peptide structures contain one additional atom (`OXT`) per chain,
+    in both backbone-only and full-atom modes. This also changes the atom
+    count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
+  - A compact cluster of three or more cysteines yields fewer `SSBOND`
+    records, because each cysteine now forms at most one disulfide.
+  - Multi-chain structures generated with `cap_termini=True` get ACE and NME
+    caps on every chain, not just chain A.
+  - Distances and angles from `compute_6d_orientations` change for residues
+    without a C-beta, such as glycine.
+  - The bundled quality classifier was retrained, so quality scores can change
+    for the same structure.
+- **`synth_pdb.data.RAMACHANDRAN_POLYGONS` is gone.** Use
+  `PDBValidator.get_ramachandran_statistics()` to classify phi/psi against the
+  Top8000 contours.
+- **`validate_all()` now checks `SSBOND` records,** so `--guarantee-valid` and
+  `--best-of-N` can reject structures that 2.5.0 accepted.
+- The web demo and the `gui` extra now need Streamlit 1.40 or later.
+
 ### Added
 - **`PDBValidator.validate_disulfides()`** checks that `SSBOND` records describe
   disulfides a molecule could have. Cysteine's SG is divalent and one bond is
@@ -46,11 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   style and colour controls, and validation, NMR data and the reproduce command are
   tabs below it. The stress tests moved to the sidebar's **Start from** menu. The demo
   and the `gui` extra now need Streamlit 1.40 or later.
-
-### Upgrade notes
-- Batched peptide structures now contain one additional atom (`OXT`) per
-  chain, in both backbone-only and full-atom modes. This also changes the
-  atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
 
 ### Removed
 - **`synth_pdb.data.RAMACHANDRAN_POLYGONS`** and the private
