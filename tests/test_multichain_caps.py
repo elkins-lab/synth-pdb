@@ -1,6 +1,7 @@
 """Terminal caps must belong to and be positioned on each peptide chain."""
 
 import io
+import logging
 from typing import cast
 
 import biotite.structure.io.pdb as pdb
@@ -40,3 +41,30 @@ def test_caps_keep_non_a_chain_identifier() -> None:
     assert set(capped.chain_id) == {"Z"}
     assert capped.res_name[0] == "ACE"
     assert capped.res_name[-1] == "NME"
+
+
+@pytest.mark.slow
+def test_capped_multichain_structure_minimizes(caplog: pytest.LogCaptureFixture) -> None:
+    """Minimization must succeed, not fall back to the unminimized structure.
+
+    Before each chain was capped on its own, the NME cap that belonged to chain A
+    was written after chain B. OpenMM then found no template for chain A's last
+    residue, minimization failed, and generate_pdb_content logged an error and
+    returned the unminimized structure, so the output alone did not show it.
+    """
+    with caplog.at_level(logging.WARNING):
+        text = cast(
+            str,
+            generate_pdb_content(
+                sequence_str="ACDEFG:KLMNPQ", seed=1, cap_termini=True, minimize_energy=True
+            ),
+        )
+
+    failures = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert failures == []
+
+    atoms = pdb.PDBFile.read(io.StringIO(text)).get_structure(model=1)
+    for chain_id in ("A", "B"):
+        names = atoms[atoms.chain_id == chain_id].res_name
+        assert names[0] == "ACE"
+        assert names[-1] == "NME"
