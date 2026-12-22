@@ -27,7 +27,6 @@ wheels/
 .installed.cfg
 *.egg
 MANIFEST
-bioconda_recipe/
 publish.sh
 *.tgz
 artifacts/publication_figures/
