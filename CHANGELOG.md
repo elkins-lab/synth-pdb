@@ -99,6 +99,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   makes `--minimize` work on capped multi-chain structures: OpenMM found no
   template for the residue left before the misplaced NME, so minimization
   failed and generation silently returned the unminimized structure.
+- **The `--visualize` viewer showed placeholder tags as text.** Its title and
+  buttons read `[DNA]`, `[GHOST]`, `[RESTRAINTS]` and `[RESET]` (the Toggle Spin
+  button was labelled `[RESET]` too), left over from replacing the source's emoji
+  with ASCII. The labels are now plain text.
 
 ## [2.5.0] - 2026-12-13
 
