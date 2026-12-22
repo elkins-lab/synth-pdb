@@ -43,6 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chain, in both backbone-only and full-atom modes. This also changes the
   atom count of ensembles returned by `PeptideGenerator.generate_ensemble()`.
 
+### Removed
+- **`synth_pdb.data.RAMACHANDRAN_POLYGONS`** and the private
+  `PDBValidator._is_point_in_polygon` helper. Nothing has used them since the
+  quality filter moved to the Top8000 contours (#53); use
+  `PDBValidator.get_ramachandran_statistics()` to classify phi/psi.
+
 ### Fixed
 - **Quality-filter Ramachandran features used the old polygons** (#53). The
   validator has judged phi/psi against MolProbity's residue-specific Top8000

@@ -20,7 +20,6 @@ from .data import (
     NEGATIVE_AMINO_ACIDS,
     POLAR_UNCHARGED_AMINO_ACIDS,
     POSITIVE_AMINO_ACIDS,
-    RAMACHANDRAN_POLYGONS,
     SSBOND_ANNOTATION_MAX,
     SSBOND_BONDED_MAX,
     SSBOND_MIN_SEPARATION,
@@ -932,29 +931,6 @@ class PDBValidator:
                                 f"C-N-CA angle ({actual_angle:.2f}deg) deviates from standard ({expected_angle:.2f}deg) "
                                 f"by more than {tolerance}deg. Actual: {actual_angle:.2f}"
                             )
-
-    @staticmethod
-    def _is_point_in_polygon(
-        point: tuple[float, float], polygon: list[tuple[float, float]]
-    ) -> bool:
-        """Ray-casting algorithm to check if a point is inside a polygon.
-        Polygon is defined by a list of (x, y) tuples.
-        """
-        x, y = point
-        n = len(polygon)
-        inside = False
-        p1x, p1y = polygon[0]
-        for i in range(n + 1):
-            p2x, p2y = polygon[i % n]
-            if y > min(p1y, p2y):
-                if y <= max(p1y, p2y):
-                    if x <= max(p1x, p2x):
-                        if p1y != p2y:
-                            xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
-                        if p1x == p2x or x <= xinters:
-                            inside = not inside
-            p1x, p1y = p2x, p2y
-        return inside
 
     def calculate_all_phi_psi(self) -> dict[int, tuple[float, float]]:
         """Calculates (Phi, Psi) pairs for all residues where both are defined.
