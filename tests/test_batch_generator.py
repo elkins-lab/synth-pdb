@@ -72,8 +72,8 @@ class TestBatchedGenerator(unittest.TestCase):
         n_batch = 10
         bg = BatchedGenerator("ALA-GLY", n_batch=n_batch)
         batch = bg.generate_batch()
-        # 2 residues * 4 backbone atoms = 8 atoms
-        self.assertEqual(batch.coords.shape, (n_batch, 8, 3))
+        # 2 residues * 4 backbone atoms + terminal OXT = 9 atoms
+        self.assertEqual(batch.coords.shape, (n_batch, 9, 3))
 
     @unittest.skipIf(BatchedGenerator is None, "BatchedGenerator not yet implemented")
     def test_full_atom_batch(self):

@@ -20,6 +20,8 @@ import os
 
 import numpy as np
 
+from ._logging import DefaultFormat
+
 # Constants
 # SSBOND_CAPTURE_RADIUS determines the maximum distance (in Angstroms) between two Sulfur atoms
 # for them to be considered as a potential disulfide bond.
@@ -123,7 +125,9 @@ if HAS_OPENMM:
                 except (KeyError, TypeError, RuntimeError):
                     energy = 0.0
                 logger.debug(
-                    f"Physics: Minimization Iteration {iteration} | Energy: {energy:.4f} kJ/mol"
+                    "Physics: Minimization Iteration %s | Energy: %.4f kJ/mol",
+                    iteration,
+                    energy,
                 )
             return False  # Continue minimization
 else:
@@ -236,7 +240,7 @@ class EnergyMinimizer:
             and solvent_model not in valid_implicit
             and not hasattr(app, str(solvent_model).split(".")[-1])
         ):
-            logger.warning(f"Unknown solvent model '{solvent_model}'. Defaulting to 'explicit'.")
+            logger.warning("Unknown solvent model '%s'. Defaulting to 'explicit'.", solvent_model)
             solvent_model = "explicit"
 
         if box_size <= 0:
@@ -244,9 +248,10 @@ class EnergyMinimizer:
 
         if solvent_model == "explicit" and box_size <= 1.0:
             logger.warning(
-                f"Explicit solvent box_size ({box_size} nm) is dangerously small. "
-                f"OpenMM requires the box to be at least twice the nonbonded cutoff (1.0 nm). "
-                f"Increasing box_size to 1.1 nm to prevent NonbondedForce creation errors."
+                "Explicit solvent box_size (%s nm) is dangerously small. "
+                "OpenMM requires the box to be at least twice the nonbonded cutoff (1.0 nm). "
+                "Increasing box_size to 1.1 nm to prevent NonbondedForce creation errors.",
+                DefaultFormat(box_size),
             )
             box_size = 1.1
 
@@ -259,9 +264,10 @@ class EnergyMinimizer:
         self.seed = seed
         if seed is not None and platform_name and platform_name not in _DETERMINISTIC_PLATFORMS:
             logger.warning(
-                f"A seed was given but platform '{platform_name}' is not bit-for-bit "
+                "A seed was given but platform '%s' is not bit-for-bit "
                 "deterministic; minimized coordinates may differ between runs. "
-                "Use the CPU platform for reproducible physics."
+                "Use the CPU platform for reproducible physics.",
+                platform_name,
             )
 
         # Flatten forcefield files list
@@ -299,13 +305,13 @@ class EnergyMinimizer:
             if not disable_cache:
                 ff_key = tuple(sorted(ff_files))
                 if ff_key not in _FORCEFIELD_CACHE:
-                    logger.debug(f"Loading ForceField: {ff_key}")
+                    logger.debug("Loading ForceField: %s", ff_key)
                     _FORCEFIELD_CACHE[ff_key] = app.ForceField(*ff_files)
                 self.forcefield = _FORCEFIELD_CACHE[ff_key]
             else:
                 self.forcefield = app.ForceField(*ff_files)
         except Exception as e:
-            logger.error(f"Failed to load forcefield: {e}")
+            logger.error("Failed to load forcefield: %s", e)
             raise
 
     def minimize(
@@ -592,7 +598,8 @@ class EnergyMinimizer:
                     for arg in ["implicitSolvent"]:
                         if arg in msg and arg in kwargs:
                             logger.warning(
-                                f"Forcefield does not support {arg}. Retrying without it and suppressing for future calls..."
+                                "Forcefield does not support %s. Retrying without it and suppressing for future calls...",
+                                arg,
                             )
                             self._suppressed_args.add(arg)
                             del kwargs[arg]
@@ -602,7 +609,8 @@ class EnergyMinimizer:
                 if "No template found" in msg and modeller is not None:
                     try:
                         logger.warning(
-                            f"Template mismatch: {msg}. Attempting re-protonation repair..."
+                            "Template mismatch: %s. Attempting re-protonation repair...",
+                            msg,
                         )
                         # Strip and re-add hydrogens
                         h_atoms = [
@@ -617,7 +625,7 @@ class EnergyMinimizer:
                         current_pos = modeller.positions
                         return cast(tuple[Any, Any, Any], _try_create(current_topo, **kwargs))
                     except Exception as repair_e:
-                        logger.warning(f"Repair failed: {repair_e}")
+                        logger.warning("Repair failed: %s", repair_e)
 
                 raise e
 
@@ -625,7 +633,8 @@ class EnergyMinimizer:
             return cast(tuple[Any, Any, Any], _try_create(current_topo, **sys_kwargs))
         except Exception as final_e:
             logger.warning(
-                f"Robust system creation failed, final fallback to no constraints: {final_e}"
+                "Robust system creation failed, final fallback to no constraints: %s",
+                final_e,
             )
             sys = self.forcefield.createSystem(
                 current_topo,
@@ -783,7 +792,7 @@ class EnergyMinimizer:
                     # hetatm_lines and re-append them after minimization.
                     if res_name_upper in ["ZN", "FE", "MG", "CA", "NA", "CL"]:
                         hetatm_lines.append(line)
-                        logger.info(f"Restoring lost HETATM: {res_name_upper}")
+                        logger.info("Restoring lost HETATM: %s", res_name_upper)
                         continue
                     if res_name in ptm_map:
                         new_name = ptm_map[res_name]
@@ -835,7 +844,10 @@ class EnergyMinimizer:
             if bonds_to_remove:
                 new_bonds = [b for b in topology._bonds if b not in bonds_to_remove]
                 topology._bonds = new_bonds
-                logger.info(f"Surgically removed {len(bonds_to_remove)} cyclic head-to-tail bonds.")
+                logger.info(
+                    "Surgically removed %s cyclic head-to-tail bonds.",
+                    len(bonds_to_remove),
+                )
             else:
                 logger.debug("No cyclic bonds found in topology to remove.")
 
@@ -922,12 +934,15 @@ class EnergyMinimizer:
                 n_s = next((a for a in res2.atoms() if a.name == "N"), None)
                 if c_s and n_s and frozenset([c_s.index, n_s.index]) not in existing_bonds:
                     logger.debug(
-                        f"Stitching missing backbone bond: "
-                        f"{res1.name}{res1.id} -> {res2.name}{res2.id}"
+                        "Stitching missing backbone bond: %s%s -> %s%s",
+                        res1.name,
+                        res1.id,
+                        res2.name,
+                        res2.id,
                     )
                     modeller.topology.addBond(c_s, n_s)
         except Exception as e:
-            logger.warning(f"Robust stitching failed: {e}")
+            logger.warning("Robust stitching failed: %s", e)
 
         # Hydrogen stripping
         added_bonds: list = []
@@ -941,7 +956,7 @@ class EnergyMinimizer:
                     ]
                 )
             except Exception as e:
-                logger.debug(f"H deletion failed: {e}")
+                logger.debug("H deletion failed: %s", e)
 
         # EDUCATIONAL NOTE - The SSBOND Capture Radius:
         # ---------------------------------------------
@@ -985,7 +1000,7 @@ class EnergyMinimizer:
                 bonded_indices.add(r1.index)
                 bonded_indices.add(r2.index)
         except Exception as e:
-            logger.warning(f"SSBOND failed: {e}")
+            logger.warning("SSBOND failed: %s", e)
 
         # EDUCATIONAL NOTE - Salt Bridges & Electrostatics:
         # -------------------------------------------------
@@ -1061,7 +1076,8 @@ class EnergyMinimizer:
                 try:
                     salt_bridges = find_salt_bridges(b_struc, cutoff=5.0)
                     logger.info(
-                        f"DEBUG: Found {len(salt_bridges) if salt_bridges else 0} salt bridges"
+                        "DEBUG: Found %s salt bridges",
+                        len(salt_bridges) if salt_bridges else 0,
                     )
                     if salt_bridges:
                         for br in salt_bridges:
@@ -1072,9 +1088,9 @@ class EnergyMinimizer:
                                     (atom_lookup[key_a], atom_lookup[key_b], br["distance"] / 10.0)
                                 )
                 except Exception as e:
-                    logger.debug(f"Internal salt bridge detection failed: {e}")
+                    logger.debug("Internal salt bridge detection failed: %s", e)
         except Exception as e:
-            logger.warning(f"Metadata/SaltBridge detection failed: {e}")
+            logger.warning("Metadata/SaltBridge detection failed: %s", e)
 
         # EDUCATIONAL NOTE - Why Add Hydrogens?
         # X-ray crystallography often doesn't resolve hydrogen atoms because they
@@ -1104,11 +1120,14 @@ class EnergyMinimizer:
                         if c_at and n_at:
                             modeller.topology.addBond(c_at, n_at)
                             logger.info(
-                                f"Welded cyclic link in Topology: "
-                                f"{res_n.name}{res_n.id} -> {res1.name}{res1.id}"
+                                "Welded cyclic link in Topology: %s%s -> %s%s",
+                                res_n.name,
+                                res_n.id,
+                                res1.name,
+                                res1.id,
                             )
                 except Exception as e:
-                    logger.debug(f"Pre-hydrogen cyclic welding failed: {e}")
+                    logger.debug("Pre-hydrogen cyclic welding failed: %s", e)
 
                 modeller.addHydrogens(pH=7.0, platform=self._hydrogen_platform())
 
@@ -1128,10 +1147,11 @@ class EnergyMinimizer:
                         if to_delete:
                             modeller.delete(to_delete)
                             logger.info(
-                                f"Purged {len(to_delete)} terminal atoms for cyclic closure."
+                                "Purged %s terminal atoms for cyclic closure.",
+                                len(to_delete),
                             )
                 except Exception as e:
-                    logger.debug(f"Cyclic atom purge failed: {e}")
+                    logger.debug("Cyclic atom purge failed: %s", e)
             else:
                 modeller.addHydrogens(self.forcefield, pH=7.0, platform=self._hydrogen_platform())
 
@@ -1213,7 +1233,8 @@ class EnergyMinimizer:
             current_constraints = None if cyclic else app.HBonds
             if self.solvent_model == "explicit":
                 logger.info(
-                    f"Adding explicit solvent (TIP3P water) with a {self.box_size} padding..."
+                    "Adding explicit solvent (TIP3P water) with a %s padding...",
+                    self.box_size,
                 )
                 modeller.addSolvent(
                     self.forcefield,
@@ -1237,7 +1258,7 @@ class EnergyMinimizer:
                     topology, current_constraints, modeller=modeller, cyclic=cyclic
                 )
         except Exception as e:
-            logger.error(f"Initial system creation failed despite robustness. Error: {e}")
+            logger.error("Initial system creation failed despite robustness. Error: %s", e)
             system = self.forcefield.createSystem(
                 topology, nonbondedMethod=app.NoCutoff, constraints=None
             )
@@ -1271,8 +1292,11 @@ class EnergyMinimizer:
                     ats_first = list(res1.atoms())
                     ats_last = list(res_n.atoms())
                     logger.info(
-                        f"Ghosting entire residues {res1.name}{res1.id} and "
-                        f"{res_n.name}{res_n.id} for closure."
+                        "Ghosting entire residues %s%s and %s%s for closure.",
+                        res1.name,
+                        res1.id,
+                        res_n.name,
+                        res_n.id,
                     )
                     for a1 in ats_first:
                         for a2 in ats_last:
@@ -1308,7 +1332,7 @@ class EnergyMinimizer:
 
                 logger.info("Excised non-bonded interactions between termini for cyclic closure.")
             except Exception as e:
-                logger.warning(f"Failed to excise terminal interactions: {e}")
+                logger.warning("Failed to excise terminal interactions: %s", e)
 
         # Coordination restraints
         if coordination_restraints:
@@ -1381,8 +1405,11 @@ class EnergyMinimizer:
                 if real_residues:
                     r_first, r_last = real_residues[0], real_residues[-1]
                     logger.info(
-                        f"CYCLIC: Termini identified as "
-                        f"{r_first.name}{r_first.id} and {r_last.name}{r_last.id}"
+                        "CYCLIC: Termini identified as %s%s and %s%s",
+                        r_first.name,
+                        r_first.id,
+                        r_last.name,
+                        r_last.id,
                     )
                     for a in r_first.atoms():
                         if a.name == "N":
@@ -1392,11 +1419,11 @@ class EnergyMinimizer:
                         if a.name == "C":
                             c_idx = a.index
                             break
-                    logger.info(f"CYCLIC: Indices: N={n_idx}, C={c_idx}")
+                    logger.info("CYCLIC: Indices: N=%s, C=%s", n_idx, c_idx)
 
                 if n_idx != -1 and c_idx != -1:
                     pull_force.addBond(n_idx, c_idx, [0.133 * unit.nanometers])
-                    logger.info(f"Added massive cyclic pull force: {n_idx} -- {c_idx}")
+                    logger.info("Added massive cyclic pull force: %s -- %s", n_idx, c_idx)
 
                     # GHOSTING THE TOPOLOGICAL BOND:
                     # Since we welded the ring in the topology for templates,
@@ -1499,7 +1526,7 @@ class EnergyMinimizer:
         elif self.platform_name:
             try:
                 platform = mm.Platform.getPlatformByName(self.platform_name)
-                logger.info(f"Using Explicit OpenMM Platform: {self.platform_name}")
+                logger.info("Using Explicit OpenMM Platform: %s", self.platform_name)
                 if self.seed is not None and self.platform_name == "CPU":
                     props["Threads"] = "1"
                 if self.precision:
@@ -1514,7 +1541,7 @@ class EnergyMinimizer:
             # Use cached auto-detected platform
             platform = _BEST_PLATFORM_CACHE["platform"]
             props = _BEST_PLATFORM_CACHE["props"].copy()
-            logger.debug(f"Using Cached OpenMM Platform: {platform.getName()}")
+            logger.debug("Using Cached OpenMM Platform: %s", platform.getName())
         else:
             # Fallback auto-detection logic
             #
@@ -1555,7 +1582,7 @@ class EnergyMinimizer:
                     props = temp_props
                     _BEST_PLATFORM_CACHE["platform"] = platform
                     _BEST_PLATFORM_CACHE["props"] = props.copy()
-                    logger.info(f"Using Auto-detected OpenMM Platform: {name}")
+                    logger.info("Using Auto-detected OpenMM Platform: %s", name)
                     break
                 except Exception:
                     continue
@@ -1568,7 +1595,9 @@ class EnergyMinimizer:
                     # If user explicitly asked for this, fail
                     raise RuntimeError(f"Failed to initialize simulation on {name}: {e}")
                 logger.warning(
-                    f"Failed to initialize {platform.getName()}, falling back to CPU: {e}"
+                    "Failed to initialize %s, falling back to CPU: %s",
+                    platform.getName(),
+                    e,
                 )
                 platform = None
                 # Create a fresh integrator and system as they might be tainted by the failed call
@@ -1682,7 +1711,7 @@ class EnergyMinimizer:
                                 final_topology = mod_modeller.topology
                                 final_positions = mod_modeller.positions
                 except Exception as e:
-                    logger.warning(f"Macrocycle cleanup failed: {e}")
+                    logger.warning("Macrocycle cleanup failed: %s", e)
 
             if len(final_positions) == 0:
                 logger.error("OpenMM returned empty positions! Topology might be corrupted.")
@@ -1798,7 +1827,7 @@ class EnergyMinimizer:
                 if hetatm_lines:
                     for line in hetatm_lines:
                         res_name = line[17:20].strip().upper()
-                        logger.debug(f"Appending restored HETATM: {res_name}")
+                        logger.debug("Appending restored HETATM: %s", res_name)
                         final_lines.append(line.strip())
 
                 final_lines.append("END")
@@ -1854,7 +1883,7 @@ class EnergyMinimizer:
         structure: Any | None = None,
     ) -> float | None:
         """Simulation engine proper; ``_run_simulation`` adds seeding around it."""
-        logger.info(f"Processing physics for {input_path} (cyclic={cyclic})...")
+        logger.info("Processing physics for %s (cyclic=%s)...", input_path, cyclic)
 
         # Initialize OpenMM objects to None for reliable cleanup in 'finally' block
         modeller = None
@@ -1929,7 +1958,11 @@ class EnergyMinimizer:
                 return float(state.getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole))
 
             # -- Stage 4: Minimization / equilibration -----------------------
-            logger.info(f"Minimizing (Tolerance={tolerance} kJ/mol, MaxIter={max_iterations})...")
+            logger.info(
+                "Minimizing (Tolerance=%s kJ/mol, MaxIter=%s)...",
+                DefaultFormat(tolerance),
+                max_iterations,
+            )
             if cyclic or added_bonds or salt_bridge_restraints:
                 # EDUCATIONAL NOTE - Why only macrocycles get the tight tolerance:
                 # Disulfides and salt bridges are held by restraints, so they use
@@ -2026,7 +2059,7 @@ class EnergyMinimizer:
                                 reporter=reporter,
                             )
                     except Exception as e:
-                        logger.debug(f"Thermal jiggling failed (likely mocked): {e}")
+                        logger.debug("Thermal jiggling failed (likely mocked): %s", e)
 
                     logger.info("Iterative Closure: Reinforcing pull force and refining geometry.")
                     simulation.minimizeEnergy(
@@ -2080,8 +2113,9 @@ class EnergyMinimizer:
                 val_energy = float(final_energy)
                 if val_energy > 1e6:
                     logger.warning(
-                        f"Health Check Warning: High Potential Energy "
-                        f"({val_energy:.2e} kJ/mol). Structure may contain severe clashes."
+                        "Health Check Warning: High Potential Energy "
+                        "(%.2e kJ/mol). Structure may contain severe clashes.",
+                        val_energy,
                     )
                 if np.isnan(val_energy):
                     logger.error("Health Check Failed: Potential Energy is NaN!")
@@ -2114,7 +2148,7 @@ class EnergyMinimizer:
             return float(final_energy)
 
         except Exception as e:
-            logger.error(f"Simulation failed: {e}", exc_info=True)
+            logger.error("Simulation failed: %s", e, exc_info=True)
             return None
 
         finally:
@@ -2253,7 +2287,9 @@ def simulate_trajectory(
                         f"Failed to initialize simulation on {platform.getName()}: {e}"
                     )
                 logger.warning(
-                    f"Failed to initialize {platform.getName()}, falling back to CPU: {e}"
+                    "Failed to initialize %s, falling back to CPU: %s",
+                    platform.getName(),
+                    e,
                 )
                 platform = None
                 # Reset integrator
@@ -2300,7 +2336,7 @@ def simulate_trajectory(
 
         return trajectory
     except Exception as e:
-        logger.error(f"simulate_trajectory failed: {e}")
+        logger.error("simulate_trajectory failed: %s", e)
         return []
     finally:
         if os.path.exists(temp_pdb):

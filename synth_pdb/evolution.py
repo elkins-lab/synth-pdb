@@ -57,7 +57,7 @@ def calculate_relative_sasa(atom_array: struc.AtomArray) -> np.ndarray:
         # Biotite 0.38+ supports this
         sasa = struc.sasa(atom_array, probe_radius=1.4)  # 1.4A is radius of water molecule
     except Exception as e:
-        logger.warning(f"SASA Check failed ({e}). Falling back to dummy SASA (all exposed).")
+        logger.warning("SASA Check failed (%s). Falling back to dummy SASA (all exposed).", e)
         # Fallback if libraries missing or structure invalid
         residue_count = struc.get_residue_count(atom_array)
         return np.ones(residue_count)
@@ -100,7 +100,9 @@ def calculate_relative_sasa(atom_array: struc.AtomArray) -> np.ndarray:
 
     # Get residue names to look up max
     # We iterate residue starts
-    res_names = [atom_array.res_name[i] for i in struc.get_residue_starts(atom_array)]
+    # str() because biotite yields numpy.str_, which newer numpy stubs type as
+    # an ndarray element rather than a str, so dict.get() would not type-check.
+    res_names = [str(atom_array.res_name[i]) for i in struc.get_residue_starts(atom_array)]
     from .data import ONE_TO_THREE_LETTER_CODE
 
     three_to_one = {v: k for k, v in ONE_TO_THREE_LETTER_CODE.items()}
@@ -137,14 +139,14 @@ def generate_msa_sequences(
     rel_sasa = calculate_relative_sasa(structure)
 
     # Get initial sequence
-    res_names = [structure.res_name[i] for i in struc.get_residue_starts(structure)]
+    res_names = [str(structure.res_name[i]) for i in struc.get_residue_starts(structure)]
     from .data import ONE_TO_THREE_LETTER_CODE
 
     three_to_one = {v: k for k, v in ONE_TO_THREE_LETTER_CODE.items()}
     initial_seq = [three_to_one.get(r, "A") for r in res_names]
 
     msa = []
-    logger.info(f"Simulating evolution for {n_seqs} generations...")
+    logger.info("Simulating evolution for %s generations...", n_seqs)
 
     for _ in range(n_seqs):
         # Start from original (Star phylogeny) or evolve cumulatively?
@@ -180,4 +182,4 @@ def write_msa(sequences: list[str], filename: str) -> None:
         for i, seq in enumerate(sequences):
             f.write(f">seq_{i}\n")
             f.write(f"{seq}\n")
-    logger.info(f"MSA written to {filename}")
+    logger.info("MSA written to %s", filename)

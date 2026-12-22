@@ -21,6 +21,9 @@ from .data import (
     POLAR_UNCHARGED_AMINO_ACIDS,
     POSITIVE_AMINO_ACIDS,
     RAMACHANDRAN_POLYGONS,
+    SSBOND_ANNOTATION_MAX,
+    SSBOND_BONDED_MAX,
+    SSBOND_MIN_SEPARATION,
     VAN_DER_WAALS_RADII,
     rotamer_backbone_class,
 )
@@ -244,7 +247,7 @@ class PDBValidator:
                         }
                     )
                 except (ValueError, IndexError) as e:
-                    logger.warning(f"Could not parse PDB ATOM/HETATM line: {line.strip()} - {e}")
+                    logger.warning("Could not parse PDB ATOM/HETATM line: %s - %s", line.strip(), e)
         return parsed_atoms
 
     def get_atoms(self) -> list[dict[str, Any]]:
@@ -385,7 +388,7 @@ class PDBValidator:
             b_struc_raw = biotite_pdb.PDBFile.read(tmp_io)
             b_struc = b_struc_raw.get_structure(model=1)
         except Exception as e:
-            logger.error(f"SASA calculation failed to parse PDB: {e}")
+            logger.error("SASA calculation failed to parse PDB: %s", e)
             return {"SASA": {}, "mean_hydrophobic_sasa": 0.0, "burial_ratio": 0.0}
 
         # Calculate SASA for all atoms
@@ -479,7 +482,7 @@ class PDBValidator:
                 return float("inf")
             return float(energy)
         except Exception as e:
-            logger.error(f"Energy calculation failed: {e}")
+            logger.error("Energy calculation failed: %s", e)
             return float("inf")
 
     def get_geometric_z_scores(self) -> dict[str, float]:
@@ -1257,7 +1260,7 @@ class PDBValidator:
                         if a_idx < b_idx:
                             pairs.add((a_idx, b_idx))
         except Exception as e:
-            logger.warning(f"Bond perception failed, using backbone bonds only: {e}")
+            logger.warning("Bond perception failed, using backbone bonds only: %s", e)
             pairs = set()
 
         if not pairs:
@@ -1328,7 +1331,7 @@ class PDBValidator:
         - Van der Waals radius overlap check (Debug only).
         Excludes covalently bonded atoms from these checks.
         """
-        logger.info(f"Performing steric clash validation (backbone_only={backbone_only}).")
+        logger.info("Performing steric clash validation (backbone_only=%s).", backbone_only)
 
         if backbone_only:
             backbone_names = {"N", "CA", "C", "O", "OXT"}
@@ -1415,9 +1418,17 @@ class PDBValidator:
                 expected = (vdw1 + vdw2) * vdw_overlap_factor
                 if distance < expected:
                     logger.debug(
-                        f"Steric clash (VdW overlap): Atoms {atom1['atom_name']}-{atom1['residue_number']}-{atom1['chain_id']} "
-                        f"and {atom2['atom_name']}-{atom2['residue_number']}-{atom2['chain_id']} "
-                        f"overlap ({distance:.2f}A < {expected:.2f}A)."
+                        "Steric clash (VdW overlap): Atoms %s-%s-%s "
+                        "and %s-%s-%s "
+                        "overlap (%.2fA < %.2fA).",
+                        atom1["atom_name"],
+                        atom1["residue_number"],
+                        atom1["chain_id"],
+                        atom2["atom_name"],
+                        atom2["residue_number"],
+                        atom2["chain_id"],
+                        distance,
+                        expected,
                     )
 
         if not backbone_only:
@@ -1449,12 +1460,15 @@ class PDBValidator:
 
                     if p1_ca_prev and p2_c_prev and p3_n_curr and p4_ca_curr:
                         logger.debug(
-                            f"Omega dihedral calculation for Chain {chain_id}, Residue {prev_res_num}-{current_res_num}:"
+                            "Omega dihedral calculation for Chain %s, Residue %s-%s:",
+                            chain_id,
+                            prev_res_num,
+                            current_res_num,
                         )
-                        logger.debug(f"  P1 (CA(i-1)):{p1_ca_prev['coords']}")
-                        logger.debug(f"  P2 (C(i-1)): {p2_c_prev['coords']}")
-                        logger.debug(f"  P3 (N(i)):   {p3_n_curr['coords']}")
-                        logger.debug(f"  P4 (CA(i)):  {p4_ca_curr['coords']}")
+                        logger.debug("  P1 (CA(i-1)):%s", p1_ca_prev["coords"])
+                        logger.debug("  P2 (C(i-1)): %s", p2_c_prev["coords"])
+                        logger.debug("  P3 (N(i)):   %s", p3_n_curr["coords"])
+                        logger.debug("  P4 (CA(i)):  %s", p4_ca_curr["coords"])
 
                         omega_angle = self._calculate_dihedral_angle(
                             p1_ca_prev["coords"],  # P1 = CA(i-1)
@@ -1462,7 +1476,7 @@ class PDBValidator:
                             p3_n_curr["coords"],  # P3 = N(i)
                             p4_ca_curr["coords"],  # P4 = CA(i)
                         )
-                        logger.debug(f"  Calculated Omega Angle: {omega_angle:.2f}deg")
+                        logger.debug("  Calculated Omega Angle: %.2fdeg", omega_angle)
 
                         # Check for planarity (close to 180 or 0 degrees)
                         is_trans = abs(abs(omega_angle) - 180.0) < tolerance_deg
@@ -1477,8 +1491,258 @@ class PDBValidator:
                             )
                         else:
                             logger.debug(
-                                f"Peptide bond between {prev_res_num}-{p2_c_prev['residue_name']} and {current_res_num}-{p3_n_curr['residue_name']}: Omega={omega_angle:.2f}deg (planar)"
+                                "Peptide bond between %s-%s and %s-%s: Omega=%.2fdeg (planar)",
+                                prev_res_num,
+                                p2_c_prev["residue_name"],
+                                current_res_num,
+                                p3_n_curr["residue_name"],
+                                omega_angle,
                             )
+
+    @staticmethod
+    def _parse_ssbond_records(pdb_content: str) -> list[tuple[tuple[str, int], tuple[str, int]]]:
+        """Parse SSBOND records into pairs of ``(chain_id, residue_number)``.
+
+        EDUCATIONAL NOTE - Reading SSBOND by column, not by split():
+        ===========================================================
+        PDB is a fixed-column format, not a whitespace-delimited one. A record
+        reads::
+
+            SSBOND   1 CYS A    6    CYS A   11
+                     ^     ^    ^         ^  ^
+                 serial  chain  resSeq  chain resSeq
+
+        ``line.split()`` appears to work until a chain ID runs up against a
+        four-digit residue number, at which point two fields merge into one and
+        the parse silently shifts. Slicing fixed columns cannot drift that way.
+
+        Columns used here, as 0-based Python slices:
+
+        ============  ===========  ==================
+        PDB columns   Slice        Field
+        ============  ===========  ==================
+        16            ``[15]``     chain ID 1
+        18-21         ``[17:21]``  residue number 1
+        30            ``[29]``     chain ID 2
+        32-35         ``[31:35]``  residue number 2
+        ============  ===========  ==================
+
+        Args:
+            pdb_content: PDB text to read SSBOND records from.
+
+        Returns:
+            One ``((chain1, resnum1), (chain2, resnum2))`` tuple per record, in
+            file order. Records too short to hold the fields, or with a
+            non-numeric residue number, are skipped rather than raising: a
+            malformed header should not stop the geometric checks from running.
+        """
+        pairs: list[tuple[tuple[str, int], tuple[str, int]]] = []
+        for line in pdb_content.splitlines():
+            if not line.startswith("SSBOND"):
+                continue
+            if len(line) < 35:
+                logger.debug("Skipping truncated SSBOND record: %r", line)
+                continue
+            try:
+                first = (line[15].strip() or "A", int(line[17:21]))
+                second = (line[29].strip() or "A", int(line[31:35]))
+            except ValueError:
+                logger.debug("Skipping SSBOND record with a non-numeric residue: %r", line)
+                continue
+            pairs.append((first, second))
+        return pairs
+
+    def validate_disulfides(self) -> None:
+        """Validate that SSBOND records describe chemically possible disulfides.
+
+        EDUCATIONAL NOTE - One Partner Per Cysteine, One Bond Per Pair:
+        ==============================================================
+        Cysteine's side chain is -CH2-SH, ending in a single sulfur named SG.
+        In a thiol, and in the disulfide it oxidises to, that sulfur is
+        divalent: it forms two sigma bonds and no more. One of them is already
+        spent on CB, the beta carbon it hangs from. Exactly one valence is
+        therefore left over, and it holds either a hydrogen (reduced cysteine)
+        or the bond to another sulfur (oxidised, a cystine).
+
+        Two consequences follow, and this method checks both:
+
+        1. **At most one disulfide per cysteine.** With a single free valence,
+           SG can reach exactly one partner. A residue named in two records
+           would need two bonds out of that one valence.
+
+        2. **At most one disulfide per pair of cysteines.** A disulfide is a
+           single S-S sigma bond, so naming the same pair twice does not
+           describe a stronger or double linkage; there is no such thing. Both
+           sulfurs are already committed to their CB atoms, so neither has the
+           second free valence an S=S double bond would need. (Diatomic sulfur,
+           S2, does form one, but only because neither atom carries anything
+           else.) A repeated record is therefore a duplicate, not a second bond.
+
+        The divalence above is specific to this functional group, not to sulfur
+        in general: oxidise it further and you get sulfenic, sulfinic and
+        sulfonic acids, where sulfur is bonded three or four times over. Those
+        are different residues with different PDB names, and none of them is a
+        cystine, so none of them is described by an SSBOND record.
+
+        That makes a cysteine appearing in two SSBOND records an impossible
+        structure, not merely an unusual one. It matters because SSBOND records
+        are annotations written alongside the coordinates: nothing in the file
+        format forces them to agree with the geometry, so a generator can emit
+        a set of records that no molecule could satisfy. Downstream tools trust
+        these records for connectivity, stability estimates and topology, and
+        will happily build a graph with an impossible valence.
+
+        This check is intentionally about valence alone. Whether each record
+        also sits at a real bonding distance is a geometric question, covered by
+        ``tests/test_ssbond_geometry.py``.
+
+        Why a violation and not a warning:
+        ``validate_sequence_improbabilities`` reports things that are rare, such
+        as an odd number of cysteines, where a chemist might still accept the
+        structure. An over-coordinated sulfur is not rare, it is wrong, so it
+        belongs with the bond-length and chirality violations that
+        ``--guarantee-valid`` rejects on.
+
+        Structures supplied as an ``AtomArray`` or as pre-parsed atoms carry no
+        SSBOND header, so there is nothing to check and the method returns
+        quietly.
+        """
+        logger.info("Performing disulfide valence validation.")
+
+        if not self.pdb_content:
+            logger.debug("No PDB text available; skipping SSBOND validation.")
+            return
+
+        records = self._parse_ssbond_records(self.pdb_content)
+        if not records:
+            return
+
+        # Map each cysteine to every record naming it, so the message can
+        # report all of its partners at once rather than one pair at a time.
+        partners: dict[tuple[str, int], list[tuple[str, int]]] = {}
+        seen_pairs: set[tuple[tuple[str, int], tuple[str, int]]] = set()
+        for first, second in records:
+            if first == second:
+                # A residue bonded to itself: one sulfur, no second atom.
+                self.violations.append(
+                    f"Disulfide valence violation: Chain {first[0]}, Residue {first[1]} "
+                    "is bonded to itself in an SSBOND record. A disulfide needs two "
+                    "distinct cysteines."
+                )
+                continue
+
+            # The same pair twice is one bond described twice, not two bonds.
+            # Reported on its own, because the partner-count message below would
+            # otherwise call it "2 records (partners: A20, A20)", which reads as
+            # though the residue had two partners when it has one.
+            pair = (min(first, second), max(first, second))
+            if pair in seen_pairs:
+                self.violations.append(
+                    f"Duplicate disulfide record: Chain {pair[0][0]}, Residue {pair[0][1]} "
+                    f"and Chain {pair[1][0]}, Residue {pair[1][1]} are named by more than "
+                    "one SSBOND record. A disulfide is a single S-S bond, so the pair can "
+                    "only be bonded once."
+                )
+                continue
+            seen_pairs.add(pair)
+
+            partners.setdefault(first, []).append(second)
+            partners.setdefault(second, []).append(first)
+
+        for (chain_id, res_num), bonded_to in sorted(partners.items()):
+            if len(bonded_to) <= 1:
+                continue
+            listed = ", ".join(f"{c}{r}" for c, r in sorted(bonded_to))
+            self.violations.append(
+                f"Disulfide valence violation: Chain {chain_id}, Residue {res_num} "
+                f"appears in {len(bonded_to)} SSBOND records (partners: {listed}). "
+                "A cysteine has one SG atom and can form at most one disulfide."
+            )
+
+        self._check_ssbond_against_coordinates(sorted(seen_pairs))
+
+    def _check_ssbond_against_coordinates(
+        self, pairs: list[tuple[tuple[str, int], tuple[str, int]]]
+    ) -> None:
+        """Cross-check SSBOND records against the atoms they claim to bond.
+
+        EDUCATIONAL NOTE - An Annotation Is Not Evidence:
+        ================================================
+        SSBOND lives in the header, the coordinates live in ATOM records, and
+        the format never reconciles them. A record can therefore name a residue
+        that is not a cysteine, one that is absent from the file, or two
+        sulfurs sitting far too far apart to be bonded, and the file still
+        parses. Readers that trust the header then build connectivity that the
+        coordinates contradict.
+
+        Severity is split deliberately:
+
+        - A record naming a missing residue, a non-cysteine, or a residue with
+          no SG atom is a **violation**: the bond it describes cannot exist.
+        - Sulfurs beyond ``SSBOND_ANNOTATION_MAX`` are a **violation**: nothing
+          that far apart is a disulfide under any strain.
+        - Sulfurs between ``SSBOND_BONDED_MAX`` and ``SSBOND_ANNOTATION_MAX``
+          are a **warning**. This band is deliberate elsewhere in the codebase:
+          generation annotates a pair that physics is expected to pull together,
+          so an un-minimized structure legitimately lands here. Calling it a
+          violation would reject structures the generator means to produce.
+        """
+        if not pairs:
+            return
+
+        for first, second in pairs:
+            coords = []
+            for chain_id, res_num in (first, second):
+                residue = self.grouped_atoms.get(chain_id, {}).get(res_num)
+                if residue is None:
+                    self.violations.append(
+                        f"Disulfide record violation: Chain {chain_id}, Residue {res_num} "
+                        "is named by an SSBOND record but is not present in the structure."
+                    )
+                    break
+
+                # Any atom of the residue carries its name; SG may be absent.
+                res_name = next(iter(residue.values()))["residue_name"]
+                if res_name not in ("CYS", "CYX"):
+                    self.violations.append(
+                        f"Disulfide record violation: Chain {chain_id}, Residue {res_num} "
+                        f"is named by an SSBOND record but is {res_name}, not a cysteine."
+                    )
+                    break
+
+                sg = residue.get("SG")
+                if sg is None:
+                    self.violations.append(
+                        f"Disulfide record violation: Chain {chain_id}, Residue {res_num} "
+                        "is named by an SSBOND record but has no SG atom to bond."
+                    )
+                    break
+                coords.append(sg["coords"])
+            else:
+                distance = self._calculate_distance(coords[0], coords[1])
+                where = (
+                    f"Chain {first[0]}, Residue {first[1]} and "
+                    f"Chain {second[0]}, Residue {second[1]}"
+                )
+                if distance > SSBOND_ANNOTATION_MAX:
+                    self.violations.append(
+                        f"Disulfide record violation: {where} are named by an SSBOND "
+                        f"record but their SG atoms are {distance:.2f} A apart, beyond "
+                        f"the {SSBOND_ANNOTATION_MAX:.1f} A a disulfide can span."
+                    )
+                elif distance < SSBOND_MIN_SEPARATION:
+                    self.violations.append(
+                        f"Disulfide record violation: {where} have SG atoms only "
+                        f"{distance:.2f} A apart, closer than the {SSBOND_MIN_SEPARATION:.1f} A "
+                        "minimum for an S-S bond; the sulfurs are fused, not bonded."
+                    )
+                elif distance > SSBOND_BONDED_MAX:
+                    self.warnings.append(
+                        f"Disulfide not yet closed: {where} are named by an SSBOND record "
+                        f"but their SG atoms are {distance:.2f} A apart, longer than the "
+                        f"{SSBOND_BONDED_MAX:.1f} A upper bound for a formed S-S bond. "
+                        "Energy minimization is expected to close it."
+                    )
 
     def validate_sequence_improbabilities(
         self,
@@ -1771,7 +2035,7 @@ class PDBValidator:
             modified_atoms[idx]["coords"] = coords[idx]
 
         if modified_indices:
-            logger.debug(f"Applied vectorized tweaks to {len(modified_indices)} atoms.")
+            logger.debug("Applied vectorized tweaks to %s atoms.", len(modified_indices))
 
         return modified_atoms
 
@@ -1885,8 +2149,11 @@ class PDBValidator:
                 # Skip if any required atoms are missing
                 if not (n_atom and ca_atom and c_atom and cb_atom):
                     logger.debug(
-                        f"Skipping chirality check for Chain {chain_id}, Residue {res_num} {res_name}: "
-                        f"Missing required atoms (N, CA, C, or CB)"
+                        "Skipping chirality check for Chain %s, Residue %s %s: "
+                        "Missing required atoms (N, CA, C, or CB)",
+                        chain_id,
+                        res_num,
+                        res_name,
                     )
                     continue
 
@@ -1940,8 +2207,12 @@ class PDBValidator:
                     )
                 else:
                     logger.debug(
-                        f"Chirality OK: Chain {chain_id}, Residue {res_num} {res_name} "
-                        f"improper dihedral = {improper:.1f}deg ({expected_desc})"
+                        "Chirality OK: Chain %s, Residue %s %s improper dihedral = %.1fdeg (%s)",
+                        chain_id,
+                        res_num,
+                        res_name,
+                        improper,
+                        expected_desc,
                     )
 
     def validate_distance_restraints(
@@ -1963,7 +2234,10 @@ class PDBValidator:
             restraints: List of restraint dicts (index_1, atom_name_1, index_2, atom_name_2, upper_limit).
             tolerance: Added buffer to the upper limit in Angstroms (default 0.5).
         """
-        logger.info(f"Performing NMR distance restraint validation ({len(restraints)} restraints).")
+        logger.info(
+            "Performing NMR distance restraint validation (%s restraints).",
+            len(restraints),
+        )
 
         # Map ambiguous NMR names to PDB-standard atoms
         pseudo_map = {
@@ -2018,7 +2292,11 @@ class PDBValidator:
 
             if not coords1 or not coords2:
                 logger.debug(
-                    f"Restraint {res1_id}:{atom1_name}-{res2_id}:{atom2_name} skipped (atoms missing)."
+                    "Restraint %s:%s-%s:%s skipped (atoms missing).",
+                    res1_id,
+                    atom1_name,
+                    res2_id,
+                    atom2_name,
                 )
                 continue
 
@@ -2071,7 +2349,7 @@ class PDBValidator:
             logger.debug("Interface metrics skipped: structure has only one chain.")
             return {}
 
-        logger.info(f"Performing interface analytics for {len(chain_ids)} chains.")
+        logger.info("Performing interface analytics for %s chains.", len(chain_ids))
 
         import io
 
@@ -2235,6 +2513,7 @@ class PDBValidator:
         self.validate_ramachandran()
         self.validate_steric_clashes()
         self.validate_peptide_plane()
+        self.validate_disulfides()
         self.validate_sequence_improbabilities(as_warnings=True)
         self.validate_chirality()
         self.validate_side_chain_rotamers()
