@@ -82,6 +82,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per residue was assumed to be N, CA, C, CB, so for N, CA, C, O coordinates the
   carbonyl O was used as the C-beta. Atoms are now always selected by name, and
   a missing C-beta is rebuilt.
+- **`cap_termini=True` capped only the first chain of a multi-chain
+  structure** (#49). Chain A got the ACE cap, every other chain got none, and
+  the NME cap that belonged at the end of chain A was labelled chain A but
+  written after the last chain. Each chain is now capped on its own, and the
+  caps carry their chain's identifier instead of a hardcoded `A`. This also
+  makes `--minimize` work on capped multi-chain structures: OpenMM found no
+  template for the residue left before the misplaced NME, so minimization
+  failed and generation silently returned the unminimized structure.
 
 ## [2.5.0] - 2026-12-13
 
