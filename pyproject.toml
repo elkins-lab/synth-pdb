@@ -80,7 +80,7 @@ full = [
     "torch>=2.0.0,<2.16",
     "torch_geometric>=2.4.0",
     "transformers>=4.30.0",
-    "streamlit>=1.30.0",
+    "streamlit>=1.40.0",
     "llama-cpp-python>=0.2.0",
     "huggingface_hub>=0.20.0",
     "numba>=0.57.0",
@@ -144,7 +144,7 @@ viz = [
     "py3Dmol",
 ]
 gui = [
-    "streamlit>=1.30.0",
+    "streamlit>=1.40.0",
 ]
 local-llm = [
     "llama-cpp-python>=0.2.0",

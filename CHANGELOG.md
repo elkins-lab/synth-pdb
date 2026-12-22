@@ -38,6 +38,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   re-runs the rendered notebooks that branch on `CI` with it blank, so both
   paths are checked before a deploy takes one.
 
+### Changed
+- **The web demo was redesigned.** Its 3D view embedded the notebook viewer, with a
+  banner, rows of buttons labelled `[GHOST]` and `[RESET]`, and a small molecule; on a
+  phone the result appeared below every input. Settings now sit in a sidebar, the
+  structure is built on page load and fills the page in a plain 3Dmol.js view with
+  style and colour controls, and validation, NMR data and the reproduce command are
+  tabs below it. The stress tests moved to the sidebar's **Start from** menu. The demo
+  and the `gui` extra now need Streamlit 1.40 or later.
+
 ### Upgrade notes
 - Batched peptide structures now contain one additional atom (`OXT`) per
   chain, in both backbone-only and full-atom modes. This also changes the
