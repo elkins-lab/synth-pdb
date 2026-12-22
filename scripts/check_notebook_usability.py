@@ -15,10 +15,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 DEFAULT_GLOBS = ("docs/tutorials/*.ipynb", "examples/**/*.ipynb")
+
+# `view = py3Dmol.view(...)`: captures the name the viewer is bound to.
+VIEWER_ASSIGNMENT = re.compile(r"^\s*(\w+)\s*=\s*py3Dmol\.view\(", re.MULTILINE)
 
 # Notebooks whose cells legitimately have no output (pure setup/install docs).
 ALLOW_NO_OUTPUT: set[str] = set()
@@ -27,6 +31,16 @@ ALLOW_NO_OUTPUT: set[str] = set()
 def _source(cell: dict) -> str:
     src = cell.get("source", "")
     return "".join(src) if isinstance(src, list) else src
+
+
+def _shows(name: str, src: str) -> bool:
+    """Whether a cell displays the viewer bound to ``name``."""
+    word = re.escape(name)
+    return (
+        re.search(rf"(?<![\w.]){word}\.show\(\)", src) is not None
+        or re.search(rf"\bdisplay\(\s*{word}\b", src) is not None
+        or re.search(rf"(?:^|\n)\s*{word}\s*$", src.rstrip()) is not None
+    )
 
 
 def _code_cells(nb: dict) -> list[tuple[int, str, dict]]:
@@ -48,7 +62,7 @@ def check_notebook(path: Path) -> list[tuple[str, str, str]]:
     cells = _code_cells(nb)
     full = "\n".join(src for _, src, _ in cells)
 
-    for i, src, cell in cells:
+    for pos, (i, src, cell) in enumerate(cells):
         if "py3Dmol.view(" not in src:
             continue
         # A viewer that is never shown renders nothing, yet raises no error.
@@ -58,6 +72,13 @@ def check_notebook(path: Path) -> list[tuple[str, str, str]]:
             or src.rstrip().endswith("view")
             or "display(view" in src
         )
+        # Notebooks sometimes build a viewer in one cell and show it in a
+        # later one, for example to put a markdown caption between the two.
+        # Follow the variable the viewer is assigned to into later cells.
+        match = VIEWER_ASSIGNMENT.search(src)
+        if not shown and match:
+            name = match.group(1)
+            shown = any(_shows(name, later) for _, later, _ in cells[pos + 1 :])
         if not shown:
             found.append(
                 ("error", "viewer-never-shown", f"cell {i}: py3Dmol view is built but never shown")
