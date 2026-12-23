@@ -171,4 +171,5 @@ scratch
 
 # AI crap
 .gemini/
+.claude/
 _version.py
