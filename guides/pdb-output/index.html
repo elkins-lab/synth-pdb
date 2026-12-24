@@ -6665,7 +6665,9 @@ The preferred shape of a side chain strongly depends on the shape of the backbon
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>REMARK 3  Command: synth-pdb --length 10 --validate ...
 </span></code></pre></div>
 <p>The <strong>REMARK 3</strong> records store the synth-pdb version and the exact command line used, for
-<strong>reproducibility</strong>: re-running that command with the same version reproduces the file.</p>
+<strong>reproducibility</strong>: re-running that command with the same version reproduces the file.
+Only the date in the <code>HEADER</code> record changes from day to day; set the
+<code>SOURCE_DATE_EPOCH</code> environment variable (seconds since 1970, UTC) to fix it.</p>
 <p>Sequence-composition heuristics (for example, an odd number of cysteines) are reported as
 informational notes and do not count as violations.</p>
 <h3 id="validation-reports">Validation Reports<a class="headerlink" href="#validation-reports" title="Permanent link">&para;</a></h3>
