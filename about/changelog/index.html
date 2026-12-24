@@ -9477,6 +9477,21 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Importing <code>synth_pdb</code> no longer imports its heavy dependencies.</strong>
+  The package <code>__init__</code> eagerly imported the generator, validator,
+  physics and MSA modules, so any <code>import synth_pdb</code> -- including code
+  that only wanted <code>synth_pdb.data</code> or <code>synth_pdb.pdb_utils</code> -- pulled
+  in biotite, numpy, synth-nmr and OpenMM. The public names
+  (<code>PeptideGenerator</code>, <code>PeptideResult</code>, <code>BatchedGenerator</code>,
+  <code>PDBValidator</code>, <code>EnergyMinimizer</code>, <code>CoevolutionModel</code>,
+  <code>MetropolisHastingsSampler</code>, <code>generate_msa</code>) are now resolved lazily
+  on first access via PEP 562 <code>__getattr__</code>, cached on the package, and
+  listed in <code>__all__</code>/<code>__dir__</code>; <code>TYPE_CHECKING</code> imports keep type
+  checkers and IDEs seeing the same API. <code>from synth_pdb import
+  PeptideGenerator</code> behaves as before, it just pays for the import only
+  when the name is used. One visible difference: a missing or broken
+  heavy dependency now surfaces when a public name is first accessed,
+  not at <code>import synth_pdb</code> time.</li>
 <li>Tidied the repository root. <code>incubator/</code> moved to <code>examples/incubator/</code>, the
   experimental PDB files used by tests moved from <code>artifacts/benchmark_cache/</code> to
   <code>tests/data/experimental/</code>, and <code>publish.sh</code> moved to
