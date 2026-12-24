@@ -5823,6 +5823,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5851,7 +5862,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -5923,7 +5934,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_1" class="md-nav__link">
+  <a href="#upgrade-notes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -5973,7 +5984,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_2" class="md-nav__link">
+  <a href="#upgrade-notes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -6023,7 +6034,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_3" class="md-nav__link">
+  <a href="#upgrade-notes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7703,6 +7714,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7731,7 +7753,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7803,7 +7825,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_1" class="md-nav__link">
+  <a href="#upgrade-notes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7853,7 +7875,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_2" class="md-nav__link">
+  <a href="#upgrade-notes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7903,7 +7925,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_3" class="md-nav__link">
+  <a href="#upgrade-notes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -9462,15 +9484,40 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   that only ran <code>pip install -e .[dev]</code> were removed; install with
   <code>pip install -e ".[dev]"</code>.</li>
 </ul>
+<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A <code>--format</code> that contradicts the <code>--output</code> extension is now an error.</strong> For
+  example, <code>--format pdb --output x.cif</code> used to write PDB text to <code>x.cif</code>. Drop
+  <code>--format</code>, or change the file name.</li>
+<li><strong>Four D-residues have new names in output files.</strong> D-Asn, D-Met, D-Phe and D-Ser
+  are now written as <code>DSG</code>, <code>MED</code>, <code>DPN</code> and <code>DSN</code>, their codes in the PDB's
+  Chemical Component Dictionary, instead of <code>DAN</code>, <code>DME</code>, <code>DPH</code> and <code>DSE</code>, which
+  name other compounds. Files and sequences with the old codes are still read.
+  This also removes false close contacts between bonded atoms of these residues
+  from validation reports.</li>
+</ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>A named disulfide pair that does not close during minimization no longer
+  ends a <code>--guarantee-valid</code> or <code>--best-of-N</code> run on the first attempt: the
+  attempt is excluded (with the pair and its final SG-SG distance logged)
+  and the loop moves to the next seed, failing only if every attempt
+  fails. The failure is now raised as <code>DisulfideNotFormedError</code> (a
+  <code>RuntimeError</code>, carrying the pair and distance) so it can be told apart
+  from <code>InvalidDisulfideError</code>, which still exits immediately because no
+  seed can fix an invalid pair. (#75)</li>
 <li><strong>Random coils avoid the real carbonyl oxygen.</strong> The check that keeps a coil
   from crossing itself predicted each O at a fixed N-CA-C-O dihedral of 180
   degrees instead of psi + 180, up to about 2 A from where it ends up. The same
   seed can give a different random coil from 2.6.0.</li>
+<li><strong>NMR, CD, coupling and MSA files no longer overwrite the structure.</strong> With an
+  <code>--output</code> name that does not end in <code>.pdb</code>, such as <code>x.cif</code>, options like
+  <code>--gen-nef</code> and <code>--gen-couplings</code> wrote their file over the structure file. They
+  now write <code>x.nef</code>, <code>x_j.csv</code> and so on, as they do for <code>x.pdb</code>.</li>
+<li>--format now follows the --output extension. --output x.cif without --format writes mmCIF instead of PDB text in a .cif file (likewise .bcif/.pdb); with neither, the default stays pdb. An explicit --format that contradicts the extension is an error rather than silently writing the wrong format (#93).</li>
 </ul>
 <h2 id="260-2026-12-22">[2.6.0] - 2026-12-22<a class="headerlink" href="#260-2026-12-22" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_1">Upgrade notes<a class="headerlink" href="#upgrade-notes_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Some seeded output changes.</strong> The same seed and settings can give
   different files from 2.5.0 in these cases:</li>
@@ -9617,7 +9664,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   with ASCII. The labels are now plain text.</li>
 </ul>
 <h2 id="250-2026-12-13">[2.5.0] - 2026-12-13<a class="headerlink" href="#250-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_1">Upgrade notes<a class="headerlink" href="#upgrade-notes_1" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_2">Upgrade notes<a class="headerlink" href="#upgrade-notes_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>pytest now loads synth-pdb's plugin automatically</strong> in any environment
   where synth-pdb is installed. It registers fixtures and a marker, and adds
@@ -9654,7 +9701,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   The stress-test presets explain what each one probes.</li>
 </ul>
 <h2 id="240-2026-12-13">[2.4.0] - 2026-12-13<a class="headerlink" href="#240-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_2">Upgrade notes<a class="headerlink" href="#upgrade-notes_2" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_3">Upgrade notes<a class="headerlink" href="#upgrade-notes_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The validator now judges structures against real reference data</strong>
   (MolProbity's Top8000 contours and Engh &amp; Huber angles). It accepts much more
@@ -9734,7 +9781,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   reported as a clash rather than treated as bonded.</li>
 </ul>
 <h2 id="230-2026-12-13">[2.3.0] - 2026-12-13<a class="headerlink" href="#230-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_3">Upgrade notes<a class="headerlink" href="#upgrade-notes_3" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_4">Upgrade notes<a class="headerlink" href="#upgrade-notes_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Coordinates change for a given seed</strong> in most structures: side chains that
   overlapped, any structure containing valine, helices with a proline after

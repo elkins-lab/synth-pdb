@@ -26,7 +26,7 @@ synth-pdb --sequence "ALA-GLY-SER-THR-VAL" --output test.pdb
 | `--length` | Length of the amino acid sequence (number of residues). | 10 |
 | `--sequence` | Specify an amino acid sequence (e.g., 'AGV' or 'ALA-GLY-VAL'). | (Random) |
 | `--output` | Output filename. | (Generated) |
-| `--format` | Output file format: `pdb`, `cif`, `bcif`. | `pdb` |
+| `--format` | Output file format (pdb, cif, bcif). If omitted, inferred from the --output extension, else pdb; an explicit --format contradicting the extension is an error. | - |
 | `--conformation` | Secondary structure conformation: `alpha`, `beta`, `ppii`, `extended`, `random`. | `alpha` |
 | `--structure` | Per-region conformation specification (e.g., '1-10:alpha,11-14:typeII,15-20:beta'). | - |
 | `--seed` | Random seed for reproducible generation. | - |
@@ -149,7 +149,7 @@ synth-pdb --sequence "MEELQK" --visualize
 | `--version` | Show the installed synth-pdb version and exit. | - |
 | `--length` | Length of the amino acid sequence (number of residues). Default: 10 (or inferred from --structure if provided). | - |
 | `--output` | Optional: Output filename. If not provided, a default name will be generated. | - |
-| `--format` | Output file format (pdb, cif, bcif). Default: pdb. Choices: `pdb`, `cif`, `bcif`. | `pdb` |
+| `--format` | Output file format (pdb, cif, bcif). If omitted, inferred from the --output extension, else pdb; an explicit --format contradicting the extension is an error. Choices: `pdb`, `cif`, `bcif`. | - |
 | `--log-level` | Set the logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL). Choices: `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`. | `INFO` |
 | `--prompt` | Natural language prompt to generate structures using an LLM. | - |
 | `--llm-backend` | Backend to use for --prompt. 'local' downloads and runs a model locally. 'openai' requires OPENAI_API_KEY. Choices: `local`, `openai`. | `local` |
@@ -173,7 +173,7 @@ synth-pdb --sequence "MEELQK" --visualize
 | `--optimize` | Run Monte Carlo side-chain optimization to minimize steric clashes (Advanced). | - |
 | `--minimize` | Run physics-based energy minimization using OpenMM (Phase 2). Requires 'openmm' installed. | - |
 | `--cyclic` | Generate a head-to-tail cyclic peptide. Implies --minimize and disables --cap-termini. | - |
-| `--disulfides` | Name the cysteine pairs to bond during minimization, as comma-separated residue pairs, for example 6-20,14-31,33-42. Named pairs are bonded whatever their starting distance. Implies --minimize. Without this option, pairs are detected automatically by sulfur proximity. | - |
+| `--disulfides` | Name the cysteine pairs to bond during minimization, as comma-separated residue pairs, for example 6-20,14-31,33-42. Named pairs are bonded whatever their starting distance. Implies --minimize. Without this option, pairs are detected automatically by sulfur proximity. If a named pair does not close, a single run fails; under `--guarantee-valid` or `--best-of-N` that attempt is excluded and the next seed is tried. | - |
 | `--forcefield` | Forcefield to use for minimization (default: amber14-all.xml). | `amber14-all.xml` |
 | `--platform` | Explicit OpenMM platform for hardware acceleration (default: auto-detect). Choices: `CUDA`, `Metal`, `OpenCL`, `CPU`, `Reference`. | - |
 | `--precision` | Numerical precision for GPU platforms (default: mixed for CUDA/OpenCL). Choices: `single`, `mixed`, `double`. | - |

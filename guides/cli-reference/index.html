@@ -6361,8 +6361,8 @@ information). Run <code>synth-pdb --version</code> to see which release you have
 </tr>
 <tr>
 <td style="text-align: left;"><code>--format</code></td>
-<td style="text-align: left;">Output file format: <code>pdb</code>, <code>cif</code>, <code>bcif</code>.</td>
-<td style="text-align: left;"><code>pdb</code></td>
+<td style="text-align: left;">Output file format (pdb, cif, bcif). If omitted, inferred from the --output extension, else pdb; an explicit --format contradicting the extension is an error.</td>
+<td style="text-align: left;">-</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--conformation</code></td>
@@ -6692,8 +6692,8 @@ the scripts, not to the <code>synth-pdb</code> command.</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--format</code></td>
-<td style="text-align: left;">Output file format (pdb, cif, bcif). Default: pdb. Choices: <code>pdb</code>, <code>cif</code>, <code>bcif</code>.</td>
-<td style="text-align: left;"><code>pdb</code></td>
+<td style="text-align: left;">Output file format (pdb, cif, bcif). If omitted, inferred from the --output extension, else pdb; an explicit --format contradicting the extension is an error. Choices: <code>pdb</code>, <code>cif</code>, <code>bcif</code>.</td>
+<td style="text-align: left;">-</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--log-level</code></td>
@@ -6812,7 +6812,7 @@ the scripts, not to the <code>synth-pdb</code> command.</p>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--disulfides</code></td>
-<td style="text-align: left;">Name the cysteine pairs to bond during minimization, as comma-separated residue pairs, for example 6-20,14-31,33-42. Named pairs are bonded whatever their starting distance. Implies --minimize. Without this option, pairs are detected automatically by sulfur proximity.</td>
+<td style="text-align: left;">Name the cysteine pairs to bond during minimization, as comma-separated residue pairs, for example 6-20,14-31,33-42. Named pairs are bonded whatever their starting distance. Implies --minimize. Without this option, pairs are detected automatically by sulfur proximity. If a named pair does not close, a single run fails; under <code>--guarantee-valid</code> or <code>--best-of-N</code> that attempt is excluded and the next seed is tried.</td>
 <td style="text-align: left;">-</td>
 </tr>
 <tr>
