@@ -5903,7 +5903,7 @@ tag get development versions such as <code>2.1.1.dev3+g1234abc</code>. Do not ad
 <li><strong>Prepare a pull request</strong> that moves the <code>CHANGELOG.md</code> "Unreleased" entries under the
    new version heading and updates <code>version</code> / <code>date-released</code> in <code>CITATION.cff</code>. Merge it
    once all CI checks pass.</li>
-<li><strong>Check the build locally (optional):</strong> <code>./publish.sh</code> builds the wheel and sdist in a
+<li><strong>Check the build locally (optional):</strong> <code>./scripts/check_release_build.sh</code> builds the wheel and sdist in a
    temporary directory and runs <code>twine check</code>. It never uploads anything.</li>
 <li>
 <p><strong>Tag the merged commit</strong> on <code>master</code>:</p>

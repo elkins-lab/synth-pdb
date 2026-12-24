@@ -70,13 +70,13 @@ A complete list of what synth-pdb can generate, validate and export.
 
 ## 🔬 Experimental Incubator
 
-The [`/incubator`](https://github.com/elkins-lab/synth-pdb/tree/master/incubator) directory is our frontier for "What If?" scenarios and advanced structural biology research. This space is dedicated to developing use cases that push `synth-pdb` beyond traditional experimental boundaries:
+The [`examples/incubator`](https://github.com/elkins-lab/synth-pdb/tree/master/examples/incubator) directory is our frontier for "What If?" scenarios and advanced structural biology research. This space is dedicated to developing use cases that push `synth-pdb` beyond traditional experimental boundaries:
 
 - **Cryo-EM "Standard Candle"**: Generating atomic-resolution density maps for software benchmarking.
 - **IDP Ensemble-First Validation**: Automated pipelines for modeling Intrinsically Disordered Proteins.
 - **Mapping the "Dark Proteome"**: Creating hard decoys for unverified AI-predicted structures.
 - **De Novo Miniprotein Forge**: Rapid prototyping for synthetic biology designs.
 
-Check out the [Incubator README](https://github.com/elkins-lab/synth-pdb/blob/master/incubator/README.md) for the full roadmap of these experimental explorations.
+Check out the [Incubator README](https://github.com/elkins-lab/synth-pdb/blob/master/examples/incubator/README.md) for the full roadmap of these experimental explorations.
 
 ---

@@ -18,7 +18,7 @@ tag get development versions such as `2.1.1.dev3+g1234abc`. Do not add a static
 1. **Prepare a pull request** that moves the `CHANGELOG.md` "Unreleased" entries under the
    new version heading and updates `version` / `date-released` in `CITATION.cff`. Merge it
    once all CI checks pass.
-2. **Check the build locally (optional):** `./publish.sh` builds the wheel and sdist in a
+2. **Check the build locally (optional):** `./scripts/check_release_build.sh` builds the wheel and sdist in a
    temporary directory and runs `twine check`. It never uploads anything.
 3. **Tag the merged commit** on `master`:
 

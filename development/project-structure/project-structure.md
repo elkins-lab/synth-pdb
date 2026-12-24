@@ -72,9 +72,9 @@ synth-pdb/
 ├── examples/
 │   ├── interactive_tutorials/
 │   ├── ml_integration/
-│   └── ml_loading/          # JAX / PyTorch / MLX zero-copy handover
+│   ├── ml_loading/          # JAX / PyTorch / MLX zero-copy handover
+│   └── incubator/           # Experimental "what if?" explorations
 ├── docs/
-├── incubator/
 ├── pyproject.toml
 └── README.md
 ```
