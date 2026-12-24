@@ -13,7 +13,8 @@ def test_l_to_d_mapping():
     """Verify L to D mapping consistency."""
     for l_code, d_code in data.L_TO_D_MAPPING.items():
         assert l_code in data.STANDARD_AMINO_ACIDS or l_code == "CYS"
-        assert d_code.startswith("D")
+        # CCD codes: mostly "D" + two letters, but D-Met is MED (#98).
+        assert len(d_code) == 3 and d_code not in data.STANDARD_AMINO_ACIDS
 
     # Glycine should not have a D-form
     assert "GLY" not in data.L_TO_D_MAPPING

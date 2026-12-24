@@ -65,11 +65,15 @@ STANDARD_AMINO_ACIDS: list[str] = [
 #    For example, a "D-Proline" can induce a different type of beta-turn
 #    that is energetically impossible for L-Proline.
 #
-# These 3-letter codes are standardized in the PDB (e.g., DAL for D-Alanine).
+# These 3-letter codes are the PDB Chemical Component Dictionary (CCD) IDs for
+# each D-amino acid (e.g., DAL for D-Alanine). Most are "D" plus the first two
+# letters of the L-name, but four are not: D-Asn is DSG, D-Met is MED, D-Phe is
+# DPN and D-Ser is DSN. Getting these wrong makes other software (and Biotite's
+# bond templates) read a different compound.
 L_TO_D_MAPPING: dict[str, str] = {
     "ALA": "DAL",
     "ARG": "DAR",
-    "ASN": "DAN",
+    "ASN": "DSG",
     "ASP": "DAS",
     "CYS": "DCY",
     "GLU": "DGL",
@@ -78,16 +82,34 @@ L_TO_D_MAPPING: dict[str, str] = {
     "ILE": "DIL",
     "LEU": "DLE",
     "LYS": "DLY",
-    "MET": "DME",
-    "PHE": "DPH",
+    "MET": "MED",
+    "PHE": "DPN",
     "PRO": "DPR",
-    "SER": "DSE",
+    "SER": "DSN",
     "THR": "DTH",
     "TRP": "DTR",
     "TYR": "DTY",
     "VAL": "DVA",
 }
 D_AMINO_ACIDS: list[str] = list(L_TO_D_MAPPING.values())
+
+# Codes that synth-pdb 2.6.0 and earlier wrote for four D-amino acids. In the CCD
+# they belong to other compounds. They are accepted when reading, so files from
+# earlier versions still load, but are never written.
+LEGACY_D_AMINO_ACID_CODES: dict[str, str] = {
+    "DAN": "ASN",
+    "DME": "MET",
+    "DPH": "PHE",
+    "DSE": "SER",
+}
+
+# D-amino acid code -> L-parent, for reading. Includes the legacy codes above.
+# Modules that need to treat a D-residue as its L-parent (shift prediction, RDCs,
+# OpenMM preparation, feature encoding) should use this rather than keep a copy.
+D_TO_L_MAPPING: dict[str, str] = {
+    **{d: l for l, d in L_TO_D_MAPPING.items()},
+    **LEGACY_D_AMINO_ACID_CODES,
+}
 
 # Post-Translational Modifications
 MODIFIED_AMINO_ACIDS: list[str] = [

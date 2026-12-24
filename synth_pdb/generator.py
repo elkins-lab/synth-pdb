@@ -65,7 +65,9 @@ from .data import (
     BOND_LENGTH_CA_C,
     BOND_LENGTH_N_CA,
     BOND_LENGTH_N_H,
+    D_TO_L_MAPPING,
     L_TO_D_MAPPING,
+    LEGACY_D_AMINO_ACID_CODES,
     NON_STANDARD_RESIDUES,
     ONE_TO_THREE_LETTER_CODE,
     RAMACHANDRAN_PRESETS,
@@ -748,6 +750,11 @@ def _get_sequence(
                     base_aa = aa[1:]
                     if base_aa in ALL_VALID_AMINO_ACIDS:
                         aa = f"D-{base_aa}"
+
+                # Codes written by synth-pdb 2.6.0 and earlier (e.g. DPH for D-Phe)
+                # are read as the correct CCD code, so they are never written again.
+                if aa in LEGACY_D_AMINO_ACID_CODES:
+                    aa = L_TO_D_MAPPING[LEGACY_D_AMINO_ACID_CODES[aa]]
 
                 base_aa = aa[2:] if aa.startswith("D-") else aa
                 if base_aa not in ALL_VALID_AMINO_ACIDS:
@@ -1682,9 +1689,8 @@ def _build_peptide_chains(
                 template_res_name = res_name
                 if res_name in ["HID", "HIE", "HIP"]:
                     template_res_name = "HIS"
-                elif res_name in L_TO_D_MAPPING.values():
-                    d_to_l = {v: k for k, v in L_TO_D_MAPPING.items()}
-                    template_res_name = d_to_l[res_name]
+                elif res_name in D_TO_L_MAPPING:
+                    template_res_name = D_TO_L_MAPPING[res_name]
 
                 # DATA INTEGRITY - Template Caching:
                 # Fetching residue templates via struc.info.residue() is expensive.

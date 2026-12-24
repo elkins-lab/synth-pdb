@@ -179,6 +179,8 @@ import synth_nmr.chemical_shifts as _cs
 # Scipy is the standard for Pearson correlation in bioinformatics.
 from scipy.stats import pearsonr
 
+from .data import D_TO_L_MAPPING
+
 # -- LOGGING CONFIGURATION ---------------------------------------------------
 # We use a dedicated logger for the chemical shift module to allow for
 # granular debugging of spectroscopic calculations.
@@ -335,25 +337,7 @@ _get_aromatic_rings = _cs._get_aromatic_rings
 #    All 20 standard D-amino acid forms are included in this lookup.
 _PARENT_MAP: dict[str, str] = {
     # D-Amino Acids (Mapping L-parent for calculation engine compatibility)
-    "DAL": "ALA",
-    "DAR": "ARG",
-    "DAN": "ASN",
-    "DAS": "ASP",
-    "DCY": "CYS",
-    "DGL": "GLU",
-    "DGN": "GLN",
-    "DHI": "HIS",
-    "DIL": "ILE",
-    "DLE": "LEU",
-    "DLY": "LYS",
-    "DME": "MET",
-    "DPH": "PHE",
-    "DPR": "PRO",
-    "DSE": "SER",
-    "DTH": "THR",
-    "DTR": "TRP",
-    "DTY": "TYR",
-    "DVA": "VAL",
+    **D_TO_L_MAPPING,  # D-amino acids (and legacy codes) -> L-parent
     # PTMs (Mapping parent type to capture backbone secondary structure effects)
     "SEP": "SER",
     "TPO": "THR",
@@ -364,27 +348,7 @@ _PARENT_MAP: dict[str, str] = {
     "HIP": "HIS",
 }
 
-_D_AMINO_ACIDS = {
-    "DAL",
-    "DAR",
-    "DAN",
-    "DAS",
-    "DCY",
-    "DGL",
-    "DGN",
-    "DHI",
-    "DIL",
-    "DLE",
-    "DLY",
-    "DME",
-    "DPH",
-    "DPR",
-    "DSE",
-    "DTH",
-    "DTR",
-    "DTY",
-    "DVA",
-}
+_D_AMINO_ACIDS = set(D_TO_L_MAPPING)
 
 
 def predict_chemical_shifts(

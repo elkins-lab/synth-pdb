@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+- **Four D-amino acids have new residue names in output files.** D-Asn,
+  D-Met, D-Phe and D-Ser are now written as `DSG`, `MED`, `DPN` and `DSN`, their
+  codes in the PDB Chemical Component Dictionary, instead of `DAN`, `DME`, `DPH`
+  and `DSE`. Update any scripts that look for the old names. The old names are
+  still accepted when reading structures and in `--sequence`, so files from
+  earlier versions load as before.
+
+### Fixed
+- D-Asn, D-Met, D-Phe and D-Ser were written with codes that the PDB assigns
+  to other compounds, so other software read a different molecule and the
+  validator reported bonded atoms in those residues as close contacts. The
+  D-residue lookups in shift, coupling, RDC, dataset, docking and physics code
+  now share one table, `synth_pdb.data.D_TO_L_MAPPING` (#98).
+
 ### Changed
 - Tidied the repository root. `incubator/` moved to `examples/incubator/`, the
   experimental PDB files used by tests moved from `artifacts/benchmark_cache/` to
