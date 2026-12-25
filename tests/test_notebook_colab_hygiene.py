@@ -43,6 +43,14 @@ COLAB_URL = re.compile(
     r"(?P<path>[^\s\"'\\)]+\.ipynb)"
 )
 
+# Code that needs OpenMM. It is an optional dependency of synth-pdb, and Colab
+# does not have it. Without it, synth-pdb skips minimization and reports an
+# energy of 0.0 instead of failing, so the reader sees a wrong result, not an error.
+NEEDS_OPENMM = re.compile(
+    r"import openmm|from openmm|EnergyMinimizer\(|minimize_energy=True|simulate_trajectory\("
+)
+INSTALLS_OPENMM = re.compile(r"[!%]pip install[^\n]*(openmm|synth-pdb\[(physics|full)\])")
+
 # README.md is the reference: it is the most visible copy of the badge and the
 # one a rename would be noticed in first. Deriving the expected owner and
 # branch from it, rather than hard-coding "elkins-lab" and "master", means a
@@ -117,6 +125,24 @@ class TestColabSetupHygiene(unittest.TestCase):
             f"under packages already built against NumPy 2: {offenders}",
         )
 
+    def test_notebooks_that_need_openmm_install_it(self) -> None:
+        """Nine notebooks used OpenMM on Colab without installing it.
+
+        The Ramachandran explorer then called every pair of angles relaxed,
+        clashes included, because the energy was always 0.0.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            code = "\n".join(source for _, source in iter_code(path))
+            if NEEDS_OPENMM.search(code) and not INSTALLS_OPENMM.search(code):
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+        self.assertEqual(
+            [],
+            offenders,
+            "These notebooks use OpenMM but do not install it. Install "
+            f"'synth-pdb[physics]' in the setup cell: {offenders}",
+        )
+
 
 class TestColabBadgeUrls(unittest.TestCase):
     """Badge URLs must name a repository, branch and file that exist.
@@ -152,20 +178,20 @@ class TestColabBadgeUrls(unittest.TestCase):
     def test_badges_point_at_a_file_that_exists(self) -> None:
         """A badge copied between notebooks can keep the path it was copied from.
 
-        The path only has to exist in the repository, not to be the notebook's
-        own: a few badges legitimately use the ``docs/tutorials`` symlink, and
-        GitHub serves those.
+        It must also be the real file. ``docs/tutorials`` holds symlinks, and
+        GitHub's raw view of a symlink is its target path, not a notebook.
         """
         offenders = sorted(
             f"{path.relative_to(REPO_ROOT)} -> {match.group('path')}"
             for path in NOTEBOOKS
             for match in COLAB_URL.finditer(path.read_text(encoding="utf-8"))
-            if not (REPO_ROOT / match.group("path")).exists()
+            if not (REPO_ROOT / match.group("path")).is_file()
+            or (REPO_ROOT / match.group("path")).is_symlink()
         )
         self.assertEqual(
             [],
             offenders,
-            f"These badges name a file that is not in the repository: {offenders}",
+            f"These badges name a missing file or a symlink: {offenders}",
         )
 
 

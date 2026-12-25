@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Nine tutorial notebooks now install OpenMM on Colab.** Without it, some stopped
+  with an error and others showed wrong results. For example, the Ramachandran
+  explorer called every pair of angles relaxed.
+- **The Ramachandran explorer measures energy from an ideal helix.** With OpenMM
+  installed, its fixed limits would have called every pair of angles a severe clash.
+- **Three "Open in Colab" badges now link to the notebook itself** instead of a
+  symlink to it.
+
 ## [2.7.0] - 2026-12-25
 
 ### Upgrade notes
