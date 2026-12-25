@@ -50,18 +50,18 @@ Pick **Stress test: polyproline helix** in **Start from**. The validator reports
 
 ## Answer key
 
-From synth-pdb 2.6.0, the version the demo runs. Default sequence, seed 42. Shifts and restraints are averaged over all 40 residues.
+From synth-pdb 2.7.0, the version the demo runs. Default sequence, seed 42. Shifts and restraints are averaged over all 40 residues.
 
 | Settings | Ramachandran outliers | Violations | Mean Cα (ppm) | Mean Hα (ppm) | Restraints (5 Å) | End-to-end length |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| alpha | 0.0% | 0 | 60.4 | 4.03 | 3,050 | 59.8 Å |
-| beta | 0.0% | 0 | 56.0 | 4.86 | 2,231 | 126.3 Å |
-| ppii | 0.0% | 0 | 57.5 | 4.37 | 2,014 | 118.8 Å |
-| alpha, drift 15° | 0.0% | 0 | 60.4 | 4.00 | 3,102 | 54.6 Å |
-| alpha, drift 30° | 13.2% | 8 | 60.3 | 4.04 | 3,335 | 45.6 Å |
-| alpha, drift 60° | 50.0% | 35 | 58.4 | 4.27 | 4,333 | 33.9 Å |
-| alpha, drift 90° | 52.6% | 31 | 57.9 | 4.34 | 3,995 | 24.0 Å |
-| alpha, drift 180° | 63.2% | 26 | 57.4 | 4.41 | 2,938 | 30.4 Å |
+| alpha | 0.0% | 0 | 60.4 | 4.03 | 3,017 | 59.8 Å |
+| beta | 0.0% | 0 | 56.0 | 4.86 | 2,203 | 126.3 Å |
+| ppii | 0.0% | 0 | 57.5 | 4.37 | 1,988 | 118.8 Å |
+| alpha, drift 15° | 0.0% | 0 | 60.4 | 4.00 | 3,050 | 54.6 Å |
+| alpha, drift 30° | 13.2% | 8 | 60.3 | 4.04 | 3,296 | 45.6 Å |
+| alpha, drift 60° | 50.0% | 35 | 58.4 | 4.27 | 4,260 | 33.9 Å |
+| alpha, drift 90° | 52.6% | 31 | 57.9 | 4.34 | 3,922 | 24.0 Å |
+| alpha, drift 180° | 63.2% | 26 | 57.4 | 4.41 | 2,890 | 30.4 Å |
 
 The demo doesn't show end-to-end length. It's here for discussion: about 1.5 Å per residue for the helix and 3.2 Å for the strand. Students who know Python can measure it from the downloaded PDB file.
 
