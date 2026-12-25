@@ -489,6 +489,9 @@ class TestGalleryExamples:
             "20",
             "--dataset-format",
             "npz",
+            # Unseeded, all five samples land in test/ about once in 3,000 runs.
+            "--seed",
+            "42",
             "--output",
             str(output_dir),
         ]
