@@ -14,6 +14,8 @@ There are many ways to contribute to `synth-pdb`:
 
 ## Getting Started with Code Contributions
 
+Before you start, check whether the issue already has an open pull request. If it does, please review that one or pick another issue. Issues aren't assigned, so an [open pull request](https://github.com/elkins-lab/synth-pdb/pulls) is the sign that someone is already working on it.
+
 If you plan to contribute code, please follow these steps:
 
 ### 1. Fork the Repository
@@ -91,7 +93,7 @@ git push origin feature/your-feature-name
 
 ### 10. Open a Pull Request
 
-Go to your forked repository on GitHub and open a Pull Request (PR) to the `main` branch of the original `synth-pdb` repository. Please provide a clear description of your changes and reference any related issues.
+Go to your forked repository on GitHub and open a Pull Request (PR) to the `master` branch of the original `synth-pdb` repository. Please provide a clear description of your changes and reference any related issues.
 
 ## Code of Conduct
 
