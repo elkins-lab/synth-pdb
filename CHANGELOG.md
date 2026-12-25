@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Two tutorial notebooks install a release instead of the master branch.** The pH
+  titration and virtual CD labs installed `git+https://github.com/elkins-lab/synth-pdb.git`,
+  so a reader on Colab got unreleased code that need not match the documentation.
 - **Six more tutorial notebooks install what they import on Colab.** The two SAXS labs
   and the GNN explorer needed `synth-pdb[saxs]` and `synth-pdb[gnn]`; the three
   framework handovers never installed synth-pdb at all, so they stopped at the first

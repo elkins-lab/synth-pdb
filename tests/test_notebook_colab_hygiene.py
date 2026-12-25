@@ -56,6 +56,13 @@ INSTALLS_OPENMM = re.compile(r"[!%]pip install[^\n]*(openmm|synth-pdb\[(physics|
 # package is importable from the working directory, and fail on Colab at the
 # first import.
 PIP_INSTALL = re.compile(r"[!%]pip install[^\n]*")
+
+# A pip requirement given as a VCS URL. pip always reinstalls one of these, so
+# unlike a plain "synth-pdb" it does not defer to a version already present.
+# Two notebooks installed git+.../synth-pdb.git, which hands Colab readers the
+# tip of master rather than a release, and would replace the editable checkout
+# if the notebook were ever executed in CI.
+VCS_INSTALL = re.compile(r"[!%]pip install[^\n]*git\+[^\s]*synth-pdb")
 INSTALLS_SYNTH_PDB = re.compile(r"[!%]pip install[^\n]*synth-pdb")
 
 # Optional feature sets of synth-pdb, each with the code that needs it and the
@@ -190,6 +197,25 @@ class TestColabSetupHygiene(unittest.TestCase):
             offenders,
             "These notebooks import synth_pdb but their pip lines never install "
             f"it, so they fail on Colab at the first import: {offenders}",
+        )
+
+    def test_no_notebook_installs_synth_pdb_from_a_branch(self) -> None:
+        """A release is what the tutorial text and the docs describe.
+
+        ph_titration_lab and virtual_cd_lab installed the tip of master, so a
+        change merged minutes earlier could break the notebook for a reader,
+        and what they saw need not match any released behaviour.
+        """
+        offenders = [
+            f"{path.relative_to(REPO_ROOT)} cell {index}"
+            for path in NOTEBOOKS
+            for index, source in iter_code(path)
+            if VCS_INSTALL.search(source)
+        ]
+        self.assertEqual(
+            [],
+            offenders,
+            f"These cells install synth-pdb from a git branch instead of a release: {offenders}",
         )
 
     def test_notebooks_that_need_an_extra_install_it(self) -> None:
