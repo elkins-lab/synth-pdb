@@ -6724,10 +6724,10 @@ We've paired a live <strong>2D Ramachandran topographical map</strong> with a <s
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Install required dependencies for Colab / local Jupyter</span>
-<span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">py3Dmol</span> <span class="n">biotite</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span> <span class="n">ipywidgets</span> <span class="n">matplotlib</span>
+<span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">py3Dmol</span> <span class="n">biotite</span> <span class="s1">'synth-pdb[physics]'</span> <span class="n">ipywidgets</span> <span class="n">matplotlib</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1"># Install required dependencies for Colab / local Jupyter
-!pip install -q py3Dmol biotite synth-pdb ipywidgets matplotlib</div>
+!pip install -q py3Dmol biotite 'synth-pdb[physics]' ipywidgets matplotlib</div>
 </div>
 </div>
 </div>
@@ -6827,7 +6827,21 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">render_ramachandran_explorer</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">psi</span><span class="p">):</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">_helix_energy</span> <span class="o">=</span> <span class="kc">None</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">helix_energy</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Energy of the same peptide as an ideal alpha helix (calculated once)."""</span>
+    <span class="k">global</span> <span class="n">_helix_energy</span>
+    <span class="k">if</span> <span class="n">_helix_energy</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">helix</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span>
+            <span class="n">sequence_str</span><span class="o">=</span><span class="s2">"AAA"</span><span class="p">,</span> <span class="n">phi_list</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">60</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">psi_list</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">40</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">cap_termini</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+        <span class="n">_helix_energy</span> <span class="o">=</span> <span class="n">EnergyMinimizer</span><span class="p">()</span><span class="o">.</span><span class="n">calculate_energy</span><span class="p">(</span><span class="n">helix</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_helix_energy</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">render_ramachandran_explorer</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">psi</span><span class="p">):</span>
     <span class="c1"># 1. GENERATE THE 3D MOLECULE</span>
     <span class="c1"># We use a tripeptide (AAA) so the central Alanine has complete phi/psi degrees of freedom.</span>
     <span class="c1"># cap_termini=True ensures the ends are properly chemically bonded (ACE/NME).</span>
@@ -6838,8 +6852,9 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
     <span class="c1"># 2. CALCULATE POTENTIAL ENERGY (Detecting steric clashes)</span>
     <span class="n">minimizer</span> <span class="o">=</span> <span class="n">EnergyMinimizer</span><span class="p">()</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="c1"># Calculate the potential energy without minimizing it</span>
-        <span class="n">energy</span> <span class="o">=</span> <span class="n">minimizer</span><span class="o">.</span><span class="n">calculate_energy</span><span class="p">(</span><span class="n">pdb_string</span><span class="p">)</span>
+        <span class="c1"># Potential energy without minimizing, measured from an ideal alpha helix.</span>
+        <span class="c1"># The raw value is large even for a good structure, so only the difference matters.</span>
+        <span class="n">energy</span> <span class="o">=</span> <span class="n">minimizer</span><span class="o">.</span><span class="n">calculate_energy</span><span class="p">(</span><span class="n">pdb_string</span><span class="p">)</span> <span class="o">-</span> <span class="n">helix_energy</span><span class="p">()</span>
     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
         <span class="n">energy</span> <span class="o">=</span> <span class="mf">99999.9</span>  <span class="c1"># Fallback for extreme geometries</span>
 
@@ -6902,13 +6917,13 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
     <span class="k">if</span> <span class="n">energy</span> <span class="o">&gt;</span> <span class="mi">500</span><span class="p">:</span>
         <span class="n">color</span> <span class="o">=</span> <span class="s2">"#ef4444"</span>  <span class="c1"># Red</span>
         <span class="n">status</span> <span class="o">=</span> <span class="s2">"SEVERE CLASH! (Forbidden Region)"</span>
-    <span class="k">elif</span> <span class="n">energy</span> <span class="o">&gt;</span> <span class="mi">50</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">energy</span> <span class="o">&gt;</span> <span class="mi">100</span><span class="p">:</span>
         <span class="n">color</span> <span class="o">=</span> <span class="s2">"#f59e0b"</span>  <span class="c1"># Orange</span>
         <span class="n">status</span> <span class="o">=</span> <span class="s2">"STRAINED"</span>
 
     <span class="n">energy_html</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">HTML</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">    &lt;div style='text-align: center; margin-bottom: 15px; font-family: monospace; background: #2d2d2d; padding: 15px; border-radius: 8px;'&gt;</span>
-<span class="s2">        &lt;h3 style='margin: 0; color: white;'&gt;Potential Energy: &lt;span style='color: </span><span class="si">{</span><span class="n">color</span><span class="si">}</span><span class="s2">;'&gt;</span><span class="si">{</span><span class="n">energy</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> kJ/mol&lt;/span&gt;&lt;/h3&gt;</span>
+<span class="s2">        &lt;h3 style='margin: 0; color: white;'&gt;Energy above a helix: &lt;span style='color: </span><span class="si">{</span><span class="n">color</span><span class="si">}</span><span class="s2">;'&gt;</span><span class="si">{</span><span class="n">energy</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> kJ/mol&lt;/span&gt;&lt;/h3&gt;</span>
 <span class="s2">        &lt;p style='margin: 5px 0 0 0; color: </span><span class="si">{</span><span class="n">color</span><span class="si">}</span><span class="s2">; font-weight: bold; font-size: 1.2em;'&gt;</span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">&lt;/p&gt;</span>
 <span class="s2">    &lt;/div&gt;</span>
 <span class="s2">    """</span><span class="p">)</span>
@@ -6929,7 +6944,21 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Visualization engine loaded."</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-3">def render_ramachandran_explorer(phi, psi):
+<div class="clipboard-copy-txt" id="cell-3">_helix_energy = None
+
+
+def helix_energy():
+    """Energy of the same peptide as an ideal alpha helix (calculated once)."""
+    global _helix_energy
+    if _helix_energy is None:
+        helix = generate_pdb_content(
+            sequence_str="AAA", phi_list=[-60] * 3, psi_list=[-40] * 3, cap_termini=True
+        )
+        _helix_energy = EnergyMinimizer().calculate_energy(helix)
+    return _helix_energy
+
+
+def render_ramachandran_explorer(phi, psi):
     # 1. GENERATE THE 3D MOLECULE
     # We use a tripeptide (AAA) so the central Alanine has complete phi/psi degrees of freedom.
     # cap_termini=True ensures the ends are properly chemically bonded (ACE/NME).
@@ -6940,8 +6969,9 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
     # 2. CALCULATE POTENTIAL ENERGY (Detecting steric clashes)
     minimizer = EnergyMinimizer()
     try:
-        # Calculate the potential energy without minimizing it
-        energy = minimizer.calculate_energy(pdb_string)
+        # Potential energy without minimizing, measured from an ideal alpha helix.
+        # The raw value is large even for a good structure, so only the difference matters.
+        energy = minimizer.calculate_energy(pdb_string) - helix_energy()
     except Exception:
         energy = 99999.9  # Fallback for extreme geometries
 
@@ -7004,13 +7034,13 @@ logging.getLogger("synth_pdb.physics").setLevel(logging.ERROR)</div>
     if energy &gt; 500:
         color = "#ef4444"  # Red
         status = "SEVERE CLASH! (Forbidden Region)"
-    elif energy &gt; 50:
+    elif energy &gt; 100:
         color = "#f59e0b"  # Orange
         status = "STRAINED"
 
     energy_html = widgets.HTML(f"""
     <div style="text-align: center; margin-bottom: 15px; font-family: monospace; background: #2d2d2d; padding: 15px; border-radius: 8px;">
-<h3 style="margin: 0; color: white;">Potential Energy: <span style="color: {color};">{energy:.1f} kJ/mol</span></h3>
+<h3 style="margin: 0; color: white;">Energy above a helix: <span style="color: {color};">{energy:.1f} kJ/mol</span></h3>
 <p style="margin: 5px 0 0 0; color: {color}; font-weight: bold; font-size: 1.2em;">{status}</p>
 </div>
     """)
@@ -7045,7 +7075,7 @@ print("Visualization engine loaded.")</div>
 <h3 id="the-interactive-forge">🎛️ The Interactive Forge<a class="anchor-link" href="#the-interactive-forge">¶</a></h3><p>Drag the $\phi$ and $\psi$ sliders below.</p>
 <p><strong>Try this:</strong></p>
 <ol>
-<li>Leave the settings at the <strong>Alpha Helix</strong> region ($\phi pprox -60$, $\psi pprox -40$). The energy is low and the atoms fit together perfectly.</li>
+<li>Leave the settings at the <strong>Alpha Helix</strong> region ($\phi \approx -60$, $\psi \approx -40$). The energy is low and the atoms fit together perfectly.</li>
 <li>Drag both sliders to exactly <code>0°</code>. Notice how the oxygen and carbon atoms physically overlap (a steric clash), and the physics engine reports a massive spike in potential energy! This is <em>why</em> the center of the Ramachandran plot is empty.</li>
 </ol>
 </div>

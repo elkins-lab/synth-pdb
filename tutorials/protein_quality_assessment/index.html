@@ -7198,7 +7198,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"[INFO] Running in Google Colab - Installing dependencies..."</span><span class="p">)</span>
     <span class="c1"># Increase timeout for large packages like OpenMM</span>
-    <span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">--</span><span class="n">upgrade</span> <span class="o">--</span><span class="n">default</span><span class="o">-</span><span class="n">timeout</span><span class="o">=</span><span class="mi">1000</span> <span class="o">-</span><span class="n">q</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span> <span class="n">biotite</span> <span class="n">py3Dmol</span> <span class="n">ipywidgets</span>
+    <span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">--</span><span class="n">upgrade</span> <span class="o">--</span><span class="n">default</span><span class="o">-</span><span class="n">timeout</span><span class="o">=</span><span class="mi">1000</span> <span class="o">-</span><span class="n">q</span> <span class="s1">'synth-pdb[physics]'</span> <span class="n">biotite</span> <span class="n">py3Dmol</span> <span class="n">ipywidgets</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"[INFO] Running in local environment"</span><span class="p">)</span>
     <span class="c1"># Robust path detection: find repo root by looking for 'synth_pdb' directory</span>
@@ -7222,7 +7222,7 @@ IN_COLAB = "google.colab" in sys.modules
 if IN_COLAB:
     print("[INFO] Running in Google Colab - Installing dependencies...")
     # Increase timeout for large packages like OpenMM
-    %pip install --upgrade --default-timeout=1000 -q synth-pdb biotite py3Dmol ipywidgets
+    %pip install --upgrade --default-timeout=1000 -q 'synth-pdb[physics]' biotite py3Dmol ipywidgets
 else:
     print("[INFO] Running in local environment")
     # Robust path detection: find repo root by looking for 'synth_pdb' directory
