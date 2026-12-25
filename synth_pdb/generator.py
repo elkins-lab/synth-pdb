@@ -47,7 +47,16 @@ from typing import Any, cast
 import biotite.structure as struc
 import biotite.structure.io.pdb as pdb
 import numpy as np
-from biotite.structure.io.pdbx import BinaryCIFFile, CIFFile, get_structure, set_structure
+from biotite.structure.io.pdbx import (
+    BinaryCIFBlock,
+    BinaryCIFCategory,
+    BinaryCIFFile,
+    CIFBlock,
+    CIFCategory,
+    CIFFile,
+    get_structure,
+    set_structure,
+)
 
 from . import biophysics  # New Module
 from .batch_generator import BatchedGenerator
@@ -2382,16 +2391,20 @@ def _assemble_output(
 
     # -- Step 3: Format-Specific Export -------------------------------------
     if output_format in ["cif", "bcif"]:
+        # The mmCIF dictionary requires _entry.id, and it matches the block name.
+        entry_id = "structure"
         if output_format == "bcif":
             # BinaryCIF export for high-performance AI and web visualization.
-            bcif_file = BinaryCIFFile()
+            bcif_entry = BinaryCIFCategory({"id": entry_id})
+            bcif_file = BinaryCIFFile({entry_id: BinaryCIFBlock({"entry": bcif_entry})})
             set_structure(bcif_file, peptide)
             out_bytes = io.BytesIO()
             bcif_file.write(out_bytes)
             return out_bytes.getvalue()
         else:
             # Standard mmCIF (PDBx) export for modern structural biology databases.
-            cif_file = CIFFile()
+            cif_entry = CIFCategory({"id": entry_id})
+            cif_file = CIFFile({entry_id: CIFBlock({"entry": cif_entry})})
             set_structure(cif_file, peptide)
             out_str = io.StringIO()
             cif_file.write(out_str)

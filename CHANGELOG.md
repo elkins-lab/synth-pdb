@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   installed, its fixed limits would have called every pair of angles a severe clash.
 - **Three "Open in Colab" badges now link to the notebook itself** instead of a
   symlink to it.
+- **BioPandas can open the mmCIF files.** They lacked `_entry.id`, which the mmCIF
+  dictionary requires, so BioPandas stopped with `KeyError: 'entry'`. BinaryCIF files
+  now have it too.
 
 ## [2.7.0] - 2026-12-25
 
