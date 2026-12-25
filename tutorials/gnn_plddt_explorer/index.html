@@ -6891,7 +6891,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <li><strong>Compare</strong> a good helix vs a distorted decoy visually</li>
 <li><strong>Run benchmark metrics</strong> (TM-score, lDDT, GDT-TS) without external tools</li>
 </ol>
-<h3 id="prerequisites">Prerequisites<a class="anchor-link" href="#prerequisites">¶</a></h3><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>synth-pdb<span class="o">[</span>gnn<span class="o">]</span><span class="w"> </span>matplotlib
+<h3 id="prerequisites">Prerequisites<a class="anchor-link" href="#prerequisites">¶</a></h3><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'synth-pdb[gnn]'</span><span class="w"> </span>matplotlib
 </pre></div>
 <hr/>
 </div>
@@ -6923,7 +6923,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 
 <span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
     <span class="c1"># @title Environment Setup</span>
-    <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span> <span class="n">biotite</span> <span class="n">matplotlib</span> <span class="n">scipy</span> <span class="n">py3Dmol</span> <span class="n">openmm</span>
+    <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="s1">'synth-pdb[gnn]'</span> <span class="n">biotite</span> <span class="n">matplotlib</span> <span class="n">scipy</span> <span class="n">py3Dmol</span> <span class="n">openmm</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">"../../"</span><span class="p">))</span>
 
@@ -6936,7 +6936,7 @@ IN_COLAB = "google.colab" in sys.modules
 
 if IN_COLAB:
     # @title Environment Setup
-    !pip install -q synth-pdb biotite matplotlib scipy py3Dmol openmm
+    !pip install -q 'synth-pdb[gnn]' biotite matplotlib scipy py3Dmol openmm
 else:
     sys.path.append(os.path.abspath("../../"))
 

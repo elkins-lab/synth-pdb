@@ -6940,7 +6940,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="n">IN_COLAB</span> <span class="o">=</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span>
 
 <span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
-    <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span> <span class="n">mrcfile</span> <span class="n">matplotlib</span> <span class="n">scipy</span> <span class="n">biotite</span>
+    <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="s1">'synth-pdb[saxs]'</span> <span class="n">mrcfile</span> <span class="n">matplotlib</span> <span class="n">scipy</span> <span class="n">biotite</span>
 <span class="k">else</span><span class="p">:</span>
     <span class="c1"># Local development path</span>
     <span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="s2">"../../"</span><span class="p">))</span>
@@ -6965,7 +6965,7 @@ import sys
 IN_COLAB = "google.colab" in sys.modules
 
 if IN_COLAB:
-    !pip install -q synth-pdb mrcfile matplotlib scipy biotite
+    !pip install -q 'synth-pdb[saxs]' mrcfile matplotlib scipy biotite
 else:
     # Local development path
     sys.path.append(os.path.abspath("../../"))

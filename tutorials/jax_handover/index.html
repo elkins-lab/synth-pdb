@@ -6696,7 +6696,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="zero-copy-handover-to-jax">Zero-Copy Handover to JAX<a class="anchor-link" href="#zero-copy-handover-to-jax">¶</a></h1><p>This notebook demonstrates how to efficiently transfer data from a <code>synth_pdb.BatchedPeptide</code> object to a JAX <code>DeviceArray</code>.</p>
-<h3 id="install-dependencies">Install Dependencies<a class="anchor-link" href="#install-dependencies">¶</a></h3><p>If you don't have JAX installed, you can install it using pip:</p>
+<h3 id="install-dependencies">Install Dependencies<a class="anchor-link" href="#install-dependencies">¶</a></h3><p>The cell below installs synth-pdb and JAX. On Colab it is required; locally you can skip it if both are already present.</p>
 </div>
 </div>
 </div>
@@ -6719,9 +6719,9 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># !pip install jax jaxlib</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span> <span class="n">jax</span> <span class="n">jaxlib</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-1"># !pip install jax jaxlib</div>
+<div class="clipboard-copy-txt" id="cell-1">!pip install -q synth-pdb jax jaxlib</div>
 </div>
 </div>
 </div>
