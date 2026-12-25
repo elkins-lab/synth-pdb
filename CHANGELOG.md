@@ -8,6 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Corrected the science in seven tutorial notebooks.** The Guinier curvature test was
+  reversed (an upturn at low q means aggregation, a downturn means repulsion); GFP maturation
+  attributed the Tyr66 Cα=Cβ bond to dehydration rather than oxidation, and listed the steps in
+  an order that trapped-intermediate structures do not support; the CSI tutorial had upfield and
+  downfield swapped; the formats lab announced a deprecation "as of 2027" that has not happened;
+  Kjaergaard et al. was cited as PNAS 2013 instead of Protein Science 2010; F ≥ 0.70 was described
+  as a BMRB and PDB deposition gate, which it is not; and a Cα–Cα restraint was called an NOE.
+- **The defensibility dashboard's normalised chart now means what it says.** One criterion was
+  inverted, so a good bond Z-score plotted as a failure, and three others were bounded above by
+  1.0 and could never cross the pass line. Each criterion is now a margin against its own
+  threshold, so 1.0 is the pass line for all five; the values agree with the notebook's own
+  pass/fail grid.
+- **Five notebooks no longer present a 76-residue helix as folded ubiquitin.** `conformation="alpha"`
+  with ubiquitin's sequence gives an elongated rod, not the β-grasp fold, and the notebooks went on
+  to discuss its hydrophobic core and flexible tail. Each now says what the model is, and the
+  claims about real ubiquitin are marked as literature context rather than results.
+- **Two notebooks no longer present a circular result as validation.** The RDC lab fitted the
+  alignment tensor to the couplings it then scored and called a low Q-factor proof of the engine;
+  the AlphaFold lab drew its pLDDT trace from the same labels used to build the chain and called
+  the agreement a three-way correlation.
 - **Two tutorial notebooks install a release instead of the master branch.** The pH
   titration and virtual CD labs installed `git+https://github.com/elkins-lab/synth-pdb.git`,
   so a reader on Colab got unreleased code that need not match the documentation.
