@@ -55,37 +55,42 @@ class TestMDEquilibration:
         # We need to map 'openmm', 'openmm.app', 'openmm.unit'
         modules_to_patch = {"openmm": openmm_mock, "openmm.app": app_mock, "openmm.unit": unit_mock}
 
-        with patch.dict(sys.modules, modules_to_patch):
-            # 3. Reload physics inside the patch context so it imports the mocks
-            importlib.reload(physics)
+        # Reloading replaces every class in the module, so keep the originals.
+        original = dict(vars(physics))
+        try:
+            with patch.dict(sys.modules, modules_to_patch):
+                # 3. Reload physics inside the patch context so it imports the mocks
+                importlib.reload(physics)
 
-            # 4. Run Test Logic
-            # Instantiate minimizer (which now uses mocked openmm)
-            minimizer = physics.EnergyMinimizer()
+                # 4. Run Test Logic
+                # Instantiate minimizer (which now uses mocked openmm)
+                minimizer = physics.EnergyMinimizer()
 
-            # Check mocks were used (EnergyMinimizer checks HAS_OPENMM)
-            # We must ensure HAS_OPENMM is True. physics.py determines it on import.
-            # Since imports succeeded (mocks), HAS_OPENMM should be True.
+                # Check mocks were used (EnergyMinimizer checks HAS_OPENMM)
+                # We must ensure HAS_OPENMM is True. physics.py determines it on import.
+                # Since imports succeeded (mocks), HAS_OPENMM should be True.
 
-            if not hasattr(minimizer, "equilibrate"):
-                pytest.fail("equilibrate method not implemented")
+                if not hasattr(minimizer, "equilibrate"):
+                    pytest.fail("equilibrate method not implemented")
 
-            input_pdb = str(tmp_path / "input.pdb")
-            output_pdb = str(tmp_path / "output.pdb")
-            with open(input_pdb, "w") as f:
-                f.write("ATOM")
+                input_pdb = str(tmp_path / "input.pdb")
+                output_pdb = str(tmp_path / "output.pdb")
+                with open(input_pdb, "w") as f:
+                    f.write("ATOM")
 
-            # success = minimizer.equilibrate(input_pdb, output_pdb, steps=1000)
+                # success = minimizer.equilibrate(input_pdb, output_pdb, steps=1000)
 
-            success = minimizer.equilibrate(input_pdb, output_pdb, steps=1000)
+                success = minimizer.equilibrate(input_pdb, output_pdb, steps=1000)
 
-            assert success is True
-            print("MOCK CALLS:", mock_simulation.mock_calls)
-            mock_simulation.step.assert_called_with(1000)
-
-        # 5. RESTORE Step: Reload physics OUTSIDE the patch to restore real OpenMM
-        # This is critical to prevent Segfaults in subsequent tests
-        importlib.reload(physics)
+                assert success is True
+                print("MOCK CALLS:", mock_simulation.mock_calls)
+                mock_simulation.step.assert_called_with(1000)
+        finally:
+            # 5. RESTORE Step: Put back the real OpenMM and the original classes.
+            # A second reload would create new exception classes, which
+            # pytest.raises() in other test files would not recognise.
+            vars(physics).clear()
+            vars(physics).update(original)
 
     def test_equilibrate_missing_openmm(self):
         """Test fallback if OpenMM is missing."""
