@@ -53,6 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pH 6.0 and only one is from pH 6.0 up. A histidine bound to zinc has its hydrogen on
   the nitrogen facing away. Scripts that look for the old names need updating, and
   seeded structures that contain histidine will differ from earlier versions.
+- **Other NMR software can read the NEF files.** synth-pdb now requires synth-nmr
+  0.13.0, whose files follow the NEF 1.1 format; before, parsers such as pynmrstar
+  rejected them. Some tag and saveframe names changed, so scripts that look for the
+  old names need updating. Relaxation tags now start with `_synth_nmr_relaxation`.
 - **Biopython can read the PDB files.** Its default `PDBParser` stopped with
   `KeyError: '1; molecule'`, because the `COMPND` and `SOURCE` header records put
   several fields on one line. Each field now has its own numbered line, as the PDB
