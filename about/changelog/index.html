@@ -9513,6 +9513,14 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Histidine is now written as <code>HIS</code>, with the ring hydrogens that match <code>--ph</code>.</strong>
+  Files used the force-field names <code>HIE</code>, <code>HID</code> and <code>HIP</code>, which tools such as
+  Biopython's <code>PPBuilder</code> skip, and minimized files listed these residues as <code>HETATM</code>.
+  The hydrogens did not match the names either: minimized structures ignored <code>--ph</code>,
+  and unminimized ones always had both. Now <code>HD1</code> and <code>HE2</code> are both present below
+  pH 6.0 and only one is from pH 6.0 up. A histidine bound to zinc has its hydrogen on
+  the nitrogen facing away. Scripts that look for the old names need updating, and
+  seeded structures that contain histidine will differ from earlier versions.</li>
 <li><strong>Biopython can read the PDB files.</strong> Its default <code>PDBParser</code> stopped with
   <code>KeyError: '1; molecule'</code>, because the <code>COMPND</code> and <code>SOURCE</code> header records put
   several fields on one line. Each field now has its own numbered line, as the PDB
