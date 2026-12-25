@@ -7,6 +7,7 @@ import biotite.structure.info as struc_info
 import numpy as np
 
 from .data import (
+    ALL_VALID_AMINO_ACIDS,
     ANGLE_C_N_CA,
     ANGLE_CA_C_N,
     ANGLE_CA_C_O,
@@ -327,12 +328,26 @@ class BatchedGenerator:
                 self.chain_sequences.append(resolved)
             else:
                 # Convert 1-letter IUPAC codes to standard 3-letter codes
-                self.chain_sequences.append(
-                    [ONE_TO_THREE_LETTER_CODE.get(c.upper(), "ALA") for c in c_str]
-                )
+                resolved = []
+                for c in c_str:
+                    three = ONE_TO_THREE_LETTER_CODE.get(c.upper())
+                    if three is None:
+                        raise ValueError(f"Invalid 1-letter amino acid code: {c}")
+                    resolved.append(three)
+                self.chain_sequences.append(resolved)
 
         # Build a flat sequence for global indexing
         self.sequence = [aa for seq in self.chain_sequences for aa in seq]
+
+        # Reject codes the single-structure generator would reject. Without
+        # this, "ALA-GLY" * 2 -- a missing joining hyphen -- resolves to a
+        # "GLYALA" residue that is silently dropped from the topology, so the
+        # caller gets a shorter chain than the sequence it asked for instead of
+        # an error. generate_pdb_content() raises on the same input.
+        for aa in self.sequence:
+            base = aa[2:] if aa.startswith("D-") else aa
+            if base not in ALL_VALID_AMINO_ACIDS:
+                raise ValueError(f"Invalid 3-letter amino acid code: {aa}")
         self.n_batch = n_batch
         self.full_atom = full_atom
 

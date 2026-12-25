@@ -51,6 +51,33 @@ NEEDS_OPENMM = re.compile(
 )
 INSTALLS_OPENMM = re.compile(r"[!%]pip install[^\n]*(openmm|synth-pdb\[(physics|full)\])")
 
+# Any pip install line, and whether it names synth-pdb at all. Notebooks that
+# import synth_pdb but never install it work in a repo checkout, where the
+# package is importable from the working directory, and fail on Colab at the
+# first import.
+PIP_INSTALL = re.compile(r"[!%]pip install[^\n]*")
+INSTALLS_SYNTH_PDB = re.compile(r"[!%]pip install[^\n]*synth-pdb")
+
+# Optional feature sets of synth-pdb, each with the code that needs it and the
+# pip arguments that provide it. Colab installs only what the pip line asks
+# for, so a notebook that uses one of these without the extra raises
+# ImportError several cells after the setup cell the reader would think to
+# check. Installing the underlying package directly counts: saxs_shape_decoder
+# asks for synth-saxs and imports it under its own name, which works.
+EXTRAS = {
+    "saxs": (
+        re.compile(r"synth_pdb\.saxs|calculate_saxs_profile"),
+        re.compile(r"[!%]pip install[^\n]*(synth-pdb\[[a-z,]*(saxs|full)[a-z,]*\]|synth-saxs)"),
+    ),
+    # score_structure() and score_batch() load the GNN scorer, which needs
+    # torch and torch_geometric. A notebook may instead guard the import and
+    # skip the section, as virtual_nmr_spectrometer does; that is not a gap.
+    "gnn": (
+        re.compile(r"from synth_pdb\.score import|score_structure\(|score_batch\(|to_pyg_data\("),
+        re.compile(r"[!%]pip install[^\n]*(synth-pdb\[[a-z,]*(gnn|full)[a-z,]*\]|torch_geometric)"),
+    ),
+}
+
 # README.md is the reference: it is the most visible copy of the badge and the
 # one a rename would be noticed in first. Deriving the expected owner and
 # branch from it, rather than hard-coding "elkins-lab" and "master", means a
@@ -141,6 +168,48 @@ class TestColabSetupHygiene(unittest.TestCase):
             offenders,
             "These notebooks use OpenMM but do not install it. Install "
             f"'synth-pdb[physics]' in the setup cell: {offenders}",
+        )
+
+    def test_notebooks_that_import_synth_pdb_install_it(self) -> None:
+        """The three framework handovers never installed the library itself.
+
+        Their only pip line was commented out and named the framework alone, so
+        on Colab all three stopped at ``import synth_pdb`` in the second cell.
+        A repo checkout hid it: there, synth_pdb is importable from the
+        working directory whether it was installed or not.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            code = "\n".join(source for _, source in iter_code(path))
+            if "synth_pdb" not in code:
+                continue
+            if PIP_INSTALL.search(code) and not INSTALLS_SYNTH_PDB.search(code):
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+        self.assertEqual(
+            [],
+            offenders,
+            "These notebooks import synth_pdb but their pip lines never install "
+            f"it, so they fail on Colab at the first import: {offenders}",
+        )
+
+    def test_notebooks_that_need_an_extra_install_it(self) -> None:
+        """Three notebooks used an optional feature set without asking for it.
+
+        The SAXS labs raised "calculate_saxs_profile requires synth-saxs" and
+        the GNN explorer "torch and torch_geometric are required" -- the latter
+        while its own prose told the reader to install synth-pdb[gnn].
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            code = "\n".join(source for _, source in iter_code(path))
+            for name, (uses, installs) in EXTRAS.items():
+                if uses.search(code) and not installs.search(code):
+                    offenders.append(f"{path.relative_to(REPO_ROOT)} needs [{name}]")
+        self.assertEqual(
+            [],
+            sorted(offenders),
+            "These notebooks use an optional feature set without installing the "
+            f"extra that provides it: {sorted(offenders)}",
         )
 
 

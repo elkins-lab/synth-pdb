@@ -104,6 +104,39 @@ class TestBatchedGenerator(unittest.TestCase):
         self.assertIn("TER", pdb_str)
         self.assertIn("END", pdb_str)
 
+    @unittest.skipIf(BatchedGenerator is None, "BatchedGenerator not yet implemented")
+    def test_rejects_an_invalid_3_letter_code(self):
+        """A missing joining hyphen must raise, as it does in generate_pdb_content.
+
+        ``"ALA-GLY" * 2`` is ``"ALA-GLYALA-GLY"``: the middle token is not a
+        residue. It used to pass validation here and then be dropped from the
+        topology, so the caller got three residues for a sequence of four.
+        """
+        with self.assertRaisesRegex(ValueError, "Invalid 3-letter amino acid code: GLYALA"):
+            BatchedGenerator("ALA-GLY" * 2, n_batch=1)
+
+    @unittest.skipIf(BatchedGenerator is None, "BatchedGenerator not yet implemented")
+    def test_rejects_an_invalid_1_letter_code(self):
+        """An unknown letter must raise rather than become alanine.
+
+        Silently substituting ALA meant a typo in a one-letter sequence
+        produced a structure for a different peptide without any warning.
+        """
+        with self.assertRaisesRegex(ValueError, "Invalid 1-letter amino acid code: X"):
+            BatchedGenerator("ACXEF", n_batch=1)
+
+    @unittest.skipIf(BatchedGenerator is None, "BatchedGenerator not yet implemented")
+    def test_accepts_the_sequence_forms_it_documents(self):
+        """Validation must not reject one-letter, three-letter, D or multichain input."""
+        for sequence_str, expected in (
+            ("ACDEFG", 6),
+            ("ALA-GLY-SER", 3),
+            ("D-ALA-GLY", 2),
+            ("ACDEFG:KLMNPQ", 12),
+        ):
+            with self.subTest(sequence_str=sequence_str):
+                self.assertEqual(len(BatchedGenerator(sequence_str, n_batch=1).sequence), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

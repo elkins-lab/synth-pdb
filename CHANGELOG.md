@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Six more tutorial notebooks install what they import on Colab.** The two SAXS labs
+  and the GNN explorer needed `synth-pdb[saxs]` and `synth-pdb[gnn]`; the three
+  framework handovers never installed synth-pdb at all, so they stopped at the first
+  import.
+- **`BatchedGenerator` rejects invalid residue codes** instead of building a shorter
+  chain than the sequence asks for. `"ALA-GLY" * 2` leaves a `GLYALA` token, which was
+  silently dropped; an unknown one-letter code silently became alanine. Both now raise
+  `ValueError`, as `generate_pdb_content()` already did. The orientogram lab hit the
+  first of these and built 29 residues where it said 32.
 - **Nine tutorial notebooks now install OpenMM on Colab.** Without it, some stopped
   with an error and others showed wrong results. For example, the Ramachandran
   explorer called every pair of angles relaxed.
