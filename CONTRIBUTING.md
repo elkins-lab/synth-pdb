@@ -17,6 +17,8 @@ If you find a bug, please open an issue describing:
 Enhancement suggestions are tracked as GitHub issues. When creating an enhancement issue, please provide a clear rationale for the new biophysical feature or machine learning utility, and describe how it would benefit the broader community.
 
 ### Pull Requests
+Before you start, check whether the issue already has an [open pull request](https://github.com/elkins-lab/synth-pdb/pulls). If it does, please review that one or pick another issue. Issues aren't assigned, so an open pull request is the sign that someone is already working on it.
+
 1. **Fork the repo** and create your branch from `master`.
 2. **If you've added code**, you must add tests. We strive for high test coverage.
 3. **Ensure the test suite passes**: Run `pytest -n auto -m "not slow"` while you work (a few minutes), and the full `pytest -n auto` before you open the PR
