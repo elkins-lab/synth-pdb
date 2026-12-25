@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **BioPandas can open the mmCIF files.** They lacked `_entry.id`, which the mmCIF
+  dictionary requires, so BioPandas stopped with `KeyError: 'entry'`. BinaryCIF files
+  now have it too.
+
 ## [2.7.0] - 2026-12-25
 
 ### Upgrade notes
