@@ -7,7 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-25
+
+### Upgrade notes
+- **Some seeded output changes.** The same seed and settings can give different
+  files from 2.6.0 in these cases:
+  - Structures that contain histidine have different ring hydrogens.
+  - Random coils can take a different path.
+- **Histidine is always named `HIS` in output files,** never `HIE`, `HID` or `HIP`.
+- **Some NEF tag and saveframe names changed,** because the files now follow the NEF
+  1.1 format. Relaxation tags start with `_synth_nmr_relaxation`.
+- **synth-nmr 0.13.0 or later is now required.**
+- **A `--format` that contradicts the `--output` extension is now an error.** For
+  example, `--format pdb --output x.cif` used to write PDB text to `x.cif`. Drop
+  `--format`, or change the file name.
+- **Four D-residues have new names in output files.** D-Asn, D-Met, D-Phe and D-Ser
+  are now written as `DSG`, `MED`, `DPN` and `DSN`, their codes in the PDB's
+  Chemical Component Dictionary, instead of `DAN`, `DME`, `DPH` and `DSE`, which
+  name other compounds. Files and sequences with the old codes are still read.
+  This also removes false close contacts between bonded atoms of these residues
+  from validation reports.
+
 ### Added
+- **`--disulfides` names the cysteine pairs to bond.** During `--minimize`,
+  pairs such as `--disulfides 6-20,14-31,33-42` get the bonding restraint
+  whatever their starting distance, so the result no longer depends on the
+  starting coil. The API takes the same pairs as
+  `generate_pdb_content(..., disulfides=[(6, 20), (14, 31), (33, 42)])`.
+  Without the option, pairs are still detected automatically by sulfur
+  proximity, while `disulfides=[]` bonds nothing and suppresses that
+  detection. The SSBOND records list exactly the named pairs that formed,
+  and the numbering follows capped termini. Invalid pairs (not cysteines,
+  out of range, a residue named twice) fail with a clear error before
+  generation starts, and a named pair that does not form because
+  minimization failed raises an error naming the pair instead of
+  returning a structure with SSBOND records for a bond that never formed.
 - **`SOURCE_DATE_EPOCH` sets the date in the PDB `HEADER` record,** so seeded files
   are identical on different days. An invalid value is ignored with a warning.
 
@@ -33,16 +67,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/check_release_build.sh`. The `setup.py` shim and the `requirements.txt`
   that only ran `pip install -e .[dev]` were removed; install with
   `pip install -e ".[dev]"`.
-### Upgrade notes
-- **A `--format` that contradicts the `--output` extension is now an error.** For
-  example, `--format pdb --output x.cif` used to write PDB text to `x.cif`. Drop
-  `--format`, or change the file name.
-- **Four D-residues have new names in output files.** D-Asn, D-Met, D-Phe and D-Ser
-  are now written as `DSG`, `MED`, `DPN` and `DSN`, their codes in the PDB's
-  Chemical Component Dictionary, instead of `DAN`, `DME`, `DPH` and `DSE`, which
-  name other compounds. Files and sequences with the old codes are still read.
-  This also removes false close contacts between bonded atoms of these residues
-  from validation reports.
 
 ### Fixed
 - **Histidine is now written as `HIS`, with the ring hydrogens that match `--ph`.**
@@ -77,7 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--output` name that does not end in `.pdb`, such as `x.cif`, options like
   `--gen-nef` and `--gen-couplings` wrote their file over the structure file. They
   now write `x.nef`, `x_j.csv` and so on, as they do for `x.pdb`.
-- --format now follows the --output extension. --output x.cif without --format writes mmCIF instead of PDB text in a .cif file (likewise .bcif/.pdb); with neither, the default stays pdb. An explicit --format that contradicts the extension is an error rather than silently writing the wrong format (#93).
+- **`--format` now follows the `--output` extension** (#93). `--output x.cif` without
+  `--format` writes mmCIF instead of PDB text in a `.cif` file (likewise `.bcif` and
+  `.pdb`); with neither, the default stays `pdb`.
 
 ## [2.6.0] - 2026-12-22
 
@@ -132,19 +158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Plotly figures rather than suppressed ones, `test_notebooks_colab.yml` also
   re-runs the rendered notebooks that branch on `CI` with it blank, so both
   paths are checked before a deploy takes one.
-- **`--disulfides` names the cysteine pairs to bond.** During `--minimize`,
-  pairs such as `--disulfides 6-20,14-31,33-42` get the bonding restraint
-  whatever their starting distance, so the result no longer depends on the
-  starting coil. The API takes the same pairs as
-  `generate_pdb_content(..., disulfides=[(6, 20), (14, 31), (33, 42)])`.
-  Without the option, pairs are still detected automatically by sulfur
-  proximity, while `disulfides=[]` bonds nothing and suppresses that
-  detection. The SSBOND records list exactly the named pairs that formed,
-  and the numbering follows capped termini. Invalid pairs (not cysteines,
-  out of range, a residue named twice) fail with a clear error before
-  generation starts, and a named pair that does not form because
-  minimization failed raises an error naming the pair instead of
-  returning a structure with SSBOND records for a bond that never formed.
 
 ### Changed
 - **The web demo was redesigned.** Its 3D view embedded the notebook viewer, with a
