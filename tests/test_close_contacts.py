@@ -91,12 +91,13 @@ def test_limits_by_pair_type(distance: float, elements: tuple[str, str], reporte
 
 
 def test_histidine_variants_and_renamed_hydrogens_are_bonded() -> None:
-    # synth-pdb names histidines HIE/HID/HIP; NMR files often call the amide H "HN".
+    # Force fields name histidines HIE/HID/HIP; NMR files often call the amide H "HN".
     # Capped, so the test does not depend on the C-terminal carboxyl geometry.
     text = generate_pdb_content(sequence_str="AHAHAHA", seed=1, cap_termini=True)
-    assert " HIE " in text or " HID " in text or " HIP " in text
+    assert " HIS " in text
     renamed = text.replace(" H   ALA", " HN  ALA")
-    for content in (text, renamed):
+    variants = [text.replace(" HIS ", f" {name} ") for name in ("HIE", "HID", "HIP")]
+    for content in (text, renamed, *variants):
         v = PDBValidator(pdb_content=content)
         v.validate_steric_clashes()
         assert _contacts(v) == []
