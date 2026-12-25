@@ -7305,7 +7305,7 @@ print(f"Feature vector:   {N_RESIDUES}x{N_RESIDUES} = {N_RESIDUES**2} contact-pa
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Benchmarking pipeline throughput...
-Throughput:       2,820 structures/sec (full pipeline)
+Throughput:       2,044 structures/sec (full pipeline)
 Time budget:      30s
 Structures/class: 2000
 Total dataset:    6000 labelled structures
@@ -7443,24 +7443,24 @@ print(f"Total generation time: {total_time:.1f}s")</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>done (0.7s)
+<pre>done (0.9s)
 Generating 2000 beta-strand structures... </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>done (0.6s)
+<pre>done (0.8s)
 Generating 2000 random-coil structures... </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>done (0.6s)
+<pre>done (0.8s)
 
 Dataset ready: 6000 structures, 225 features each
-Total generation time: 1.9s
+Total generation time: 2.6s
 </pre>
 </div>
 </div>
@@ -7824,7 +7824,7 @@ Test set:     1200 structures
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Training time: 0.868s
+<pre>Training time: 1.439s
 Test accuracy: 100.0%
 
               precision    recall  f1-score   support
@@ -8126,7 +8126,13 @@ print("&gt; 0.05: more structures (generated on faster hardware) would improve a
   warnings.warn(depr_msg, FutureWarning)
 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
   warnings.warn(depr_msg, FutureWarning)
-/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+</pre>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
+<pre>/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
   warnings.warn(depr_msg, FutureWarning)
 </pre>
 </div>

@@ -9513,6 +9513,10 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Biopython can read the PDB files.</strong> Its default <code>PDBParser</code> stopped with
+  <code>KeyError: '1; molecule'</code>, because the <code>COMPND</code> and <code>SOURCE</code> header records put
+  several fields on one line. Each field now has its own numbered line, as the PDB
+  format requires.</li>
 <li>A named disulfide pair that does not close during minimization no longer
   ends a <code>--guarantee-valid</code> or <code>--best-of-N</code> run on the first attempt: the
   attempt is excluded (with the pair and its final SG-SG distance logged)
