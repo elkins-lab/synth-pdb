@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Fifteen notebooks no longer tell readers things that are not so.** Three still said to "wait
+  for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
+  the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
+  its own colour said fail; the folding lab advertised simulated annealing but runs repeated
+  minimization with no temperature schedule, and printed a hard-coded "v1.0"; the distance geometry
+  lab promised magenta restraint cylinders from a drawing loop whose body was `pass`; the molecular
+  machine lab promised NMR shifts it never computes and called a random-torsion linker a beta turn;
+  and the latent space and fitness notebooks stated values ("~XX%", "0.917") that are computed at
+  run time.
+- **"Zero-copy" now reflects what was measured.** `torch.from_numpy` does share `synth-pdb`'s
+  coordinate buffer, and that notebook says why. JAX and MLX both convert float64 to float32 and
+  do not share memory, so those two notebooks no longer claim otherwise; the handover demo's
+  `.float()` call breaks the sharing for PyTorch too.
 - **Corrected the science in seven tutorial notebooks.** The Guinier curvature test was
   reversed (an upturn at low q means aggregation, a downturn means repulsion); GFP maturation
   attributed the Tyr66 Cα=Cβ bond to dehydration rather than oxidation, and listed the steps in
