@@ -130,10 +130,17 @@ def create_pdb_header(
 
     header_lines.append("REMARK 3  ")
 
-    header_lines.append(
-        f"COMPND    MOL_ID: 1; MOLECULE: LINEAR PEPTIDE; CHAIN: A; LENGTH: {sequence_length};"
-    )
-    header_lines.append("SOURCE    ENGINEERED; SYNTHETIC CONSTRUCT;")
+    # The PDB format puts each "TOKEN: value;" on its own numbered line. Biopython's
+    # PDBParser raises KeyError if they share one, or if SOURCE has no MOL_ID.
+    header_lines.append("COMPND    MOL_ID: 1;")
+    header_lines.append("COMPND   2 MOLECULE: LINEAR PEPTIDE;")
+    header_lines.append("COMPND   3 CHAIN: A;")
+    header_lines.append("COMPND   4 ENGINEERED: YES;")
+    # Not a standard token; kept because earlier versions wrote it.
+    header_lines.append(f"COMPND   5 LENGTH: {sequence_length};")
+    header_lines.append("SOURCE    MOL_ID: 1;")
+    header_lines.append("SOURCE   2 SYNTHETIC: YES;")
+    header_lines.append("SOURCE   3 ORGANISM_SCIENTIFIC: SYNTHETIC CONSTRUCT;")
     header_lines.append("KEYWDS    PEPTIDE, LINEAR, GENERATED, THEORETICAL MODEL")
     header_lines.append("EXPDTA    THEORETICAL MODEL")
     header_lines.append("AUTHOR    SYNTH PDB")

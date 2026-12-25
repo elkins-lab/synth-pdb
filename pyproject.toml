@@ -93,6 +93,7 @@ dev = [
     "pytest-xdist>=3.2.0",  # parallel test runs (pytest -n auto --dist worksteal)
     "pytest-timeout>=2.1.0",  # per-test time limit, so a hung test fails and is named
     "hypothesis>=6.0.0",
+    "biopython>=1.80",  # checks that Biopython can read the generated PDB files
     "black>=23.0.0",
     "ruff>=0.1.0",
     # Capped: a new major mypy can fail CI with no code change, as 2.5.0 did.

@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from validation reports.
 
 ### Fixed
+- **Biopython can read the PDB files.** Its default `PDBParser` stopped with
+  `KeyError: '1; molecule'`, because the `COMPND` and `SOURCE` header records put
+  several fields on one line. Each field now has its own numbered line, as the PDB
+  format requires.
 - A named disulfide pair that does not close during minimization no longer
   ends a `--guarantee-valid` or `--best-of-N` run on the first attempt: the
   attempt is excluded (with the pair and its final SG-SG distance logged)
