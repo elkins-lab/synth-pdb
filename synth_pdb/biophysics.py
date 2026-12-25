@@ -97,6 +97,62 @@ def apply_ph_titration(
     return structure
 
 
+# The ring hydrogen that each neutral histidine form does not have.
+_ABSENT_RING_HYDROGEN = {"HIE": "HD1", "HID": "HE2"}
+
+
+def assign_metal_bound_histidines(
+    structure: struc.AtomArray, ligand_indices: list[int]
+) -> struc.AtomArray:
+    """Put the ring hydrogen of metal-bound histidines on the nitrogen facing away.
+
+    A nitrogen that binds a metal ion has no hydrogen, whatever the pH.
+
+    Args:
+        structure: The atom array, with force-field histidine names.
+        ligand_indices: Indices of the atoms that coordinate the ion.
+
+    Returns:
+        The same array with updated residue names.
+
+    """
+    for idx in ligand_indices:
+        if structure.res_name[idx] not in ("HIS", "HIE", "HID", "HIP"):
+            continue
+        mask = (structure.res_id == structure.res_id[idx]) & (
+            structure.chain_id == structure.chain_id[idx]
+        )
+        structure.res_name[mask] = "HID" if structure.atom_name[idx] == "NE2" else "HIE"
+    return structure
+
+
+def standardize_histidines(structure: struc.AtomArray) -> struc.AtomArray:
+    """Rename HIE/HID/HIP to HIS and keep only the ring hydrogens each form has.
+
+    EDUCATIONAL NOTE - Naming Histidine:
+    HIE, HID and HIP are force-field names. The PDB calls every form HIS, and
+    many tools skip a residue with another name. In a PDB file the hydrogens
+    show the form: HE2 only (HIE), HD1 only (HID), or both (HIP).
+
+    Args:
+        structure: The atom array.
+
+    Returns:
+        A new array if hydrogens were removed, otherwise the same array.
+
+    """
+    absent = np.zeros(structure.array_length(), dtype=bool)
+    for name, hydrogen in _ABSENT_RING_HYDROGEN.items():
+        absent |= (structure.res_name == name) & (structure.atom_name == hydrogen)
+    if absent.any():
+        structure = structure[~absent]
+        if "atom_id" in structure.get_annotation_categories():
+            structure.atom_id = np.arange(1, structure.array_length() + 1)
+
+    structure.res_name[np.isin(structure.res_name, ["HIE", "HID", "HIP"])] = "HIS"
+    return structure
+
+
 def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
     """Add terminal capping groups (ACE/NME) to the peptide.
 

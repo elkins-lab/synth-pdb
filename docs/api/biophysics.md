@@ -70,6 +70,8 @@ for b in bridges:
 
 ### pH and Protonation
 
+HIP, HIE and HID are force-field names that synth-pdb uses internally. Output files always use the PDB name **HIS**, and the ring hydrogens (`HD1`, `HE2`) show the form.
+
 Biological function depends heavily on pH. The most sensitive residue near physiological pH (7.4) is **Histidine** ($pK_a \approx 6.0$).
 - **pH < 6.0**: The imidazole ring is protonated and carries a $+1$ charge. Represented as **HIP**.
 - **pH > 6.0**: The ring is neutral ($0$ charge). It exists in two tautomeric forms: **HIE** ($\epsilon$ nitrogen protonated) or **HID** ($\delta$ nitrogen protonated).

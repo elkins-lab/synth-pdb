@@ -222,7 +222,7 @@ synth-pdb --sequence "MEELQK" --visualize
 | `--export-distogram` | Export NxN Distance Matrix (Distogram) to a file. Specify output filename. | - |
 | `--distogram-format` | Format for distogram export (default: json). Choices: `json`, `csv`, `npz`. | `json` |
 | `--cap-termini` | Add N-terminal Acetyl (ACE) and C-terminal N-methylamide (NME) caps. | - |
-| `--ph` | pH for determining protonation states (default: 7.4). Affects Histidine (HIS/HIP/HIE). | `7.4` |
+| `--ph` | pH for determining protonation states (default: 7.4). Sets which ring hydrogens histidine has. | `7.4` |
 | `--cis-proline-frequency` | Probability (0.0-1.0) of Proline adopting the Cis conformation (default: 0.05). | `0.05` |
 | `--phosphorylation-rate` | Probability (0.0-1.0) of Ser/Thr/Tyr phosphorylation (default: 0.0). | `0.0` |
 | `--equilibrate` | Run Molecular Dynamics equilibration (at 300K) after minimization. Requires OpenMM. | - |

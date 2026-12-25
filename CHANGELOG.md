@@ -45,6 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from validation reports.
 
 ### Fixed
+- **Histidine is now written as `HIS`, with the ring hydrogens that match `--ph`.**
+  Files used the force-field names `HIE`, `HID` and `HIP`, which tools such as
+  Biopython's `PPBuilder` skip, and minimized files listed these residues as `HETATM`.
+  The hydrogens did not match the names either: minimized structures ignored `--ph`,
+  and unminimized ones always had both. Now `HD1` and `HE2` are both present below
+  pH 6.0 and only one is from pH 6.0 up. A histidine bound to zinc has its hydrogen on
+  the nitrogen facing away. Scripts that look for the old names need updating, and
+  seeded structures that contain histidine will differ from earlier versions.
 - **Biopython can read the PDB files.** Its default `PDBParser` stopped with
   `KeyError: '1; molecule'`, because the `COMPND` and `SOURCE` header records put
   several fields on one line. Each field now has its own numbered line, as the PDB

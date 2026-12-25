@@ -737,7 +737,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--ph",
         type=float,
         default=7.4,
-        help="pH for determining protonation states (default: 7.4). Affects Histidine (HIS/HIP/HIE).",
+        help="pH for determining protonation states (default: 7.4). Sets which ring hydrogens histidine has.",
     )
     parser.add_argument(
         "--cis-proline-frequency",

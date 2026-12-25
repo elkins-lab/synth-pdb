@@ -85,6 +85,20 @@ class DisulfideNotFormedError(RuntimeError):
 # but it is listed here so the check does not depend on that rename.
 CYSTEINE_RESIDUE_NAMES = ("CYS", "CYX", "DCY")
 
+# Force-field names for the protonation forms of histidine.
+HISTIDINE_VARIANTS = ("HIE", "HID", "HIP")
+
+
+def _residue_metadata(name: str, res_id: Any) -> dict[str, Any]:
+    """Record a residue's output name and ID, and its histidine form if it names one.
+
+    Output uses the PDB name HIS; the form decides which hydrogens are added.
+    """
+    if name in HISTIDINE_VARIANTS:
+        return {"name": "HIS", "id": res_id, "variant": name}
+    return {"name": name, "id": res_id}
+
+
 # Global cache for ForceField objects to prevent memory leaks and speed up initialization.
 # Loading XML forcefield files repeatedly is expensive and can accumulate memory.
 _FORCEFIELD_CACHE: dict[tuple[str, ...], "app.ForceField"] = {}
@@ -777,7 +791,7 @@ class EnergyMinimizer:
             for res in topology.residues():
                 res_key = (str(res.id).strip(), res.chain.id)
                 name = LEGACY_D_CODES.get(res.name, res.name)
-                original_metadata[res_key] = {"name": name, "id": res.id}
+                original_metadata[res_key] = _residue_metadata(name, res.id)
 
                 # Rename to standard counterparts in topology object
                 if res.name in ptm_map:
@@ -829,7 +843,7 @@ class EnergyMinimizer:
                     if res_key != last_res_key:
                         last_res_key = res_key
                         name = LEGACY_D_CODES.get(res_name, res_name)
-                        original_metadata[res_key] = {"name": name, "id": res_id}
+                        original_metadata[res_key] = _residue_metadata(name, res_id)
 
                     res_name_upper = line[17:20].strip().upper()
                     # EDUCATIONAL NOTE - Ion Stripping:
@@ -909,6 +923,7 @@ class EnergyMinimizer:
         atom_list: list[Any],
         structure: Any | None = None,
         disulfides_param: list | None = None,
+        residue_metadata: dict | None = None,
     ) -> tuple[Any, list, list, list, list[Any]]:
         """Build the OpenMM Modeller, apply H handling, detect disulfides and salt bridges.
 
@@ -934,6 +949,8 @@ class EnergyMinimizer:
             disulfides_param: Named cysteine pairs to bond, as residue
                 numbers. None keeps automatic detection by sulfur proximity;
                 an empty list bonds nothing and suppresses detection.
+            residue_metadata: The ``original_metadata`` from preprocessing,
+                for the histidine forms the input names.
 
         Returns:
             ``(modeller, added_bonds, salt_bridge_restraints,
@@ -1202,6 +1219,11 @@ class EnergyMinimizer:
         # of hydrogens at specific pH (7.0).
         # Add hydrogens
         if add_hydrogens:
+            # None lets OpenMM choose, as it does for histidines named HIS.
+            variants = [
+                (residue_metadata or {}).get((str(res.id).strip(), res.chain.id), {}).get("variant")
+                for res in modeller.topology.residues()
+            ]
             if cyclic:
                 # EDUCATIONAL NOTE - Dummy OXT Insertion:
                 # In earlier versions, we manually inserted a dummy OXT oxygen
@@ -1226,7 +1248,7 @@ class EnergyMinimizer:
                 except Exception as e:
                     logger.debug("Pre-hydrogen cyclic welding failed: %s", e)
 
-                modeller.addHydrogens(pH=7.0, platform=self._hydrogen_platform())
+                modeller.addHydrogens(pH=7.0, variants=variants, platform=self._hydrogen_platform())
 
                 # Remove extra terminal hydrogens and oxygens
                 try:
@@ -1250,7 +1272,12 @@ class EnergyMinimizer:
                 except Exception as e:
                     logger.debug("Cyclic atom purge failed: %s", e)
             else:
-                modeller.addHydrogens(self.forcefield, pH=7.0, platform=self._hydrogen_platform())
+                modeller.addHydrogens(
+                    self.forcefield,
+                    pH=7.0,
+                    variants=variants,
+                    platform=self._hydrogen_platform(),
+                )
 
         # EDUCATIONAL NOTE - CYX Renaming & Thiol Stripping:
         # -------------------------------------------------
@@ -2019,6 +2046,7 @@ class EnergyMinimizer:
                 coordination_param,
                 atom_list,
                 disulfides_param=disulfides,
+                residue_metadata=original_metadata,
             )
 
             # -- Stage 3: System + forces + Simulation context ---------------

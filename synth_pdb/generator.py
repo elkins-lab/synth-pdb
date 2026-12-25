@@ -1964,6 +1964,7 @@ def _apply_biophysical_mods(
 
         sites = find_metal_binding_sites(peptide, distance_threshold=40.0)
         for site in sites:
+            peptide = biophysics.assign_metal_bound_histidines(peptide, site["ligand_indices"])
             peptide = add_metal_ion(peptide, site)
 
     return peptide, sites
@@ -2854,6 +2855,9 @@ def generate_pdb_content(
             # not a returned structure silently missing the bond or
             # carrying SSBOND records for a bond that never formed.
             _require_named_disulfides_formed(peptide, structure_disulfides, minimization_succeeded)
+
+    # Force-field histidine names are for the steps above; files use HIS.
+    peptide = biophysics.standardize_histidines(peptide)
 
     # Assemble final structure with B-factors, occupancy, and metadata
     total_res_count = sum(len(s) for s in chain_sequences)

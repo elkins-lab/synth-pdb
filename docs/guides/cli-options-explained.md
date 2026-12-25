@@ -222,7 +222,7 @@ my_training_data/
 
 #### **Biophysical Realism (Physics) **
 - `--ph <VAL>`: Set pH for titration (default 7.4).
-  - Automatically adjusts Histidine protonation (`HIS` $\rightarrow$ `HIP` if pH < 6.0).
+  - Sets which ring hydrogens Histidine has: both `HD1` and `HE2` below pH 6.0, one of them from pH 6.0 up. The residue is always written as `HIS`.
   - Critical for realistic electrostatics and NMR chemical shifts.
 
 - `--cap-termini`: Add terminal blocking groups.
