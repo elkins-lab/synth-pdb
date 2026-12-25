@@ -93,7 +93,7 @@ git push origin feature/your-feature-name
 
 ### 10. Open a Pull Request
 
-Go to your forked repository on GitHub and open a Pull Request (PR) to the `main` branch of the original `synth-pdb` repository. Please provide a clear description of your changes and reference any related issues.
+Go to your forked repository on GitHub and open a Pull Request (PR) to the `master` branch of the original `synth-pdb` repository. Please provide a clear description of your changes and reference any related issues.
 
 ## Code of Conduct
 
