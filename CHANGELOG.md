@@ -36,8 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rdc_alignment_explorer` and the RDC bar chart in `virtual_nmr_spectrometer` travelled as
   `ipywidgets.Image` buffers, which nbconvert's embedded widget state does not carry, and published
   as empty boxes; both are now emitted as cell outputs too. Verified by executing all six with the
-  docs workflow's own `nbconvert --execute` and `CI` blanked: across the six, 6 viewers, 4 Plotly
-  figures and 13 matplotlib figures, where the published pages carry 1, 1 and 10.
+  docs workflow's own `nbconvert --execute` and `CI` blanked: across the six, 6 viewers, 3 Plotly
+  figures and 13 matplotlib figures, where the published pages carry 1, 1 and 10. The static frames
+  are drawn only off Colab, so a Colab session keeps the prompt and the working slider it has today
+  and gains no frozen duplicate. `nerf_geometry_lab` still publishes no Plotly figure: it uses
+  `display(fig)`, which emits Plotly's mimetype bundle, and nbconvert renders no such bundle
+  whatever renderer is set.
 - **Fifteen notebooks no longer tell readers things that are not so.** Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while

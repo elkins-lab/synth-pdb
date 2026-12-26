@@ -18,6 +18,7 @@ instead, which is the only place the problem is visible outside Colab.
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import unittest
@@ -126,6 +127,36 @@ def expected_repo_prefix() -> str:
             f"README.md should settle on one Colab repo and branch, found: {sorted(found)}"
         )
     return found.pop()
+
+
+def _in_colab_body_lines(source: str) -> set[int]:
+    """Line numbers inside the body of an ``if IN_COLAB:`` in ``source``.
+
+    Returns an empty set for a cell Python cannot parse, which is any cell
+    holding a bare ``!pip`` or ``%pip`` line.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.If):
+            continue
+        if not (isinstance(node.test, ast.Name) and node.test.id == "IN_COLAB"):
+            continue
+        for stmt in node.body:
+            lines.update(range(stmt.lineno, (stmt.end_lineno or stmt.lineno) + 1))
+    return lines
+
+
+def _prompts_only_under_in_colab(source: str) -> bool:
+    """Whether every prompt to move a control sits in an ``if IN_COLAB:`` body."""
+    guarded = _in_colab_body_lines(source)
+    if not guarded:
+        return False
+    starts = {source.count("\n", 0, m.start()) + 1 for m in DEAD_CONTROL_PROMPT.finditer(source)}
+    return starts <= guarded
 
 
 def iter_code(path: Path):
@@ -383,23 +414,28 @@ class TestStaticRendering(unittest.TestCase):
     Plotly renderer configured off Colab.
     """
 
-    def test_no_notebook_asks_readers_to_move_a_dead_control(self) -> None:
-        """A published page has no kernel, so its sliders do nothing.
+    def test_a_prompt_to_move_a_control_is_guarded_by_in_colab(self) -> None:
+        """Such a prompt is helpful with a kernel and useless without one.
 
-        Draw the first frame at cell level instead: a cell-level viewer or
-        figure survives nbconvert, and a live kernel still gets the widget.
+        In Colab the slider works, so asking for the first move is right: it
+        avoids leaving a frozen duplicate of the first frame on the page. On
+        the published docs there is no kernel, so the same text asks the reader
+        to operate a control that cannot respond. The prompt therefore belongs
+        inside ``if IN_COLAB:``, with the ``else`` branch drawing the first
+        frame at cell level where nbconvert will keep it.
         """
-        offenders = sorted(
-            f"{path.relative_to(REPO_ROOT)} cell {index}"
-            for path in NOTEBOOKS
-            for index, source in iter_code(path)
-            if DEAD_CONTROL_PROMPT.search(source)
-        )
+        offenders = []
+        for path in NOTEBOOKS:
+            for index, source in iter_code(path):
+                if not DEAD_CONTROL_PROMPT.search(source):
+                    continue
+                if not _prompts_only_under_in_colab(source):
+                    offenders.append(f"{path.relative_to(REPO_ROOT)} cell {index}")
         self.assertEqual(
             [],
-            offenders,
-            "These cells tell the reader to move a control to load a graphic, "
-            f"which cannot work on the documentation site: {offenders}",
+            sorted(offenders),
+            "These cells ask the reader to move a control outside an IN_COLAB "
+            f"guard, so the prompt reaches the kernel-less docs page: {sorted(offenders)}",
         )
 
     def test_plotly_notebooks_set_a_renderer_off_colab(self) -> None:
@@ -408,10 +444,14 @@ class TestStaticRendering(unittest.TestCase):
         ``fig.show()`` then falls back to Plotly's auto-detected default, which
         under nbconvert produces no output, so the figure publishes as nothing.
 
-        Only ``show()`` is affected. ``display(fig)`` emits Plotly's mimetype
-        bundle and renders without a configured renderer -- measured on
-        nerf_geometry_lab.ipynb, which sets one for Colab alone and still
-        publishes its figure -- so this test asks only about ``show()``.
+        Only ``show()`` is asked about, because only ``show()`` has a renderer
+        to get wrong. ``display(fig)`` emits Plotly's mimetype bundle
+        regardless of the renderer, and nbconvert does not render that bundle
+        at all, so such a figure never reaches the docs site whatever is
+        configured -- measured on nerf_geometry_lab.ipynb, whose published page
+        carries no Plotly markup. That is a separate gap, not an exemption:
+        setting a renderer would not fix it. Switching the call to ``show()``
+        would, and would then bring the notebook under this test.
         """
         offenders = []
         for path in NOTEBOOKS:
@@ -427,6 +467,7 @@ class TestStaticRendering(unittest.TestCase):
             "These notebooks set a Plotly renderer for Colab only, so their "
             f"figures do not render on the documentation site: {sorted(offenders)}",
         )
+
 
 if __name__ == "__main__":
     unittest.main()
