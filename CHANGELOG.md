@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A neutral histidine is no longer counted as half of a salt bridge.** `BASIC_RESIDUES` in
+  `synth_pdb/biophysics.py` listed `HIE` and `HID` alongside `HIS` and `HIP`, directly under a
+  comment reading "Specific atoms that carry the formal charges". `HIE` and `HID` are the neutral
+  tautomers and carry none, so `find_salt_bridges` reported a Glu-His contact at every pH: measured
+  on `ph_titration_lab`'s own peptide, the same bridge at 4.934A at pH 2 and at pH 10, unchanged by
+  `apply_ph_titration`. That is the opposite of what the tutorial teaches, which is that the bridge
+  appears only below the histidine pKa of about 6. `HIS` is kept, since in a PDB file it means the
+  protonation is unspecified and it is conventionally treated as protonatable, and `HIP` is the
+  explicitly +1 form. The duplicate list in `validator.py`'s inter-chain salt-bridge search, which
+  its own comment says reuses this logic, is corrected to match.
+- **The pH titration tutorial now demonstrates its own lesson.** Side-chain rotamers are drawn at
+  random, and the Glu-His distance in this helix straddles the 5A cutoff -- measured between 4.2
+  and 5.5A over ten unseeded runs, so the bridge appeared for about six readers in ten and the
+  notebook silently showed nothing for the rest. The structure is now generated with `seed=0`,
+  which gives one bridge at pH 5.5 and below and none at pH 6.0 and above.
 - **`gfp_molecular_forge`'s slider now changes the picture.** Measured: `form_gfp_chromophore()`
   moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
   only change is the residue name `SER`/`TYR`/`GLY` to `CRO`. The notebook then styled the triad

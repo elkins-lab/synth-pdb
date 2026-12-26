@@ -2376,7 +2376,9 @@ class PDBValidator:
         # 3. Inter-Chain Salt Bridges
         inter_chain_salt_bridges = []
         acidic = ["ASP", "GLU"]
-        basic = ["ARG", "LYS", "HIS", "HID", "HIE", "HIP"]
+        # Neutral tautomers (HIE, HID) excluded, as in biophysics.BASIC_RESIDUES:
+        # they carry no formal charge, so they cannot form a salt bridge.
+        basic = ["ARG", "LYS", "HIS", "HIP"]
 
         # We reuse logic from biophysics.py but ensure different chains
         for cid1_idx in range(len(chain_ids)):
