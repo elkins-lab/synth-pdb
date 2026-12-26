@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-26
+
+### Upgrade notes
+- **Salt-bridge counts can fall.** `find_salt_bridges()` no longer treats the neutral
+  histidine tautomers `HIE` and `HID` as basic, so a Glu/Asp contact with one of them is
+  no longer reported as a salt bridge. `HIS` and `HIP` still count. The same correction
+  applies to the inter-chain salt-bridge search in validation reports, so a structure
+  containing neutral histidines may report fewer salt bridges than it did in 2.7.0.
+- **Some command-line options now stop with a usage error** instead of being accepted.
+  `--max-attempts`, `--best-of-N` and `--n-decoys` below 1, `--refine-clashes` below 0,
+  and `--resolution`, `--q-max` and `--solvent-padding` at or below 0 are rejected.
+  Scripts that passed `--best-of-N 0` and relied on it meaning 1 need to pass 1.
+
 ### Fixed
 - **The pH titration viewer is an isolated iframe, and redraws reliably in Colab.** Three rounds
   of fixes on this one viewer all turned on how output reaches an `ipywidgets.Output`:
