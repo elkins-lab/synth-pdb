@@ -66,6 +66,10 @@ DEAD_CONTROL_PROMPT = re.compile(
 
 # A call to Figure.show(), which is the path that needs a configured renderer.
 FIGURE_SHOW = re.compile(r"\bfig\w*\.show\s*\(")
+# Cells that are not plain Python: IPython magics and shell escapes.
+MAGIC_OR_SHELL = re.compile(r"^\s*[!%]", re.MULTILINE)
+# An Output widget cleared by its own method rather than by the function.
+OUTPUT_METHOD_CLEAR = re.compile(r"\b\w*(?:out|output)\w*\.clear_output\s*\(")
 
 # pio.renderers.default = "<name>", however it is quoted.
 PLOTLY_RENDERER = re.compile(r"""pio\.renderers\.default\s*=\s*['\"]([^'\"]+)['\"]""")
@@ -467,6 +471,72 @@ class TestStaticRendering(unittest.TestCase):
             "These notebooks set a Plotly renderer for Colab only, so their "
             f"figures do not render on the documentation site: {sorted(offenders)}",
         )
+
+
+class TestOutputWidgetClearing(unittest.TestCase):
+    """An Output widget redrawn from a callback must be cleared by the function."""
+
+    def test_no_notebook_clears_an_output_widget_by_its_method(self):
+        """``clear_output(...)``, never ``some_output.clear_output(...)``.
+
+        The two are not equivalent inside a ``with some_output:`` block.
+        ``IPython.display.clear_output`` publishes a clear on the iopub channel,
+        which the block captures in sequence with the display data that follows
+        it; the Output widget's own method acts on the widget out of band from
+        that captured stream. With ``wait=True`` the deferred clear then lands
+        after the replacement has rendered and wipes it.
+
+        Measured in Colab on ph_titration_lab.ipynb: dragging the slider gave a
+        brief flash of the new structure and then a blank box, with no WebGL or
+        loader errors in the console -- the viewer was drawn and then deleted.
+        gfp_molecular_forge.ipynb, which calls the function, redraws correctly.
+
+        The method is not wrong everywhere, but no notebook here needs it, and
+        telling the safe uses from the broken ones costs more than banning it.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            for index, source in iter_code(path):
+                for match in OUTPUT_METHOD_CLEAR.finditer(source):
+                    offenders.append(
+                        f"{path.relative_to(REPO_ROOT)} cell {index}: {match.group(0)}"
+                    )
+        self.assertEqual(
+            [],
+            sorted(offenders),
+            "These call an Output widget's own clear_output method; use "
+            f"IPython.display.clear_output instead: {sorted(offenders)}",
+        )
+
+
+class TestNotebookSyntax(unittest.TestCase):
+    """Every code cell must be valid Python."""
+
+    def test_every_code_cell_parses(self):
+        """A broken cell is invisible to the rest of this suite.
+
+        Added after an edit to two notebooks left a comment block and a call at
+        the wrong indentation: the regex tests still passed, and
+        scripts/check_notebook_usability.py still reported 0 errors, because
+        neither parses the code. Only executing the notebook would have caught
+        it, and most of these are never executed by CI.
+
+        Cells carrying IPython magics or shell escapes are skipped -- they are
+        not plain Python and ast cannot read them.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            for index, source in iter_code(path):
+                if MAGIC_OR_SHELL.search(source):
+                    continue
+                try:
+                    ast.parse(source)
+                except SyntaxError as error:
+                    offenders.append(
+                        f"{path.relative_to(REPO_ROOT)} cell {index}: "
+                        f"line {error.lineno}: {error.msg}"
+                    )
+        self.assertEqual([], sorted(offenders), f"These cells do not parse: {sorted(offenders)}")
 
 
 if __name__ == "__main__":
