@@ -101,6 +101,18 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
+    # TEMPORARY, remove when GitHub's macOS runners are available again.
+    # Since December 2026 no macOS runner has been allocated to this
+    # repository: every macos-latest job is cancelled without starting, which
+    # marks the whole run a failure even when all 12 Linux and Windows jobs
+    # pass. That red badge on master hides real failures, so the macOS jobs do
+    # not fail the run while the outage lasts. They still run, and a genuine
+    # macOS test failure is still visible on the job itself -- check the matrix,
+    # not just the run, until this line goes away.
+    # Deliberately NOT applied to the quick tier: a pull request's macOS job
+    # must keep blocking the merge, so that a macOS regression cannot land
+    # unnoticed.
+    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
     strategy:
       fail-fast: false
       matrix:
