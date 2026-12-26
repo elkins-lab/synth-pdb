@@ -57,6 +57,19 @@ INSTALLS_OPENMM = re.compile(r"[!%]pip install[^\n]*(openmm|synth-pdb\[(physics|
 # first import.
 PIP_INSTALL = re.compile(r"[!%]pip install[^\n]*")
 
+# A placeholder that asks the reader to operate a widget before a graphic
+# appears. Harmless in a live notebook, meaningless on a published page.
+DEAD_CONTROL_PROMPT = re.compile(
+    r"[Mm]ove (?:the|a) (?:slider|control)[^\n\"']*?to load", re.IGNORECASE
+)
+
+# A call to Figure.show(), which is the path that needs a configured renderer.
+FIGURE_SHOW = re.compile(r"\bfig\w*\.show\s*\(")
+
+# pio.renderers.default = "<name>", however it is quoted.
+PLOTLY_RENDERER = re.compile(r"""pio\.renderers\.default\s*=\s*['\"]([^'\"]+)['\"]""")
+
+
 # An install that upgrades ipywidgets. Colab pins ipywidgets to match its own
 # widget manager; replacing it mid-session, with no kernel restart to follow,
 # leaves "Error displaying widget: model not found" where the controls should
@@ -349,6 +362,71 @@ class TestColabWidgetHygiene(unittest.TestCase):
             f"continuous_update=False: {sorted(offenders)}",
         )
 
+
+class TestStaticRendering(unittest.TestCase):
+    """What a reader sees on the documentation site, where there is no kernel.
+
+    The docs workflow executes the notebooks in .github/rendered-notebooks.txt
+    and publishes their outputs. Two kinds of graphic do not survive that:
+
+    * A py3Dmol viewer written inside an ``ipywidgets.Output``. py3Dmol emits a
+      ``<script>`` that loads 3Dmol.js; inside an Output widget it is replayed
+      from saved widget state rather than executed, so the viewer stays on
+      py3Dmol's own "3Dmol.js failed to load" message.
+    * An ``ipywidgets.Image``. Its PNG travels as a binary buffer, and
+      nbconvert's embedded widget state carries no buffers at all, so the
+      widget publishes as an empty box.
+
+    Six tutorials once papered over the first case with a placeholder telling
+    the reader to move a slider -- on a static page, a slider with nothing
+    behind it. These tests keep that phrasing from coming back and keep a
+    Plotly renderer configured off Colab.
+    """
+
+    def test_no_notebook_asks_readers_to_move_a_dead_control(self) -> None:
+        """A published page has no kernel, so its sliders do nothing.
+
+        Draw the first frame at cell level instead: a cell-level viewer or
+        figure survives nbconvert, and a live kernel still gets the widget.
+        """
+        offenders = sorted(
+            f"{path.relative_to(REPO_ROOT)} cell {index}"
+            for path in NOTEBOOKS
+            for index, source in iter_code(path)
+            if DEAD_CONTROL_PROMPT.search(source)
+        )
+        self.assertEqual(
+            [],
+            offenders,
+            "These cells tell the reader to move a control to load a graphic, "
+            f"which cannot work on the documentation site: {offenders}",
+        )
+
+    def test_plotly_notebooks_set_a_renderer_off_colab(self) -> None:
+        """Setting a renderer only for Colab leaves the docs build with none.
+
+        ``fig.show()`` then falls back to Plotly's auto-detected default, which
+        under nbconvert produces no output, so the figure publishes as nothing.
+
+        Only ``show()`` is affected. ``display(fig)`` emits Plotly's mimetype
+        bundle and renders without a configured renderer -- measured on
+        nerf_geometry_lab.ipynb, which sets one for Colab alone and still
+        publishes its figure -- so this test asks only about ``show()``.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            full = "\n".join(source for _, source in iter_code(path))
+            if not FIGURE_SHOW.search(full):
+                continue
+            renderers = set(PLOTLY_RENDERER.findall(full))
+            if renderers and renderers <= {"colab"}:
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+        self.assertEqual(
+            [],
+            sorted(offenders),
+            "These notebooks set a Plotly renderer for Colab only, so their "
+            f"figures do not render on the documentation site: {sorted(offenders)}",
+        )
 
 if __name__ == "__main__":
     unittest.main()

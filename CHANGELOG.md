@@ -22,6 +22,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `gfp_molecular_forge`, `latent_space_explorer` and `ph_titration_lab` had no
   `continuous_update=False`, so dragging spent one viewer per step passed over -- sixteen of them
   across `ph_titration_lab`'s pH 2 to 10. They now rebuild once, when the drag ends.
+- **Six tutorials now show their graphics on the documentation site.** Measured against the
+  published pages: five put their 3D viewer inside an `ipywidgets.Output` driven by a slider, and
+  a page with no kernel behind it published a placeholder reading "Move the slider above to load
+  the 3D structure" instead of a structure. py3Dmol emits a `<script>` that loads 3Dmol.js; inside
+  an Output widget it is replayed from saved widget state rather than executed, so the viewer
+  stayed on py3Dmol's own "3Dmol.js failed to load" message, which the placeholder was hiding.
+  Each of those cells now also draws its first frame as an ordinary cell output, which survives
+  nbconvert, while a live kernel still gets the interactive widget. `folding_landscape` and
+  `latent_space_explorer` additionally set a Plotly renderer only inside their Colab branch, so the
+  docs build had none and `fig.show()` published nothing at all -- the folding energy landscape and
+  the latent space scatter were both absent. The alignment tensor sphere in
+  `rdc_alignment_explorer` and the RDC bar chart in `virtual_nmr_spectrometer` travelled as
+  `ipywidgets.Image` buffers, which nbconvert's embedded widget state does not carry, and published
+  as empty boxes; both are now emitted as cell outputs too. Verified by executing all six with the
+  docs workflow's own `nbconvert --execute` and `CI` blanked: across the six, 6 viewers, 4 Plotly
+  figures and 13 matplotlib figures, where the published pages carry 1, 1 and 10.
 - **Fifteen notebooks no longer tell readers things that are not so.** Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
