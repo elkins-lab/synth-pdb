@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The pH slider's 3D viewer now follows the slider in Colab.** `ph_titration_lab` was the
+  one tutorial that reused a single viewer, re-drawing it with py3Dmol's `view.update()`. Measured
+  in Colab: the structure rendered once and then never changed again, while the text below it went
+  on reporting the new pH and salt-bridge count -- so dragging to pH 4 printed "Salt bridges
+  detected: 1" and "Notice the yellow cylinders" above a pH 7.4 structure that had neither.
+  `update()` emits only a bare `<script>` calling `render()` on a `viewer_<id>` global owned by the
+  output that first drew the viewer, and the slider publishes its redraws into a different output
+  area, so the call never lands. The callback now builds a fresh viewer and calls `show()`, which
+  publishes a self-contained payload carrying the 3Dmol loader with it -- the pattern the other six
+  slider tutorials already use, confirmed working in Colab. `continuous_update=False` keeps that to
+  one viewer per release of the slider.
+- **`gfp_molecular_forge`'s fluorescence label now appears.** The label was gated on
+  `step == "4. Oxidation"`, but the maturation steps are `"3. Oxidation"` and `"4. Dehydration"`,
+  so the branch was dead and the green "FLUORESCENT!" payoff never rendered at any step. It is now
+  gated on the final step, which also survives a revision of the maturation order.
 - **Two tutorials no longer upgrade Colab's own ipywidgets.** `nerf_geometry_lab` and
   `protein_quality_assessment` installed with `%pip install --upgrade … 'synth-pdb[physics]'
   py3Dmol biotite ipywidgets`. Colab pins ipywidgets to match its widget manager, and replacing it
