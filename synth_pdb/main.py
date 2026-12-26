@@ -12,7 +12,7 @@ import logging
 import os
 import shlex
 import sys
-from typing import Any, cast
+from typing import Any, Callable, cast
 
 import numpy as np
 
@@ -213,6 +213,32 @@ def _side_file_path(output_filename: str, suffix: str) -> str:
     return output_filename + suffix
 
 
+def _bounded_int(minimum: int) -> Callable[[str], int]:
+    """Return an argparse ``type`` that accepts integers of at least ``minimum``."""
+
+    def parse(text: str) -> int:
+        try:
+            value = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"invalid int value: {text!r}") from None
+        if value < minimum:
+            raise argparse.ArgumentTypeError(f"must be at least {minimum}, got {value}")
+        return value
+
+    return parse
+
+
+def _positive_float(text: str) -> float:
+    """argparse ``type`` for a finite number greater than zero."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid float value: {text!r}") from None
+    if not (value > 0 and value != float("inf")):
+        raise argparse.ArgumentTypeError(f"must be a finite number greater than 0, got {text}")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``synth-pdb`` command-line parser.
 
@@ -301,19 +327,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--max-attempts",
-        type=int,
+        type=_bounded_int(1),
         default=100,
         help="Maximum number of regeneration attempts when --guarantee-valid is set.",
     )
     parser.add_argument(
         "--best-of-N",
-        type=int,
+        type=_bounded_int(1),
         default=1,
         help="Generate N PDBs, validate each, and select the one with the fewest violations. Implies --validate. Overrides --guarantee-valid.",
     )
     parser.add_argument(
         "--refine-clashes",
-        type=int,
+        type=_bounded_int(0),
         default=0,  # Default to 0, meaning no refinement
         help="Number of iterations to refine generated PDB by minimally adjusting clashing atoms. Implies --validate. Applied after --guarantee-valid or --best-of-N selection.",
     )
@@ -419,7 +445,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--solvent-padding",
-        type=float,
+        type=_positive_float,
         default=1.0,
         help="Padding distance (nm) for the explicit water box (default: 1.0).",
     )
@@ -432,7 +458,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Phase 17: Cryo-EM Density Maps
     parser.add_argument(
         "--resolution",
-        type=float,
+        type=_positive_float,
         default=3.0,
         help="Target resolution (Angstroms) for Cryo-EM density maps (for --mode cryo-em). Default 3.0A.",
     )
@@ -445,7 +471,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Phase 18: SAXS Curves
     parser.add_argument(
         "--q-max",
-        type=float,
+        type=_positive_float,
         default=0.5,
         help="Maximum scattering vector q (A^-1) for SAXS profiles (for --mode saxs). Default 0.5.",
     )
@@ -473,7 +499,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--n-decoys",
-        type=int,
+        type=_bounded_int(1),
         default=10,
         help="Number of decoys to generate (for --mode decoys).",
     )

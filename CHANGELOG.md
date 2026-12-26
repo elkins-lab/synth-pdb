@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and gains no frozen duplicate. `nerf_geometry_lab` still publishes no Plotly figure: it uses
   `display(fig)`, which emits Plotly's mimetype bundle, and nbconvert renders no such bundle
   whatever renderer is set.
+- **The command line rejects numeric options that cannot mean anything.** `--max-attempts`, `--best-of-N` and `--n-decoys` below 1, `--refine-clashes` below 0, and `--resolution`, `--q-max` and `--solvent-padding` at or below 0 now stop with a usage error. Before, `--mode cryo-em --n-decoys 0` ended in a numpy traceback, `--resolution -1` wrote a map labelled "-1.0A resolution", `--n-decoys -2` reported "Generated -2 decoys", and `--best-of-N 0` was silently treated as 1.
 - **Fifteen notebooks no longer tell readers things that are not so.** Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
