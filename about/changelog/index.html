@@ -9528,6 +9528,21 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>The pH slider's 3D viewer now follows the slider in Colab.</strong> <code>ph_titration_lab</code> was the
+  one tutorial that reused a single viewer, re-drawing it with py3Dmol's <code>view.update()</code>. Measured
+  in Colab: the structure rendered once and then never changed again, while the text below it went
+  on reporting the new pH and salt-bridge count -- so dragging to pH 4 printed "Salt bridges
+  detected: 1" and "Notice the yellow cylinders" above a pH 7.4 structure that had neither.
+  <code>update()</code> emits only a bare <code>&lt;script&gt;</code> calling <code>render()</code> on a <code>viewer_&lt;id&gt;</code> global owned by the
+  output that first drew the viewer, and the slider publishes its redraws into a different output
+  area, so the call never lands. The callback now builds a fresh viewer and calls <code>show()</code>, which
+  publishes a self-contained payload carrying the 3Dmol loader with it -- the pattern the other six
+  slider tutorials already use, confirmed working in Colab. <code>continuous_update=False</code> keeps that to
+  one viewer per release of the slider.</li>
+<li><strong><code>gfp_molecular_forge</code>'s fluorescence label now appears.</strong> The label was gated on
+  <code>step == "4. Oxidation"</code>, but the maturation steps are <code>"3. Oxidation"</code> and <code>"4. Dehydration"</code>,
+  so the branch was dead and the green "FLUORESCENT!" payoff never rendered at any step. It is now
+  gated on the final step, which also survives a revision of the maturation order.</li>
 <li><strong>Two tutorials no longer upgrade Colab's own ipywidgets.</strong> <code>nerf_geometry_lab</code> and
   <code>protein_quality_assessment</code> installed with <code>%pip install --upgrade … 'synth-pdb[physics]'
   py3Dmol biotite ipywidgets</code>. Colab pins ipywidgets to match its widget manager, and replacing it

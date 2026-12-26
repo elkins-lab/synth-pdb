@@ -6777,6 +6777,8 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">biotite.structure.io.pdb</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdb</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">synth_pdb.generator</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_pdb_content</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">synth_pdb.biophysics</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_ph_titration</span><span class="p">,</span> <span class="n">find_salt_bridges</span><span class="p">,</span> <span class="n">cap_termini</span>
@@ -6790,9 +6792,13 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"ℹ️  py3Dmol not found — 3D viewers will be skipped."</span><span class="p">)</span>
 
 
+<span class="n">IN_COLAB</span> <span class="o">=</span> <span class="s2">"google.colab"</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span>
+
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Libraries loaded successfully."</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">import io
+import sys
+
 import biotite.structure.io.pdb as pdb
 from synth_pdb.generator import generate_pdb_content
 from synth_pdb.biophysics import apply_ph_titration, find_salt_bridges, cap_termini
@@ -6805,6 +6811,8 @@ except ImportError:
     HAS_PY3DMOL = False
     print("ℹ️  py3Dmol not found — 3D viewers will be skipped.")
 
+
+IN_COLAB = "google.colab" in sys.modules
 
 print("Libraries loaded successfully.")</div>
 </div>
@@ -6908,17 +6916,11 @@ Notice how the salt bridge between Histidine and Glutamate is entirely dependent
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">widgets</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
-
-<span class="c1"># Setup 3D Viewer OUTSIDE the callback to prevent WebGL context exhaustion</span>
-<span class="k">if</span> <span class="n">HAS_PY3DMOL</span><span class="p">:</span>
-    <span class="n">view</span> <span class="o">=</span> <span class="n">py3Dmol</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="mi">800</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
-    <span class="n">view</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-<span class="k">else</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"(3D viewer skipped: py3Dmol is not installed.)"</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML</span><span class="p">,</span> <span class="n">display</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">visualize_ph</span><span class="p">(</span><span class="n">ph_value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Titrate to one pH and draw the result into the current output."""</span>
     <span class="c1"># 1. Apply pH titration</span>
     <span class="c1"># This will change HIS to HIP (+1 charge) at pH &lt; 6.0</span>
     <span class="n">titrated_struct</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -6935,9 +6937,22 @@ Notice how the salt bridge between Histidine and Glutamate is entirely dependent
     <span class="n">pdb_data</span> <span class="o">=</span> <span class="n">out_str</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
 
     <span class="k">if</span> <span class="n">HAS_PY3DMOL</span><span class="p">:</span>
-        <span class="c1"># 3. Update existing viewer</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">removeAllModels</span><span class="p">()</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">removeAllShapes</span><span class="p">()</span>  <span class="c1"># clear old cylinders</span>
+        <span class="c1"># 3. Build a fresh viewer for this pH.</span>
+        <span class="c1">#</span>
+        <span class="c1"># The previous version of this cell created one viewer outside the</span>
+        <span class="c1"># callback and called view.update() to re-draw it. That does not work</span>
+        <span class="c1"># in Colab: update() emits only a bare &lt;script&gt; that calls render() on</span>
+        <span class="c1"># a viewer_&lt;id&gt; global belonging to the output that first drew the</span>
+        <span class="c1"># viewer, and the slider's redraws are published into a different</span>
+        <span class="c1"># output area. The viewer therefore kept its first frame forever while</span>
+        <span class="c1"># the text below it reported the new pH -- the figure and the caption</span>
+        <span class="c1"># disagreed, which is the one thing a teaching notebook must not do.</span>
+        <span class="c1">#</span>
+        <span class="c1"># view.show() publishes a self-contained payload that carries the</span>
+        <span class="c1"># 3Dmol loader with it, so each redraw stands on its own. Combined</span>
+        <span class="c1"># with continuous_update=False below, that is one viewer per release</span>
+        <span class="c1"># of the slider rather than one per step of the drag.</span>
+        <span class="n">view</span> <span class="o">=</span> <span class="n">py3Dmol</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="mi">800</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
         <span class="n">view</span><span class="o">.</span><span class="n">addModel</span><span class="p">(</span><span class="n">pdb_data</span><span class="p">,</span> <span class="s2">"pdb"</span><span class="p">)</span>
 
         <span class="c1"># Style: Grey backbone, colored sidechains for Acidic (Red) and Basic (Blue)</span>
@@ -6983,7 +6998,7 @@ Notice how the salt bridge between Histidine and Glutamate is entirely dependent
             <span class="n">bridge_count</span> <span class="o">+=</span> <span class="mi">1</span>
 
         <span class="n">view</span><span class="o">.</span><span class="n">zoomTo</span><span class="p">()</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">update</span><span class="p">()</span>
+        <span class="n">view</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">bridge_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">salt_bridges</span><span class="p">)</span>
 
@@ -7017,22 +7032,41 @@ Notice how the salt bridge between Histidine and Glutamate is entirely dependent
 <span class="n">ph_slider</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">on_value_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
 
 <span class="n">display</span><span class="p">(</span><span class="n">ph_slider</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
-<span class="c1"># Trigger initial render</span>
-<span class="k">with</span> <span class="n">out</span><span class="p">:</span>
+
+<span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
+    <span class="c1"># Colab runs a live kernel, so the slider works and the widget is the whole</span>
+    <span class="c1"># story. Prompt for the first move rather than pre-rendering, which would</span>
+    <span class="c1"># leave a second, frozen copy of the pH 7.4 structure on the page.</span>
+    <span class="k">with</span> <span class="n">out</span><span class="p">:</span>
+        <span class="n">display</span><span class="p">(</span>
+            <span class="n">HTML</span><span class="p">(</span>
+                <span class="s1">'&lt;div style="text-align:center;padding:40px;color:#aaa;'</span>
+                <span class="s2">"border:1px dashed #555;border-radius:8px;"</span>
+                <span class="s1">'font-style:italic;background:#1a1a1a;"&gt;'</span>
+                <span class="s2">"&amp;#128260; Move the slider above to load the 3D structure"</span>
+                <span class="s2">"&lt;/div&gt;"</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="c1"># Drawn as an ordinary cell output rather than into the Output widget, so</span>
+    <span class="c1"># that the structure survives nbconvert and is visible to a reader without</span>
+    <span class="c1"># a running kernel. Anyone with a kernel still gets the slider above.</span>
+    <span class="n">display</span><span class="p">(</span>
+        <span class="n">HTML</span><span class="p">(</span>
+            <span class="s2">"&lt;div style='color:#aaa;font-style:italic;padding:6px 0;'&gt;"</span>
+            <span class="s2">"The structure at physiological pH, shown so that it is visible "</span>
+            <span class="s2">"without a running kernel. Move the slider above for the rest."</span>
+            <span class="s2">"&lt;/div&gt;"</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
     <span class="n">visualize_ph</span><span class="p">(</span><span class="n">ph_slider</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">import ipywidgets as widgets
-from IPython.display import display
-
-# Setup 3D Viewer OUTSIDE the callback to prevent WebGL context exhaustion
-if HAS_PY3DMOL:
-    view = py3Dmol.view(width=800, height=400)
-    view.show()
-else:
-    print("(3D viewer skipped: py3Dmol is not installed.)")
+from IPython.display import HTML, display
 
 
 def visualize_ph(ph_value):
+    """Titrate to one pH and draw the result into the current output."""
     # 1. Apply pH titration
     # This will change HIS to HIP (+1 charge) at pH &lt; 6.0
     titrated_struct = structure.copy()
@@ -7049,9 +7083,22 @@ def visualize_ph(ph_value):
     pdb_data = out_str.getvalue()
 
     if HAS_PY3DMOL:
-        # 3. Update existing viewer
-        view.removeAllModels()
-        view.removeAllShapes()  # clear old cylinders
+        # 3. Build a fresh viewer for this pH.
+        #
+        # The previous version of this cell created one viewer outside the
+        # callback and called view.update() to re-draw it. That does not work
+        # in Colab: update() emits only a bare <script> that calls render() on
+        # a viewer_<id> global belonging to the output that first drew the
+        # viewer, and the slider's redraws are published into a different
+        # output area. The viewer therefore kept its first frame forever while
+        # the text below it reported the new pH -- the figure and the caption
+        # disagreed, which is the one thing a teaching notebook must not do.
+        #
+        # view.show() publishes a self-contained payload that carries the
+        # 3Dmol loader with it, so each redraw stands on its own. Combined
+        # with continuous_update=False below, that is one viewer per release
+        # of the slider rather than one per step of the drag.
+        view = py3Dmol.view(width=800, height=400)
         view.addModel(pdb_data, "pdb")
 
         # Style: Grey backbone, colored sidechains for Acidic (Red) and Basic (Blue)
@@ -7070,11 +7117,11 @@ def visualize_ph(ph_value):
             # We need to extract coordinates to draw a cylinder
             atom_a = titrated_struct[
                 (titrated_struct.res_id == bridge["res_ia"])
-                &amp; (titrated_struct.atom_name == bridge["atom_a"])
+                & (titrated_struct.atom_name == bridge["atom_a"])
             ][0]
             atom_b = titrated_struct[
                 (titrated_struct.res_id == bridge["res_ib"])
-                &amp; (titrated_struct.atom_name == bridge["atom_b"])
+                & (titrated_struct.atom_name == bridge["atom_b"])
             ][0]
 
             view.addCylinder(
@@ -7097,13 +7144,13 @@ def visualize_ph(ph_value):
             bridge_count += 1
 
         view.zoomTo()
-        view.update()
+        view.show()
     else:
         bridge_count = len(salt_bridges)
 
     print(f"--- pH: {ph_value} ---")
     print(f"Salt bridges detected: {bridge_count}")
-    if bridge_count &gt; 0:
+    if bridge_count > 0:
         print("Notice the yellow cylinders representing electrostatic attraction!")
 
 
@@ -7131,18 +7178,50 @@ def on_value_change(change):
 ph_slider.observe(on_value_change, names="value")
 
 display(ph_slider, out)
-# Trigger initial render
-with out:
-    visualize_ph(ph_slider.value)</div>
+
+if IN_COLAB:
+    # Colab runs a live kernel, so the slider works and the widget is the whole
+    # story. Prompt for the first move rather than pre-rendering, which would
+    # leave a second, frozen copy of the pH 7.4 structure on the page.
+    with out:
+        display(
+            HTML(
+                '<div style="text-align:center;padding:40px;color:#aaa;'
+                "border:1px dashed #555;border-radius:8px;"
+                'font-style:italic;background:#1a1a1a;">'
+                "&#128260; Move the slider above to load the 3D structure"
+                "</div>"
+            )
+        )
+else:
+    # Drawn as an ordinary cell output rather than into the Output widget, so
+    # that the structure survives nbconvert and is visible to a reader without
+    # a running kernel. Anyone with a kernel still gets the slider above.
+    display(
+        HTML(
+            "<div style='color:#aaa;font-style:italic;padding:6px 0;'>"
+            "The structure at physiological pH, shown so that it is visible "
+            "without a running kernel. Move the slider above for the rest."
+            "</div>"
+        )
+    )
+    visualize_ph(ph_slider.value)
+</div>
+        
+        </div>
+    </div>
+
 </div>
 </div>
-</div>
-</div>
+
 </div>
 </div>
 </div> <!-- jp-Notebook -->
 </div> <!-- jupyter-wrapper -->
 
+
+
+</script></div></div></div></div></div></div></div></div></div>
         <style>
         ['pre { line-height: 125%; }\ntd.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }\nspan.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }\ntd.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }\nspan.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }\n.highlight-ipynb .hll { background-color: var(--jp-cell-editor-active-background) }\n.highlight-ipynb { background: var(--jp-cell-editor-background); color: var(--jp-mirror-editor-variable-color) }\n.highlight-ipynb .c { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment */\n.highlight-ipynb .err { color: var(--jp-mirror-editor-error-color) } /* Error */\n.highlight-ipynb .k { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword */\n.highlight-ipynb .o { color: var(--jp-mirror-editor-operator-color); font-weight: bold } /* Operator */\n.highlight-ipynb .p { color: var(--jp-mirror-editor-punctuation-color) } /* Punctuation */\n.highlight-ipynb .ch { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Hashbang */\n.highlight-ipynb .cm { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Multiline */\n.highlight-ipynb .cp { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Preproc */\n.highlight-ipynb .cpf { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.PreprocFile */\n.highlight-ipynb .c1 { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Single */\n.highlight-ipynb .cs { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Special */\n.highlight-ipynb .kc { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Constant */\n.highlight-ipynb .kd { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Declaration */\n.highlight-ipynb .kn { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Namespace */\n.highlight-ipynb .kp { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Pseudo */\n.highlight-ipynb .kr { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Reserved */\n.highlight-ipynb .kt { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Type */\n.highlight-ipynb .m { color: var(--jp-mirror-editor-number-color) } /* Literal.Number */\n.highlight-ipynb .s { color: var(--jp-mirror-editor-string-color) } /* Literal.String */\n.highlight-ipynb .ow { color: var(--jp-mirror-editor-operator-color); font-weight: bold } /* Operator.Word */\n.highlight-ipynb .pm { color: var(--jp-mirror-editor-punctuation-color) } /* Punctuation.Marker */\n.highlight-ipynb .w { color: var(--jp-mirror-editor-variable-color) } /* Text.Whitespace */\n.highlight-ipynb .mb { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Bin */\n.highlight-ipynb .mf { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Float */\n.highlight-ipynb .mh { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Hex */\n.highlight-ipynb .mi { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Integer */\n.highlight-ipynb .mo { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Oct */\n.highlight-ipynb .sa { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Affix */\n.highlight-ipynb .sb { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Backtick */\n.highlight-ipynb .sc { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Char */\n.highlight-ipynb .dl { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Delimiter */\n.highlight-ipynb .sd { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Doc */\n.highlight-ipynb .s2 { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Double */\n.highlight-ipynb .se { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Escape */\n.highlight-ipynb .sh { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Heredoc */\n.highlight-ipynb .si { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Interpol */\n.highlight-ipynb .sx { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Other */\n.highlight-ipynb .sr { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Regex */\n.highlight-ipynb .s1 { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Single */\n.highlight-ipynb .ss { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Symbol */\n.highlight-ipynb .il { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Integer.Long */']
         </style>
