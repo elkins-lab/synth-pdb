@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Two tutorials no longer upgrade Colab's own ipywidgets.** `nerf_geometry_lab` and
+  `protein_quality_assessment` installed with `%pip install --upgrade … 'synth-pdb[physics]'
+  py3Dmol biotite ipywidgets`. Colab pins ipywidgets to match its widget manager, and replacing it
+  mid-session with no kernel restart to follow is what leaves "Error displaying widget: model not
+  found" where the sliders should be -- in two tutorials whose sliders are the tutorial. The line
+  is now two installs, so `--upgrade` still reaches synth-pdb, which is what it was for, and no
+  longer reaches ipywidgets.
+- **Three sliders rebuild their 3D viewer on release instead of at every step.** py3Dmol's
+  `show()` says it "will orphan any previously instantiated viewer windows"; each orphan holds a
+  WebGL context until the browser collects it, and a browser allows only so many at once, which is
+  the "py3Dmol WebGL context exhaustion" the 1.39.0 notes record fixing in Colab. The sliders in
+  `gfp_molecular_forge`, `latent_space_explorer` and `ph_titration_lab` had no
+  `continuous_update=False`, so dragging spent one viewer per step passed over -- sixteen of them
+  across `ph_titration_lab`'s pH 2 to 10. They now rebuild once, when the drag ends.
 - **Fifteen notebooks no longer tell readers things that are not so.** Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while

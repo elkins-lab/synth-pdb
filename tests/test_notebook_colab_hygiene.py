@@ -57,6 +57,19 @@ INSTALLS_OPENMM = re.compile(r"[!%]pip install[^\n]*(openmm|synth-pdb\[(physics|
 # first import.
 PIP_INSTALL = re.compile(r"[!%]pip install[^\n]*")
 
+# An install that upgrades ipywidgets. Colab pins ipywidgets to match its own
+# widget manager; replacing it mid-session, with no kernel restart to follow,
+# leaves "Error displaying widget: model not found" where the controls should
+# be. Without --upgrade the install is a no-op in Colab, which is harmless.
+UPGRADES_IPYWIDGETS = re.compile(
+    r"[!%]pip install(?=[^\n]*(?:--upgrade|\s-U\b))[^\n]*\bipywidgets\b"
+)
+
+# A slider constructor, and the argument that makes it fire on release rather
+# than at every step of a drag.
+SLIDER_CTOR = re.compile(r"\b\w*(?:Int|Float|Selection|SelectionRange)?Slider\s*\(")
+SETTLED_UPDATE = re.compile(r"continuous_update\s*=\s*False")
+
 # A pip requirement given as a VCS URL. pip always reinstalls one of these, so
 # unlike a plain "synth-pdb" it does not defer to a version already present.
 # Two notebooks installed git+.../synth-pdb.git, which hands Colab readers the
@@ -287,6 +300,53 @@ class TestColabBadgeUrls(unittest.TestCase):
             [],
             offenders,
             f"These badges name a missing file or a symlink: {offenders}",
+        )
+
+
+class TestColabWidgetHygiene(unittest.TestCase):
+    """Keep Colab's widget manager working and its WebGL contexts affordable."""
+
+    def test_no_notebook_upgrades_colabs_ipywidgets(self) -> None:
+        """Install synth-pdb with --upgrade if you like, but not ipywidgets.
+
+        Split the line in two rather than dropping the flag: the upgrade is
+        wanted for synth-pdb, so a stale copy in the runtime is replaced.
+        """
+        offenders = sorted(
+            f"{path.relative_to(REPO_ROOT)} cell {index}"
+            for path in NOTEBOOKS
+            for index, source in iter_code(path)
+            if UPGRADES_IPYWIDGETS.search(source)
+        )
+        self.assertEqual(
+            [],
+            offenders,
+            "These cells upgrade ipywidgets inside Colab, which can stop every "
+            f"widget in the notebook from rendering: {offenders}",
+        )
+
+    def test_sliders_driving_a_viewer_fire_on_release(self) -> None:
+        """A viewer rebuilt at every step of a drag spends WebGL contexts fast.
+
+        py3Dmol's ``show()`` says it "will orphan any previously instantiated
+        viewer windows"; each orphan keeps its context until the browser
+        collects it, and a browser allows only so many at once. The 1.39.0
+        release notes record fixing exactly this in Colab. Firing on release
+        turns one full-width drag from one rebuild per step into one rebuild.
+        """
+        offenders = []
+        for path in NOTEBOOKS:
+            for index, source in iter_code(path):
+                if "py3Dmol.view(" not in source:
+                    continue
+                sliders = len(SLIDER_CTOR.findall(source))
+                if sliders and len(SETTLED_UPDATE.findall(source)) < sliders:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)} cell {index}")
+        self.assertEqual(
+            [],
+            sorted(offenders),
+            "These cells rebuild a 3D viewer from a slider without "
+            f"continuous_update=False: {sorted(offenders)}",
         )
 
 
