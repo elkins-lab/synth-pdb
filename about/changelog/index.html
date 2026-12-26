@@ -9608,6 +9608,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   and gains no frozen duplicate. <code>nerf_geometry_lab</code> still publishes no Plotly figure: it uses
   <code>display(fig)</code>, which emits Plotly's mimetype bundle, and nbconvert renders no such bundle
   whatever renderer is set.</li>
+<li><strong>The command line rejects numeric options that cannot mean anything.</strong> <code>--max-attempts</code>, <code>--best-of-N</code> and <code>--n-decoys</code> below 1, <code>--refine-clashes</code> below 0, and <code>--resolution</code>, <code>--q-max</code> and <code>--solvent-padding</code> at or below 0 now stop with a usage error. Before, <code>--mode cryo-em --n-decoys 0</code> ended in a numpy traceback, <code>--resolution -1</code> wrote a map labelled "-1.0A resolution", <code>--n-decoys -2</code> reported "Generated -2 decoys", and <code>--best-of-N 0</code> was silently treated as 1.</li>
 <li><strong>Fifteen notebooks no longer tell readers things that are not so.</strong> Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
