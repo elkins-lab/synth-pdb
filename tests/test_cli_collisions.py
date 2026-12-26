@@ -161,6 +161,14 @@ class TestNumericOptionRanges:
             ("--q-max", "-0.5"),
             ("--solvent-padding", "-5"),
             ("--solvent-padding", "nan"),
+            ("--num-samples", "0"),
+            ("--num-samples", "-3"),
+            ("--train-ratio", "2"),
+            ("--train-ratio", "-1"),
+            ("--train-ratio", "0"),
+            ("--train-ratio", "1"),
+            ("--train-ratio", "nan"),
+            ("--train-ratio", "inf"),
         ],
     )
     def test_out_of_range_value_is_a_usage_error(self, option: str, value: str) -> None:
@@ -201,6 +209,10 @@ class TestNumericOptionRanges:
                 "1",
                 "--resolution",
                 "0.5",
+                "--num-samples",
+                "1",
+                "--train-ratio",
+                "0.8",
             ]
         )
         assert (args.max_attempts, args.best_of_N, args.refine_clashes, args.n_decoys) == (
@@ -210,3 +222,5 @@ class TestNumericOptionRanges:
             1,
         )
         assert args.resolution == 0.5
+        assert args.num_samples == 1
+        assert args.train_ratio == 0.8

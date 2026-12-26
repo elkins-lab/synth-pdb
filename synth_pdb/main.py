@@ -239,6 +239,23 @@ def _positive_float(text: str) -> float:
     return value
 
 
+def _unit_interval_float(text: str, *, exclusive: bool = True) -> float:
+    """argparse ``type`` for a proportion between 0 and 1.
+
+    With ``exclusive`` (the default) both ends are rejected, since a split
+    that puts nothing, or everything, on one side is not a split.
+    """
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid float value: {text!r}") from None
+    inside = 0 < value < 1 if exclusive else 0 <= value <= 1
+    if not inside:
+        bounds = "strictly between 0 and 1" if exclusive else "between 0 and 1"
+        raise argparse.ArgumentTypeError(f"must be {bounds}, got {text}")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``synth-pdb`` command-line parser.
 
@@ -788,7 +805,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Phase 15: Bulk Dataset Generation (ML)
     parser.add_argument(
         "--num-samples",
-        type=int,
+        type=_bounded_int(1),
         default=100,
         help="Number of samples to generate for the dataset (for --mode dataset). Default: 100.",
     )
@@ -806,7 +823,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--train-ratio",
-        type=float,
+        type=_unit_interval_float,
         default=0.8,
         help="Ratio of samples to split into training set (for --mode dataset). Default: 0.8.",
     )
