@@ -9542,6 +9542,26 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   <code>gfp_molecular_forge</code>, <code>latent_space_explorer</code> and <code>ph_titration_lab</code> had no
   <code>continuous_update=False</code>, so dragging spent one viewer per step passed over -- sixteen of them
   across <code>ph_titration_lab</code>'s pH 2 to 10. They now rebuild once, when the drag ends.</li>
+<li><strong>Six tutorials now show their graphics on the documentation site.</strong> Measured against the
+  published pages: five put their 3D viewer inside an <code>ipywidgets.Output</code> driven by a slider, and
+  a page with no kernel behind it published a placeholder reading "Move the slider above to load
+  the 3D structure" instead of a structure. py3Dmol emits a <code>&lt;script&gt;</code> that loads 3Dmol.js; inside
+  an Output widget it is replayed from saved widget state rather than executed, so the viewer
+  stayed on py3Dmol's own "3Dmol.js failed to load" message, which the placeholder was hiding.
+  Each of those cells now also draws its first frame as an ordinary cell output, which survives
+  nbconvert, while a live kernel still gets the interactive widget. <code>folding_landscape</code> and
+  <code>latent_space_explorer</code> additionally set a Plotly renderer only inside their Colab branch, so the
+  docs build had none and <code>fig.show()</code> published nothing at all -- the folding energy landscape and
+  the latent space scatter were both absent. The alignment tensor sphere in
+  <code>rdc_alignment_explorer</code> and the RDC bar chart in <code>virtual_nmr_spectrometer</code> travelled as
+  <code>ipywidgets.Image</code> buffers, which nbconvert's embedded widget state does not carry, and published
+  as empty boxes; both are now emitted as cell outputs too. Verified by executing all six with the
+  docs workflow's own <code>nbconvert --execute</code> and <code>CI</code> blanked: across the six, 6 viewers, 3 Plotly
+  figures and 13 matplotlib figures, where the published pages carry 1, 1 and 10. The static frames
+  are drawn only off Colab, so a Colab session keeps the prompt and the working slider it has today
+  and gains no frozen duplicate. <code>nerf_geometry_lab</code> still publishes no Plotly figure: it uses
+  <code>display(fig)</code>, which emits Plotly's mimetype bundle, and nbconvert renders no such bundle
+  whatever renderer is set.</li>
 <li><strong>Fifteen notebooks no longer tell readers things that are not so.</strong> Three still said to "wait
   for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
   the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
