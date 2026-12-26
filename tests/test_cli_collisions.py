@@ -140,3 +140,73 @@ main()
         code, _, err = run_cli(["--log-level", "ULTRA_DEBUG"])
         assert code != 0
         assert "invalid choice" in err
+
+
+class TestNumericOptionRanges:
+    """Numeric options reject values that have no meaning, instead of misbehaving."""
+
+    @pytest.mark.parametrize(
+        "option, value",
+        [
+            ("--max-attempts", "0"),
+            ("--max-attempts", "-1"),
+            ("--best-of-N", "0"),
+            ("--best-of-N", "-1"),
+            ("--refine-clashes", "-3"),
+            ("--n-decoys", "0"),
+            ("--n-decoys", "-2"),
+            ("--resolution", "0"),
+            ("--resolution", "-1"),
+            ("--q-max", "0"),
+            ("--q-max", "-0.5"),
+            ("--solvent-padding", "-5"),
+            ("--solvent-padding", "nan"),
+        ],
+    )
+    def test_out_of_range_value_is_a_usage_error(self, option: str, value: str) -> None:
+        code, _, err = run_cli(["--length", "5", option, value])
+        assert code == 2
+        assert option in err
+        assert "Traceback" not in err
+
+    def test_zero_decoys_in_cryo_em_mode_does_not_traceback(self, tmp_path: Path) -> None:
+        """--n-decoys 0 used to crash cryo-em mode with a numpy ValueError."""
+        code, _, err = run_cli(
+            [
+                "--mode",
+                "cryo-em",
+                "--length",
+                "5",
+                "--n-decoys",
+                "0",
+                "--mrc-output",
+                str(tmp_path / "m.mrc"),
+            ]
+        )
+        assert code == 2
+        assert "Traceback" not in err
+
+    def test_boundary_values_still_parse(self) -> None:
+        from synth_pdb.main import build_parser
+
+        args = build_parser().parse_args(
+            [
+                "--max-attempts",
+                "1",
+                "--best-of-N",
+                "1",
+                "--refine-clashes",
+                "0",
+                "--n-decoys",
+                "1",
+                "--resolution",
+                "0.5",
+            ]
+        )
+        assert (args.max_attempts, args.best_of_N, args.refine_clashes, args.n_decoys) == (
+            1,
+            1,
+            0,
+            1,
+        )
+        assert args.resolution == 0.5
