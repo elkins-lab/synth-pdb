@@ -6852,7 +6852,12 @@ print("Libraries loaded successfully.")</div>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Generate a synthetic alpha helix</span>
 <span class="n">sequence</span> <span class="o">=</span> <span class="s2">"EAAAHAAAE"</span>
-<span class="n">raw_pdb</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span><span class="n">sequence_str</span><span class="o">=</span><span class="n">sequence</span><span class="p">,</span> <span class="n">conformation</span><span class="o">=</span><span class="s2">"alpha"</span><span class="p">)</span>
+<span class="c1"># Seeded, so every reader sees the same peptide. Side-chain rotamers are</span>
+<span class="c1"># drawn at random, and the Glu-His distance in this helix straddles the 5 A</span>
+<span class="c1"># salt-bridge cutoff (measured range 4.2-5.5 A over ten unseeded runs), so</span>
+<span class="c1"># without a seed the bridge appears for only about six readers in ten and</span>
+<span class="c1"># the lesson of the notebook silently fails for the rest.</span>
+<span class="n">raw_pdb</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span><span class="n">sequence_str</span><span class="o">=</span><span class="n">sequence</span><span class="p">,</span> <span class="n">conformation</span><span class="o">=</span><span class="s2">"alpha"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 
 <span class="c1"># Load into Biotite for biophysical processing</span>
 <span class="n">pdb_file</span> <span class="o">=</span> <span class="n">pdb</span><span class="o">.</span><span class="n">PDBFile</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">raw_pdb</span><span class="p">))</span>
@@ -6865,7 +6870,12 @@ print("Libraries loaded successfully.")</div>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3"># Generate a synthetic alpha helix
 sequence = "EAAAHAAAE"
-raw_pdb = generate_pdb_content(sequence_str=sequence, conformation="alpha")
+# Seeded, so every reader sees the same peptide. Side-chain rotamers are
+# drawn at random, and the Glu-His distance in this helix straddles the 5 A
+# salt-bridge cutoff (measured range 4.2-5.5 A over ten unseeded runs), so
+# without a seed the bridge appears for only about six readers in ten and
+# the lesson of the notebook silently fails for the rest.
+raw_pdb = generate_pdb_content(sequence_str=sequence, conformation="alpha", seed=0)
 
 # Load into Biotite for biophysical processing
 pdb_file = pdb.PDBFile.read(io.StringIO(raw_pdb))

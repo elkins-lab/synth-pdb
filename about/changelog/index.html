@@ -9550,6 +9550,21 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>A neutral histidine is no longer counted as half of a salt bridge.</strong> <code>BASIC_RESIDUES</code> in
+  <code>synth_pdb/biophysics.py</code> listed <code>HIE</code> and <code>HID</code> alongside <code>HIS</code> and <code>HIP</code>, directly under a
+  comment reading "Specific atoms that carry the formal charges". <code>HIE</code> and <code>HID</code> are the neutral
+  tautomers and carry none, so <code>find_salt_bridges</code> reported a Glu-His contact at every pH: measured
+  on <code>ph_titration_lab</code>'s own peptide, the same bridge at 4.934A at pH 2 and at pH 10, unchanged by
+  <code>apply_ph_titration</code>. That is the opposite of what the tutorial teaches, which is that the bridge
+  appears only below the histidine pKa of about 6. <code>HIS</code> is kept, since in a PDB file it means the
+  protonation is unspecified and it is conventionally treated as protonatable, and <code>HIP</code> is the
+  explicitly +1 form. The duplicate list in <code>validator.py</code>'s inter-chain salt-bridge search, which
+  its own comment says reuses this logic, is corrected to match.</li>
+<li><strong>The pH titration tutorial now demonstrates its own lesson.</strong> Side-chain rotamers are drawn at
+  random, and the Glu-His distance in this helix straddles the 5A cutoff -- measured between 4.2
+  and 5.5A over ten unseeded runs, so the bridge appeared for about six readers in ten and the
+  notebook silently showed nothing for the rest. The structure is now generated with <code>seed=0</code>,
+  which gives one bridge at pH 5.5 and below and none at pH 6.0 and above.</li>
 <li><strong><code>gfp_molecular_forge</code>'s slider now changes the picture.</strong> Measured: <code>form_gfp_chromophore()</code>
   moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
   only change is the residue name <code>SER</code>/<code>TYR</code>/<code>GLY</code> to <code>CRO</code>. The notebook then styled the triad
