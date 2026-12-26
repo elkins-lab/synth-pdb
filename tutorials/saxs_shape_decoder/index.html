@@ -2839,7 +2839,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2895,7 +2895,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -7006,7 +7006,7 @@ for name, _, _, _ in configs:
 <h2 id="the-four-panel-saxs-dashboard">The Four-Panel SAXS Dashboard<a class="anchor-link" href="#the-four-panel-saxs-dashboard">¶</a></h2><p><strong>Guinier analysis</strong>: In the low-q region where q·R_g &lt; 1.3, the scattering follows:</p>
 <p>$$\ln I(q) \approx \ln I_0 - \frac{R_g^2}{3} q^2$$</p>
 <p>A straight line on a ln(I) vs q² plot confirms the sample is monodisperse and gives R_g
-from the slope. A downward curve means aggregation; an upward curve means repulsion.</p>
+from the slope. Curvature at the lowest q flags a problem: an upturn means aggregation, because a few large species scatter strongly as q approaches zero, and a downturn means interparticle repulsion, which suppresses intensity there.</p>
 <p><strong>Kratky plot</strong> (q²I vs q): The shape of this curve is the folding sensor:</p>
 <ul>
 <li>Compact globular protein → <strong>bell-shaped peak</strong> (rises then falls)</li>

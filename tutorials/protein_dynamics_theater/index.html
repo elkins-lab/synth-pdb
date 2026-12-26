@@ -2861,7 +2861,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2917,7 +2917,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6912,6 +6912,13 @@ details of atomic interactions.</p>
 <p>Diagonalising <strong>H</strong> gives 3N eigenvalues (frequencies²) and 3N eigenvectors (modes).
 The first 6 modes are zero (rigid-body translation/rotation). Mode 7 is the <strong>slowest
 internal motion</strong> — the global functional mode.</p>
+<blockquote>
+<p><strong>About this model</strong>: synth-pdb builds backbone geometry from torsion presets — it does not fold
+sequences. Asking for <code>conformation="alpha"</code> with ubiquitin's sequence gives a single 76-residue
+α-helix: an elongated rod, not ubiquitin's compact β-grasp fold. The real sequence is used so that
+residue types and chain length are right. Everything measured below describes that helical model;
+the ubiquitin biology quoted alongside it comes from the literature, not from this structure.</p>
+</blockquote>
 </div>
 </div>
 </div>
@@ -6936,7 +6943,7 @@ internal motion</strong> — the global functional mode.</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># ── Generate ubiquitin ──</span>
 <span class="n">UBQ_SEQ</span> <span class="o">=</span> <span class="s2">"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Generating ubiquitin (76 residues)..."</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Generating ubiquitin's sequence as a single 76-residue helix..."</span><span class="p">)</span>
 <span class="n">pdb_str</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span><span class="n">sequence_str</span><span class="o">=</span><span class="n">UBQ_SEQ</span><span class="p">,</span> <span class="n">conformation</span><span class="o">=</span><span class="s2">"alpha"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 <span class="n">struct</span> <span class="o">=</span> <span class="n">bpdb</span><span class="o">.</span><span class="n">PDBFile</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">(</span><span class="n">pdb_str</span><span class="p">))</span><span class="o">.</span><span class="n">get_structure</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">ca</span> <span class="o">=</span> <span class="n">struct</span><span class="p">[</span><span class="n">struct</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="s2">"CA"</span><span class="p">]</span>
@@ -6982,7 +6989,7 @@ internal motion</strong> — the global functional mode.</p>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2"># ── Generate ubiquitin ──
 UBQ_SEQ = "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
-print("Generating ubiquitin (76 residues)...")
+print("Generating ubiquitin's sequence as a single 76-residue helix...")
 pdb_str = generate_pdb_content(sequence_str=UBQ_SEQ, conformation="alpha", seed=42)
 struct = bpdb.PDBFile.read(io.StringIO(pdb_str)).get_structure(model=1)
 ca = struct[struct.atom_name == "CA"]
@@ -7677,7 +7684,9 @@ print(f"NMA vs Langevin RMSF correlation: r = {corr:.3f}")</div>
 <p>This means the animations you saw are not just pretty pictures — the <strong>mode 7 breathing
 motion</strong> is the very motion that the <strong>Lipari-Szabo S² parameter</strong> measures. A residue
 colored red in the animation has low S², high RMSF, and low hetNOE.</p>
-<p><strong>Physiological relevance of ubiquitin's dynamics</strong>:</p>
+<p><strong>Physiological relevance of ubiquitin's dynamics</strong> — this describes <em>real</em> ubiquitin, which the
+helical model above does not reproduce; the mode shapes plotted come from a uniform helix and so
+have no β-grasp core or distinct tail:</p>
 <ul>
 <li>The flexible <strong>C-terminal tail</strong> (residues 73–76) is where E2 enzymes bind</li>
 <li>The <strong>β-grasp fold</strong> (residues 1–70) is the rigid signalling scaffold</li>

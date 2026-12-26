@@ -2850,7 +2850,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2906,7 +2906,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6905,6 +6905,13 @@ impossible — this is what makes the network so powerful.</p>
 equivalent <strong>Cα contact network</strong> (cutoff 8 Å) as a faithful proxy — this is in fact
 what many computational NMR studies use for long-range restraint analysis.</p>
 </blockquote>
+<blockquote>
+<p><strong>About this model</strong>: synth-pdb builds backbone geometry from torsion presets — it does not fold
+sequences. Asking for <code>conformation="alpha"</code> with ubiquitin's sequence gives a single 76-residue
+α-helix: an elongated rod, not ubiquitin's compact β-grasp fold. The real sequence is used so that
+residue types and chain length are right. Everything measured below describes that helical model;
+the ubiquitin biology quoted alongside it comes from the literature, not from this structure.</p>
+</blockquote>
 </div>
 </div>
 </div>
@@ -6927,7 +6934,9 @@ what many computational NMR studies use for long-range restraint analysis.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Ubiquitin — 76 residues, one of the most studied NMR proteins</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># Ubiquitin's sequence -- 76 residues, one of the most studied NMR proteins.</span>
+<span class="c1"># Built as a single alpha-helix (see the caveat above), so the contact network below is the</span>
+<span class="c1"># regular i/i+3, i/i+4 ladder of a helix, not ubiquitin's tertiary packing.</span>
 <span class="n">UBIQUITIN_SEQ</span> <span class="o">=</span> <span class="s2">"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Generating ubiquitin structure..."</span><span class="p">)</span>
@@ -6962,7 +6971,9 @@ what many computational NMR studies use for long-range restraint analysis.</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Distance range: </span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">distances</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> – </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">distances</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Å"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Mean distance:  </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">distances</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> Å"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-2"># Ubiquitin — 76 residues, one of the most studied NMR proteins
+<div class="clipboard-copy-txt" id="cell-2"># Ubiquitin's sequence -- 76 residues, one of the most studied NMR proteins.
+# Built as a single alpha-helix (see the caveat above), so the contact network below is the
+# regular i/i+3, i/i+4 ladder of a helix, not ubiquitin's tertiary packing.
 UBIQUITIN_SEQ = "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
 
 print("Generating ubiquitin structure...")
@@ -7010,7 +7021,8 @@ print(f"   Mean distance:  {np.mean(distances):.2f} Å")</div>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="visualizing-the-restraint-web-in-3d">Visualizing the Restraint Web in 3D<a class="anchor-link" href="#visualizing-the-restraint-web-in-3d">¶</a></h2><p>Each contact is rendered as a <strong>colored cylinder</strong> connecting the two Cα atoms:</p>
 <ul>
-<li>🔴 <strong>Red</strong> — short contacts (&lt; 6 Å): strong NOE signal, defines the hydrophobic core</li>
+<li>🔴 <strong>Red</strong> — short contacts (&lt; 6 Å): strong NOE signal. In a real folded protein these define
+the hydrophobic core; in this single helix they are the regular i/i+3 and i/i+4 rungs.</li>
 <li>🟠 <strong>Orange</strong> — medium contacts (6–7 Å): moderate NOE</li>
 <li>🟡 <strong>Gold</strong> — long-range (7–8 Å): weak but structurally important</li>
 </ul>
@@ -7247,7 +7259,8 @@ print(
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="distance-distribution-the-packing-fingerprint">Distance Distribution: The Packing Fingerprint<a class="anchor-link" href="#distance-distribution-the-packing-fingerprint">¶</a></h2><p>A well-packed globular protein shows a characteristic <strong>bimodal</strong> distance distribution:
+<h2 id="distance-distribution-the-packing-fingerprint">Distance Distribution: The Packing Fingerprint<a class="anchor-link" href="#distance-distribution-the-packing-fingerprint">¶</a></h2><p>A well-packed globular protein shows a characteristic <strong>bimodal</strong> distance distribution
+(the helical model here will not, since it has no tertiary contacts at all):
 a cluster of short contacts from the hydrophobic core and a broader population from surface
 interactions. An IDP would show a flatter, right-shifted distribution — fewer short contacts
 because nothing holds the chain together.</p>

@@ -2890,7 +2890,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2946,7 +2946,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6898,6 +6898,9 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 
+<span class="c1"># The marker stops a second run from reinstalling. If a Colab runtime recycles its packages</span>
+<span class="c1"># while this file survives, the install is skipped and the imports below fail; delete</span>
+<span class="c1"># installed.marker and run again if that happens.</span>
 <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">"installed.marker"</span><span class="p">):</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">google.colab</span>
@@ -6909,10 +6912,10 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
     <span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"🛡️ Setting up environment..."</span><span class="p">)</span>
         <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">biotite</span> <span class="n">matplotlib</span> <span class="n">ipywidgets</span> <span class="n">py3Dmol</span> <span class="n">synth</span><span class="o">-</span><span class="n">nmr</span>
-        <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">deps</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">cache</span><span class="o">-</span><span class="nb">dir</span> <span class="n">git</span><span class="o">+</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">elkins</span><span class="o">-</span><span class="n">lab</span><span class="o">/</span><span class="n">synth</span><span class="o">-</span><span class="n">pdb</span><span class="o">.</span><span class="n">git</span>
+        <span class="err">!</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">synth</span><span class="o">-</span><span class="n">pdb</span>
         <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"installed.marker"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
             <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"done"</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Setup Complete. Please restart the runtime if this is your first run."</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Setup Complete — no restart needed."</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"💻 Running in local environment."</span><span class="p">)</span>
 </pre></div>
@@ -6920,6 +6923,9 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 import os
 import sys
 
+# The marker stops a second run from reinstalling. If a Colab runtime recycles its packages
+# while this file survives, the install is skipped and the imports below fail; delete
+# installed.marker and run again if that happens.
 if not os.path.exists("installed.marker"):
     try:
         import google.colab
@@ -6931,10 +6937,10 @@ if not os.path.exists("installed.marker"):
     if IN_COLAB:
         print("🛡️ Setting up environment...")
         !pip install -q biotite matplotlib ipywidgets py3Dmol synth-nmr
-        !pip install -q --no-deps --no-cache-dir git+https://github.com/elkins-lab/synth-pdb.git
+        !pip install -q synth-pdb
         with open("installed.marker", "w") as f:
             f.write("done")
-        print("✅ Setup Complete. Please restart the runtime if this is your first run.")
+        print("✅ Setup Complete — no restart needed.")
     else:
         print("💻 Running in local environment.")</div>
 </div>

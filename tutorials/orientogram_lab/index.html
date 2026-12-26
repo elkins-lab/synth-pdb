@@ -2741,6 +2741,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Visualizing the Orientogram">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-to-read-these-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to read these "Images":
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2906,7 +2923,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2962,7 +2979,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6090,6 +6107,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="2. Visualizing the Orientogram">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-to-read-these-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to read these "Images":
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7051,7 +7085,7 @@ else:
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>📌 Added local library to path: /home/runner/work/synth-pdb/synth-pdb
-✅ Running locally. Using synth-pdb version: 2.7.1.dev4+g7a9e7a4f9
+✅ Running locally. Using synth-pdb version: 2.7.1.dev7+g555661fd2
 </pre>
 </div>
 </div>
@@ -7113,11 +7147,14 @@ print("Geometric kernels loaded. Ready to compute orientograms. 📐")</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="1-defining-the-6d-descriptors">1. Defining the 6D Descriptors<a class="anchor-link" href="#1-defining-the-6d-descriptors">¶</a></h2><p>For any two residues $i$ and $j$, we define the orientation of residue $j$ relative to $i$ using their $C\alpha$ and $C\beta$ positions (plus $N$ to fix the rotation). we calculate 4 primary tensors:</p>
-<p>We will generate a peptide with a mixed Alpha/Beta structure and analyze its geometric footprint.1. <strong>$d$ (Distance)</strong>: The straight-line distance between $C\beta_i$ and $C\beta_j$. This is the foundation of the "Contact Map".
-2. <strong>$\\omega$ (Omega)</strong>: The dihedral (twist) angle $C\alpha_i - C\beta_i - C\beta_j - C\alpha_j$. It tells us how the backbones of the two residues are rotated relative to each other.
-3. <strong>$\\theta$ (Theta)</strong>: The plane angle $C\alpha_i - C\beta_i - C\beta_j$. It describes how residue $i$ "looks at" residue $j$.
-4. <strong>$\\phi$ (Phi)</strong>: The polar dihedral $N_i - C\alpha_i - C\beta_i - C\beta_j$. It anchors the orientation to the backbone's local coordinate system.</p>
+<h2 id="1-defining-the-6d-descriptors">1. Defining the 6D Descriptors<a class="anchor-link" href="#1-defining-the-6d-descriptors">¶</a></h2><p>For any two residues $i$ and $j$, we define the orientation of residue $j$ relative to $i$ using their $C\alpha$ and $C\beta$ positions (plus $N$ to fix the rotation). We generate a single beta-conformation peptide and analyse its
+geometric footprint through 4 primary tensors:</p>
+<ol>
+<li><strong>$d$ (Distance)</strong>: The straight-line distance between $C\beta_i$ and $C\beta_j$. This is the foundation of the "Contact Map".</li>
+<li><strong>$\\omega$ (Omega)</strong>: The dihedral (twist) angle $C\alpha_i - C\beta_i - C\beta_j - C\alpha_j$. It tells us how the backbones of the two residues are rotated relative to each other.</li>
+<li><strong>$\\theta$ (Theta)</strong>: The plane angle $C\alpha_i - C\beta_i - C\beta_j$. It describes how residue $i$ "looks at" residue $j$.</li>
+<li><strong>$\\phi$ (Phi)</strong>: The polar dihedral $N_i - C\alpha_i - C\beta_i - C\beta_j$. It anchors the orientation to the backbone's local coordinate system.</li>
+</ol>
 <p>Let's generate a <strong>Beta Sheet</strong> fold, where these angles are particularly well-defined and structured.</p>
 </div>
 </div>
@@ -7198,8 +7235,8 @@ Tensors available: ['dist', 'omega', 'theta', 'phi']
 <li><strong>$\\phi$</strong>: Dihedral angle between frames.
 Below we plot the four tensors as $L \times L$ heatmaps.</li>
 </ol>
-<p><strong>Educational Insight</strong>: Note how the 6D tensors capture the diagonal structure of the fold differently than a simple distance map.### How to read these "Images":</p>
-<ul>
+<p><strong>Educational Insight</strong>: Note how the 6D tensors capture the diagonal structure of the fold differently than a simple distance map.</p>
+<h3 id="how-to-read-these-images">How to read these "Images":<a class="anchor-link" href="#how-to-read-these-images">¶</a></h3><ul>
 <li><strong>Symmetry</strong>: $d$ is symmetric ($dist_{i,j} = dist_{j,i}$), but the others might not be! $\\theta$ is specifically defined relative to the "source" residue $i$.</li>
 <li><strong>Regularity</strong>: The dashed patterns you see are the hallmark of real protein physics. Beta sheets create rhythmic, staggered patterns in these maps because of the alternating "up-down" nature of the amino acid sidechains in a sheet.</li>
 <li><strong>AI Readiness</strong>: For a Computer Vision model (like a CNN), these are 4 "channels" (like Red, Green, Blue) that describe the protein's essence perfectly.</li>
@@ -7314,7 +7351,7 @@ plt.show()</div>
 <h2 id="3-handling-the-invisible-residue-glycine">3. Handling the "Invisible" Residue: Glycine<a class="anchor-link" href="#3-handling-the-invisible-residue-glycine">¶</a></h2><p>In 6D geometry, you <strong>must</strong> have a $C\beta$ atom to define the residue's orientation frame. But there's a problem: <strong>Glycine (GLY)</strong> has no $C\beta$! Its sidechain is just a single Hydrogen atom.</p>
 <p>Glycine is the only amino acid without a side chain (just a Hydrogen). However, AI models require a consistent $C\beta$ node for every residue to maintain a rigid frame.</p>
 <h3 id="the-fix-virtual-reconstruction">The Fix: Virtual Reconstruction<a class="anchor-link" href="#the-fix-virtual-reconstruction">¶</a></h3><p>AI models solve this by reconstructing a <strong>Virtual C-beta</strong>. Even though it's not physically there in Glycine, we can calculate where it <em>would</em> be if Glycine were an L-Alanine.</p>
-<p><strong>synth-pdb</strong> automatically reconstructs the "Ideal L-Alanine Position" for any Glycine in your sequence, ensuring your tensors are compatible with model requirements.It uses the positions of $N, C\alpha,$ and $C$ to "project" the virtual $C\beta$ into space using ideal geometry. This ensures your data tensors are always contiguous and complete, even for highly flexible Glycine-rich loops.</p>
+<p><strong>synth-pdb</strong> automatically reconstructs the "Ideal L-Alanine Position" for any Glycine in your sequence, ensuring your tensors are compatible with model requirements. It uses the positions of $N, C\alpha,$ and $C$ to "project" the virtual $C\beta$ into space using ideal geometry. This ensures your data tensors are always contiguous and complete, even for highly flexible Glycine-rich loops.</p>
 </div>
 </div>
 </div>

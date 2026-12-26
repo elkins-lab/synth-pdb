@@ -2748,7 +2748,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2804,7 +2804,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -7706,7 +7706,11 @@ plt.show()</div>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Oil Drop Test: Which structure passes?"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">fontweight</span><span class="o">=</span><span class="s2">"bold"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
 
-<span class="k">for</span> <span class="n">_i</span><span class="p">,</span> <span class="p">(</span><span class="n">bar</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">bars</span><span class="p">,</span> <span class="p">[</span><span class="s2">"PASS"</span><span class="p">,</span> <span class="s2">"FAIL"</span><span class="p">,</span> <span class="s2">"?"</span><span class="p">],</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)):</span>
+<span class="c1"># Derive each verdict from its own ratio. These labels used to be the fixed list</span>
+<span class="c1"># ["PASS", "FAIL", "?"], which is positional: it said whatever the author expected</span>
+<span class="c1"># rather than what the bar shows, and could disagree with the bar colour above.</span>
+<span class="n">verdicts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"PASS"</span> <span class="k">if</span> <span class="n">r</span> <span class="o">&gt;=</span> <span class="mf">0.8</span> <span class="k">else</span> <span class="s2">"FAIL"</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ratios</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">_i</span><span class="p">,</span> <span class="p">(</span><span class="n">bar</span><span class="p">,</span> <span class="n">label</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">bars</span><span class="p">,</span> <span class="n">verdicts</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)):</span>
     <span class="n">col</span> <span class="o">=</span> <span class="s2">"#27ae60"</span> <span class="k">if</span> <span class="s2">"PASS"</span> <span class="ow">in</span> <span class="n">label</span> <span class="k">else</span> <span class="p">(</span><span class="s2">"#e74c3c"</span> <span class="k">if</span> <span class="s2">"FAIL"</span> <span class="ow">in</span> <span class="n">label</span> <span class="k">else</span> <span class="s2">"#7f8c8d"</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">text</span><span class="p">(</span>
         <span class="n">bar</span><span class="o">.</span><span class="n">get_x</span><span class="p">()</span> <span class="o">+</span> <span class="n">bar</span><span class="o">.</span><span class="n">get_width</span><span class="p">()</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
@@ -7749,7 +7753,11 @@ ax.set_ylabel("burial_ratio  (polar SASA / hydrophobic SASA)", fontsize=10)
 ax.set_title("Oil Drop Test: Which structure passes?", fontsize=12, fontweight="bold")
 ax.legend(fontsize=9)
 
-for _i, (bar, label) in enumerate(zip(bars, ["PASS", "FAIL", "?"], strict=False)):
+# Derive each verdict from its own ratio. These labels used to be the fixed list
+# ["PASS", "FAIL", "?"], which is positional: it said whatever the author expected
+# rather than what the bar shows, and could disagree with the bar colour above.
+verdicts = ["PASS" if r &gt;= 0.8 else "FAIL" for r in ratios]
+for _i, (bar, label) in enumerate(zip(bars, verdicts, strict=False)):
     col = "#27ae60" if "PASS" in label else ("#e74c3c" if "FAIL" in label else "#7f8c8d")
     ax.text(
         bar.get_x() + bar.get_width() / 2,

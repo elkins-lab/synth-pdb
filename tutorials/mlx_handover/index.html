@@ -29,7 +29,7 @@
     
     
       
-        <title>Zero-Copy Handover to MLX - synth-pdb</title>
+        <title>Fast Handover to MLX - synth-pdb</title>
       
     
     
@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#zero-copy-handover-to-mlx" class="md-skip">
+        <a href="#fast-handover-to-mlx" class="md-skip">
           Skip to content
         </a>
       
@@ -124,7 +124,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Zero-Copy Handover to MLX
+              Fast Handover to MLX
             
           </span>
         </div>
@@ -2748,7 +2748,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2813,7 +2813,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -2831,7 +2831,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6695,7 +6695,10 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="zero-copy-handover-to-mlx">Zero-Copy Handover to MLX<a class="anchor-link" href="#zero-copy-handover-to-mlx">¶</a></h1><p>This notebook demonstrates how to efficiently transfer data from a <code>synth_pdb.BatchedPeptide</code> object to a MLX <code>array</code>.</p>
+<h1 id="fast-handover-to-mlx">Fast Handover to MLX<a class="anchor-link" href="#fast-handover-to-mlx">¶</a></h1><p>This notebook demonstrates how to efficiently transfer data from a <code>synth_pdb.BatchedPeptide</code> object to an MLX <code>array</code>.</p>
+<blockquote>
+<p><strong>Not zero-copy, despite what this notebook used to claim.</strong> <code>mx.array</code> converts <code>synth-pdb</code>'s <code>float64</code> coordinates to MLX's <code>float32</code> and does not share memory with the NumPy source. PyTorch's <code>torch.from_numpy</code> does share it.</p>
+</blockquote>
 <blockquote>
 <p><strong>Note:</strong> MLX is specifically designed for Apple Silicon. If you are on an Intel Mac or another platform, you may encounter errors.</p>
 </blockquote>

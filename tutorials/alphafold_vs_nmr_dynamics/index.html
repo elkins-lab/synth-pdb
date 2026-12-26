@@ -1750,10 +1750,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-three-way-correlation" class="md-nav__link">
+  <a href="#comparing-the-three-observables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Three-Way Correlation
+        Comparing the Three Observables
       
     </span>
   </a>
@@ -2945,7 +2945,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -3001,7 +3001,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6183,10 +6183,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-three-way-correlation" class="md-nav__link">
+  <a href="#comparing-the-three-observables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Three-Way Correlation
+        Comparing the Three Observables
       
     </span>
   </a>
@@ -6985,7 +6985,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <li>Generate a structure with two rigid α-helices flanking a flexible loop.</li>
 <li>Run a short MD simulation with OpenMM to capture thermal fluctuations.</li>
 <li>Compute per-residue RMSF using <strong>Kabsch-aligned</strong> frames (no artificial scaling).</li>
-<li>Convert RMSF → synthetic $S^2$ and overlay a simulated AlphaFold pLDDT profile to show the three-way correlation: <strong>disorder ↔ high RMSF ↔ low $S^2$ ↔ low pLDDT</strong>.</li>
+<li>Convert RMSF → synthetic $S^2$ and overlay an illustrative pLDDT profile to show the relationship these three observables have in real data: <strong>disorder ↔ high RMSF ↔ low $S^2$ ↔ low pLDDT</strong>. The pLDDT trace is drawn from the known labels, so it illustrates that relationship rather than demonstrating it.</li>
 </ol>
 </div>
 </div>
@@ -7611,13 +7611,17 @@ plt.show()</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="5-bridging-md-flexibility-to-nmr-s2-and-alphafold-plddt">5. Bridging MD Flexibility to NMR $S^2$ and AlphaFold pLDDT<a class="anchor-link" href="#5-bridging-md-flexibility-to-nmr-s2-and-alphafold-plddt">¶</a></h2><h3 id="the-three-way-correlation">The Three-Way Correlation<a class="anchor-link" href="#the-three-way-correlation">¶</a></h3><p>The Lipari-Szabo model-free formalism relates backbone flexibility to the
+<h2 id="5-bridging-md-flexibility-to-nmr-s2-and-alphafold-plddt">5. Bridging MD Flexibility to NMR $S^2$ and AlphaFold pLDDT<a class="anchor-link" href="#5-bridging-md-flexibility-to-nmr-s2-and-alphafold-plddt">¶</a></h2><h3 id="comparing-the-three-observables">Comparing the Three Observables<a class="anchor-link" href="#comparing-the-three-observables">¶</a></h3><p>The Lipari-Szabo model-free formalism relates backbone flexibility to the
 <strong>order parameter</strong> $S^2 \in [0, 1]$:</p>
 <p>$$S^2 \approx 1 - \left(\frac{\text{RMSF}}{\text{RMSF}_{\max}}\right)^2$$</p>
 <p><em>(Simplified illustrative mapping; real $S^2$ is derived from $^{15}$N relaxation.)</em></p>
 <p>AlphaFold's pLDDT roughly tracks the same axis: structured, rigid residues score
-high; disordered residues score low. We simulate a pLDDT profile from known
-secondary structure labels and overlay all three observables.</p>
+high; disordered residues score low.</p>
+<p>The pLDDT trace below is <strong>not a prediction and not evidence</strong>. It is drawn from the same
+helix/loop labels used to build the chain, so its agreement with the other panels is put
+there by hand and cannot test anything. Only the RMSF panel is a result: it comes from the
+simulated trajectory, and that it finds the loop flexible without being told where the loop
+is, is the one real finding here. Reading the pLDDT panel as confirmation would be circular.</p>
 </div>
 </div>
 </div>
@@ -7644,7 +7648,7 @@ secondary structure labels and overlay all three observables.</p>
 <span class="n">rmsf_max</span> <span class="o">=</span> <span class="n">rmsf_profile</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mf">1e-9</span>
 <span class="n">s2_profile</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">rmsf_profile</span> <span class="o">/</span> <span class="n">rmsf_max</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
 
-<span class="c1"># ── Simulated AlphaFold pLDDT (derived from known secondary structure) ──────</span>
+<span class="c1"># ── Illustrative pLDDT, drawn from the known labels (NOT a prediction) ──────</span>
 <span class="c1"># Helices → pLDDT 90 ± 5; loop → pLDDT 45 ± 8; blended at boundaries</span>
 <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 <span class="n">plddt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">45</span><span class="p">)</span>
@@ -7711,7 +7715,7 @@ secondary structure labels and overlay all three observables.</p>
 rmsf_max = rmsf_profile.max() + 1e-9
 s2_profile = np.clip(1.0 - (rmsf_profile / rmsf_max) ** 2, 0.0, 1.0)
 
-# ── Simulated AlphaFold pLDDT (derived from known secondary structure) ──────
+# ── Illustrative pLDDT, drawn from the known labels (NOT a prediction) ──────
 # Helices → pLDDT 90 ± 5; loop → pLDDT 45 ± 8; blended at boundaries
 rng = np.random.default_rng(42)
 plddt = np.empty(45)

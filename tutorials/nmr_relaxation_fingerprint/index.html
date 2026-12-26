@@ -2839,7 +2839,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2895,7 +2895,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6878,6 +6878,13 @@ print("✅ Environment ready")</div>
 and primarily reflects τ_c. This lets you estimate the global tumbling time of the molecule
 from a single measurement, and identify residues that exchange between conformations
 (they show anomalously high R₂ due to "chemical exchange").</p>
+<blockquote>
+<p><strong>About this model</strong>: synth-pdb builds backbone geometry from torsion presets — it does not fold
+sequences. Asking for <code>conformation="alpha"</code> with ubiquitin's sequence gives a single 76-residue
+α-helix: an elongated rod, not ubiquitin's compact β-grasp fold. The real sequence is used so that
+residue types and chain length are right. Everything measured below describes that helical model;
+the ubiquitin biology quoted alongside it comes from the literature, not from this structure.</p>
+</blockquote>
 </div>
 </div>
 </div>
@@ -6900,7 +6907,9 @@ from a single measurement, and identify residues that exchange between conformat
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">UBIQUITIN_SEQ</span> <span class="o">=</span> <span class="s2">"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># NOTE: generated as a single alpha-helix, not ubiquitin's beta-grasp fold -- see the</span>
+<span class="c1"># caveat above. The sequence fixes residue types and chain length, nothing more.</span>
+<span class="n">UBIQUITIN_SEQ</span> <span class="o">=</span> <span class="s2">"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Generating ubiquitin structure..."</span><span class="p">)</span>
 <span class="n">pdb_str</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span><span class="n">sequence_str</span><span class="o">=</span><span class="n">UBIQUITIN_SEQ</span><span class="p">,</span> <span class="n">conformation</span><span class="o">=</span><span class="s2">"alpha"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
@@ -6932,7 +6941,9 @@ from a single measurement, and identify residues that exchange between conformat
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   NOE: </span><span class="si">{</span><span class="n">NOE_600</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">NOE_600</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   S2 : </span><span class="si">{</span><span class="n">S2_600</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ± </span><span class="si">{</span><span class="n">S2_600</span><span class="o">.</span><span class="n">std</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-2">UBIQUITIN_SEQ = "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
+<div class="clipboard-copy-txt" id="cell-2"># NOTE: generated as a single alpha-helix, not ubiquitin's beta-grasp fold -- see the
+# caveat above. The sequence fixes residue types and chain length, nothing more.
+UBIQUITIN_SEQ = "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG"
 
 print("Generating ubiquitin structure...")
 pdb_str = generate_pdb_content(sequence_str=UBIQUITIN_SEQ, conformation="alpha", seed=42)
@@ -7217,6 +7228,9 @@ print(f"Mean R₂/R₁ = {ratio.mean():.2f}  →  estimated τ_c ≈ 4 ns (consi
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="from-relaxation-to-biology">From Relaxation to Biology<a class="anchor-link" href="#from-relaxation-to-biology">¶</a></h2><p>The relaxation fingerprint is not just a technical measurement — it connects directly to function:</p>
+<p>The relaxation profile plotted above comes from the helical model, which has no β-grasp core and
+no distinct tail, so it cannot show the division of labour described below. What follows is what
+<strong>real</strong> ubiquitin relaxation measurements show, for context:</p>
 <ul>
 <li><p><strong>Ubiquitin's flexible C-terminal tail</strong> (residues 73–76): the low hetNOE here reflects genuine
 flexibility that E2 ubiquitin-conjugating enzymes exploit to bind and transfer ubiquitin chains.</p>

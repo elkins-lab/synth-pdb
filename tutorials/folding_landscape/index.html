@@ -2933,7 +2933,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2989,7 +2989,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6983,7 +6983,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <p><strong>You will learn:</strong></p>
 <ol>
 <li>🧮 How to generate a Ramachandran-style <strong>Energy Surface</strong> for a peptide</li>
-<li>🔥 How to run <strong>Simulated Annealing</strong> using the <code>synth-pdb</code> physics engine</li>
+<li>🔥 How to walk downhill on that surface by <strong>repeated energy minimization</strong> with the <code>synth-pdb</code> physics engine. (This is not simulated annealing: there is no temperature schedule and no Metropolis acceptance, so the walk can only go downhill and cannot escape a local minimum.)</li>
 <li>📊 How to visualize the folding trajectory on a 3D energy landscape</li>
 <li>🎨 How canonical secondary structures (α-helix, β-sheet) appear as energy minima</li>
 </ol>
@@ -7144,7 +7144,9 @@ print("✅ Environment configured successfully!")</div>
 <span class="n">ENERGY_COLORSCALE</span> <span class="o">=</span> <span class="s2">"Viridis"</span>  <span class="c1"># Perceptually uniform, colorblind-friendly</span>
 <span class="n">TRAJECTORY_COLOR</span> <span class="o">=</span> <span class="s2">"#FF6B35"</span>  <span class="c1"># Vibrant orange for contrast</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="s2">"✅ Environment Ready | synth-pdb v1.0 | Enhanced Visualization Mode"</span><span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span> <span class="k">as</span> <span class="n">_pkg_version</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"✅ Environment Ready | synth-pdb </span><span class="si">{</span><span class="n">_pkg_version</span><span class="p">(</span><span class="s1">'synth-pdb'</span><span class="p">)</span><span class="si">}</span><span class="s2"> | Enhanced Visualization Mode"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">import os
 import sys
@@ -7176,7 +7178,9 @@ trajectory_structs = []
 ENERGY_COLORSCALE = "Viridis"  # Perceptually uniform, colorblind-friendly
 TRAJECTORY_COLOR = "#FF6B35"  # Vibrant orange for contrast
 
-print("✅ Environment Ready | synth-pdb v1.0 | Enhanced Visualization Mode")</div>
+from importlib.metadata import version as _pkg_version
+
+print(f"✅ Environment Ready | synth-pdb {_pkg_version('synth-pdb')} | Enhanced Visualization Mode")</div>
 </div>
 </div>
 </div>
@@ -7188,7 +7192,7 @@ print("✅ Environment Ready | synth-pdb v1.0 | Enhanced Visualization Mode")</d
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>✅ Environment Ready | synth-pdb v1.0 | Enhanced Visualization Mode
+<pre>✅ Environment Ready | synth-pdb 2.7.1.dev7+g555661fd2 | Enhanced Visualization Mode
 </pre>
 </div>
 </div>
@@ -7487,9 +7491,9 @@ print(f"   Energy Range: {Z.max() - Z.min():.1f} kJ/mol")</div>
 <pre>   [██████████████████████████████████████████████████] 100%
    ==================================================
 ✅ Energy Landscape Complete!
-   Min Energy: -482.7 kJ/mol
+   Min Energy: -483.3 kJ/mol
    Max Energy: 5000.0 kJ/mol
-   Energy Range: 5482.7 kJ/mol
+   Energy Range: 5483.3 kJ/mol
 </pre>
 </div>
 </div>
@@ -7665,111 +7669,111 @@ print(f"   Final φ/ψ:      ({traj_phi[-1]:.1f}°, {traj_psi[-1]:.1f}°)")</div
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  1/15 | Energy: -531.76 kJ/mol → Δ= +0.00
+<pre>   Step  1/15 | Energy: -524.67 kJ/mol → Δ= +0.00
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  2/15 | Energy: -555.74 kJ/mol ↓ Δ=-23.98
+<pre>   Step  2/15 | Energy: -531.76 kJ/mol ↓ Δ= -7.09
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  3/15 | Energy: -559.13 kJ/mol ↓ Δ= -3.39
+<pre>   Step  3/15 | Energy: -533.32 kJ/mol ↓ Δ= -1.56
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  4/15 | Energy: -561.52 kJ/mol ↓ Δ= -2.40
+<pre>   Step  4/15 | Energy: -536.96 kJ/mol ↓ Δ= -3.64
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  5/15 | Energy: -563.02 kJ/mol ↓ Δ= -1.50
+<pre>   Step  5/15 | Energy: -536.23 kJ/mol ↑ Δ= +0.73
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  6/15 | Energy: -563.61 kJ/mol ↓ Δ= -0.59
+<pre>   Step  6/15 | Energy: -537.97 kJ/mol ↓ Δ= -1.73
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  7/15 | Energy: -563.91 kJ/mol ↓ Δ= -0.30
+<pre>   Step  7/15 | Energy: -539.04 kJ/mol ↓ Δ= -1.07
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  8/15 | Energy: -564.31 kJ/mol ↓ Δ= -0.40
+<pre>   Step  8/15 | Energy: -530.61 kJ/mol ↑ Δ= +8.43
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step  9/15 | Energy: -564.92 kJ/mol ↓ Δ= -0.60
+<pre>   Step  9/15 | Energy: -538.98 kJ/mol ↓ Δ= -8.37
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 10/15 | Energy: -564.39 kJ/mol ↑ Δ= +0.53
+<pre>   Step 10/15 | Energy: -540.17 kJ/mol ↓ Δ= -1.19
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 11/15 | Energy: -564.77 kJ/mol ↓ Δ= -0.38
+<pre>   Step 11/15 | Energy: -540.24 kJ/mol ↓ Δ= -0.07
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 12/15 | Energy: -563.62 kJ/mol ↑ Δ= +1.15
+<pre>   Step 12/15 | Energy: -540.25 kJ/mol ↓ Δ= -0.01
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 13/15 | Energy: -566.28 kJ/mol ↓ Δ= -2.66
+<pre>   Step 13/15 | Energy: -541.21 kJ/mol ↓ Δ= -0.96
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 14/15 | Energy: -566.46 kJ/mol ↓ Δ= -0.17
+<pre>   Step 14/15 | Energy: -541.11 kJ/mol ↑ Δ= +0.10
 </pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>   Step 15/15 | Energy: -566.66 kJ/mol ↓ Δ= -0.20
+<pre>   Step 15/15 | Energy: -540.85 kJ/mol ↑ Δ= +0.26
    ============================================================
 ✅ Folding Complete!
-   Initial Energy: -531.76 kJ/mol
-   Final Energy:   -566.66 kJ/mol
-   Total ΔE:       -34.90 kJ/mol
-   Final φ/ψ:      (-74.1°, -30.2°)
+   Initial Energy: -524.67 kJ/mol
+   Final Energy:   -540.85 kJ/mol
+   Total ΔE:       -16.18 kJ/mol
+   Final φ/ψ:      (-140.6°, 141.8°)
 </pre>
 </div>
 </div>
@@ -8310,12 +8314,12 @@ elif not IN_CI:
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jupyter-widgets jp-OutputArea-output" id="fd9855c8-c640-4161-be8a-62afeda273fa" tabindex="0">
+<div class="jupyter-widgets jp-OutputArea-output" id="d6c07b12-aa16-4009-a98d-fc9800e3ee0b" tabindex="0">
 <script type="text/javascript">
-var element = document.getElementById('fd9855c8-c640-4161-be8a-62afeda273fa');
+var element = document.getElementById('d6c07b12-aa16-4009-a98d-fc9800e3ee0b');
 </script>
 <script type="application/vnd.jupyter.widget-view+json">
-{"model_id": "5cc57d38f3b646a2a3d728d12cab40bf", "version_major": 2, "version_minor": 0}
+{"model_id": "19857d0ee4624cc1b39c54db56a5202b", "version_major": 2, "version_minor": 0}
 </script>
 </div>
 </div>
@@ -8361,7 +8365,7 @@ var element = document.getElementById('fd9855c8-c640-4161-be8a-62afeda273fa');
 </div> <!-- jp-Notebook -->
 </div> <!-- jupyter-wrapper -->
 <script type="application/vnd.jupyter.widget-state+json">
-{"state": {"11292fd592b4455e9790bf318241f70b": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "1a62b4e7c3e94b49bce8178f2f64f712": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "IntSliderModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "IntSliderModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "IntSliderView", "behavior": "drag-tap", "continuous_update": false, "description": "Snapshot:", "description_allow_html": false, "disabled": false, "layout": "IPY_MODEL_1bde9439c8694b7f909888ef6531105d", "max": 14, "min": 0, "orientation": "horizontal", "readout": true, "readout_format": "d", "step": 1, "style": "IPY_MODEL_533cec218da94f0ab938774d5b5095e3", "tabbable": null, "tooltip": null, "value": 0}}, "1bde9439c8694b7f909888ef6531105d": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": "600px"}}, "1c1d7e28d4e84e9988c484635e1b7879": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "44515e67dc5142968c05ed7fd1088cd9": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "HTMLStyleModel", "state": {"_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "533cec218da94f0ab938774d5b5095e3": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "SliderStyleModel", "state": {"_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "SliderStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "description_width": "80px", "handle_color": null}}, "5cc57d38f3b646a2a3d728d12cab40bf": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "VBoxModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "VBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "VBoxView", "box_style": "", "children": ["IPY_MODEL_ed80d95778a9484d980d1e157ddcaa87", "IPY_MODEL_1a62b4e7c3e94b49bce8178f2f64f712", "IPY_MODEL_f8586892bca34f96a9b5e943e1d528e9"], "layout": "IPY_MODEL_11292fd592b4455e9790bf318241f70b", "tabbable": null, "tooltip": null}}, "ed80d95778a9484d980d1e157ddcaa87": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "HTMLModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_f3267ad6462343eaafd8fe5ce819937c", "placeholder": "\u200b", "style": "IPY_MODEL_44515e67dc5142968c05ed7fd1088cd9", "tabbable": null, "tooltip": null, "value": "<div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 10px; font-family: sans-serif; box-shadow: 0 4px 6px rgba(0,0,0,0.3);'><b>\ud83e\uddec Select a snapshot to begin<\/b><\/div>"}}, "f3267ad6462343eaafd8fe5ce819937c": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "f8586892bca34f96a9b5e943e1d528e9": {"model_module": "@jupyter-widgets\/output", "model_module_version": "1.0.0", "model_name": "OutputModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/output", "_model_module_version": "1.0.0", "_model_name": "OutputModel", "_view_count": null, "_view_module": "@jupyter-widgets\/output", "_view_module_version": "1.0.0", "_view_name": "OutputView", "layout": "IPY_MODEL_1c1d7e28d4e84e9988c484635e1b7879", "msg_id": "", "outputs": [{"data": {"text\/html": "<div style=\"text-align:center;padding:40px;color:#aaa;border:1px dashed #555;border-radius:8px;font-style:italic;background:#1a1a1a;\">&#128260; Move the slider above to load the 3D structure<\/div>", "text\/plain": "<IPython.core.display.HTML object>"}, "metadata": {}, "output_type": "display_data"}], "tabbable": null, "tooltip": null}}}, "version_major": 2, "version_minor": 0}
+{"state": {"0ffff3b4dbe940df88a38acca36f4774": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "IntSliderModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "IntSliderModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "IntSliderView", "behavior": "drag-tap", "continuous_update": false, "description": "Snapshot:", "description_allow_html": false, "disabled": false, "layout": "IPY_MODEL_f9cd104942384be98a9204423793ab79", "max": 14, "min": 0, "orientation": "horizontal", "readout": true, "readout_format": "d", "step": 1, "style": "IPY_MODEL_159747b05cc5415b9b41ff05f8c8954f", "tabbable": null, "tooltip": null, "value": 0}}, "159747b05cc5415b9b41ff05f8c8954f": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "SliderStyleModel", "state": {"_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "SliderStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "description_width": "80px", "handle_color": null}}, "19857d0ee4624cc1b39c54db56a5202b": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "VBoxModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "VBoxModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "VBoxView", "box_style": "", "children": ["IPY_MODEL_5f0ddbf9f4554a07b748e9eb2eee7820", "IPY_MODEL_0ffff3b4dbe940df88a38acca36f4774", "IPY_MODEL_b34e5433be1f48b4900a5c4e80234edd"], "layout": "IPY_MODEL_28fb941b339d496c86f1994ce5872d1e", "tabbable": null, "tooltip": null}}, "28fb941b339d496c86f1994ce5872d1e": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "5f0ddbf9f4554a07b748e9eb2eee7820": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "HTMLModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLModel", "_view_count": null, "_view_module": "@jupyter-widgets\/controls", "_view_module_version": "2.0.0", "_view_name": "HTMLView", "description": "", "description_allow_html": false, "layout": "IPY_MODEL_d6ffcaf9398b45e2bc83bca0ab261401", "placeholder": "\u200b", "style": "IPY_MODEL_d7bd0dccf36147baafccbd01c6a0b4d5", "tabbable": null, "tooltip": null, "value": "<div style='background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 10px; font-family: sans-serif; box-shadow: 0 4px 6px rgba(0,0,0,0.3);'><b>\ud83e\uddec Select a snapshot to begin<\/b><\/div>"}}, "b17a5d0652b34c10a5c5bee70d913eed": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "b34e5433be1f48b4900a5c4e80234edd": {"model_module": "@jupyter-widgets\/output", "model_module_version": "1.0.0", "model_name": "OutputModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets\/output", "_model_module_version": "1.0.0", "_model_name": "OutputModel", "_view_count": null, "_view_module": "@jupyter-widgets\/output", "_view_module_version": "1.0.0", "_view_name": "OutputView", "layout": "IPY_MODEL_b17a5d0652b34c10a5c5bee70d913eed", "msg_id": "", "outputs": [{"data": {"text\/html": "<div style=\"text-align:center;padding:40px;color:#aaa;border:1px dashed #555;border-radius:8px;font-style:italic;background:#1a1a1a;\">&#128260; Move the slider above to load the 3D structure<\/div>", "text\/plain": "<IPython.core.display.HTML object>"}, "metadata": {}, "output_type": "display_data"}], "tabbable": null, "tooltip": null}}, "d6ffcaf9398b45e2bc83bca0ab261401": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "d7bd0dccf36147baafccbd01c6a0b4d5": {"model_module": "@jupyter-widgets\/controls", "model_module_version": "2.0.0", "model_name": "HTMLStyleModel", "state": {"_model_module": "@jupyter-widgets\/controls", "_model_module_version": "2.0.0", "_model_name": "HTMLStyleModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "StyleView", "background": null, "description_width": "", "font_size": null, "text_color": null}}, "f9cd104942384be98a9204423793ab79": {"model_module": "@jupyter-widgets\/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets\/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets\/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": "600px"}}}, "version_major": 2, "version_minor": 0}
 </script>
 
         <style>

@@ -2944,7 +2944,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -3000,7 +3000,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -7201,7 +7201,7 @@ Most hydrophilic: R (-4.5)
 <li>Positions 4,5,6,10,11,12 carry Leu — the hydrophobic face</li>
 <li>Positions 3,9,15 carry Lys — the polar face; terminal Ala are ambivalent</li>
 </ul>
-<p>The WT <code>burial_ratio = 0.917</code> confirms good Oil Drop burial.</p>
+<p>Check the WT <code>burial_ratio</code> printed above against the 0.8 Oil Drop threshold; the exact value depends on the generated structure, so it will not be identical on every run.</p>
 </div>
 </div>
 </div>
@@ -7359,7 +7359,7 @@ print(f"{n_fail}/{N_POS * len(AAS)} mutants fail Oil Drop threshold (&lt; 0.8)")
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Done: 300 mutants in 9.1s  (33/s)
+<pre>Done: 300 mutants in 12.0s  (25/s)
 burial_ratio range: [0.651, 1.110]
 14/300 mutants fail Oil Drop threshold (&lt; 0.8)
 </pre>
@@ -8057,13 +8057,13 @@ tolerance data against the computational landscape</li>
         
         
           
-          <a href="../jax_handover/" class="md-footer__link md-footer__link--next" aria-label="Next: Zero-Copy Handover to JAX">
+          <a href="../jax_handover/" class="md-footer__link md-footer__link--next" aria-label="Next: Fast Handover to JAX">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Zero-Copy Handover to JAX
+                Fast Handover to JAX
               </div>
             </div>
             <div class="md-footer__button md-icon">

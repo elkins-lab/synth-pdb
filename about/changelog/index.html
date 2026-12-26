@@ -2736,7 +2736,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2792,7 +2792,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -9528,6 +9528,42 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Fifteen notebooks no longer tell readers things that are not so.</strong> Three still said to "wait
+  for the crash" and run every cell twice, though their setup cells stopped restarting the kernel;
+  the burial lab labelled its bars from a fixed list, so a structure at 0.753 was marked "?" while
+  its own colour said fail; the folding lab advertised simulated annealing but runs repeated
+  minimization with no temperature schedule, and printed a hard-coded "v1.0"; the distance geometry
+  lab promised magenta restraint cylinders from a drawing loop whose body was <code>pass</code>; the molecular
+  machine lab promised NMR shifts it never computes and called a random-torsion linker a beta turn;
+  and the latent space and fitness notebooks stated values ("~XX%", "0.917") that are computed at
+  run time.</li>
+<li><strong>"Zero-copy" now reflects what was measured.</strong> <code>torch.from_numpy</code> does share <code>synth-pdb</code>'s
+  coordinate buffer, and that notebook says why. JAX and MLX both convert float64 to float32 and
+  do not share memory, so those two notebooks no longer claim otherwise; the handover demo's
+  <code>.float()</code> call breaks the sharing for PyTorch too.</li>
+<li><strong>Corrected the science in seven tutorial notebooks.</strong> The Guinier curvature test was
+  reversed (an upturn at low q means aggregation, a downturn means repulsion); GFP maturation
+  attributed the Tyr66 Cα=Cβ bond to dehydration rather than oxidation, and listed the steps in
+  an order that trapped-intermediate structures do not support; the CSI tutorial had upfield and
+  downfield swapped; the formats lab announced a deprecation "as of 2027" that has not happened;
+  Kjaergaard et al. was cited as PNAS 2013 instead of Protein Science 2010; F ≥ 0.70 was described
+  as a BMRB and PDB deposition gate, which it is not; and a Cα–Cα restraint was called an NOE.</li>
+<li><strong>The defensibility dashboard's normalised chart now means what it says.</strong> One criterion was
+  inverted, so a good bond Z-score plotted as a failure, and three others were bounded above by
+  1.0 and could never cross the pass line. Each criterion is now a margin against its own
+  threshold, so 1.0 is the pass line for all five; the values agree with the notebook's own
+  pass/fail grid.</li>
+<li><strong>Five notebooks no longer present a 76-residue helix as folded ubiquitin.</strong> <code>conformation="alpha"</code>
+  with ubiquitin's sequence gives an elongated rod, not the β-grasp fold, and the notebooks went on
+  to discuss its hydrophobic core and flexible tail. Each now says what the model is, and the
+  claims about real ubiquitin are marked as literature context rather than results.</li>
+<li><strong>Two notebooks no longer present a circular result as validation.</strong> The RDC lab fitted the
+  alignment tensor to the couplings it then scored and called a low Q-factor proof of the engine;
+  the AlphaFold lab drew its pLDDT trace from the same labels used to build the chain and called
+  the agreement a three-way correlation.</li>
+<li><strong>Two tutorial notebooks install a release instead of the master branch.</strong> The pH
+  titration and virtual CD labs installed <code>git+https://github.com/elkins-lab/synth-pdb.git</code>,
+  so a reader on Colab got unreleased code that need not match the documentation.</li>
 <li><strong>Six more tutorial notebooks install what they import on Colab.</strong> The two SAXS labs
   and the GNN explorer needed <code>synth-pdb[saxs]</code> and <code>synth-pdb[gnn]</code>; the three
   framework handovers never installed synth-pdb at all, so they stopped at the first

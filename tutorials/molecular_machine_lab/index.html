@@ -2828,7 +2828,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2884,7 +2884,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -6740,7 +6740,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p><a href="https://colab.research.google.com/github/elkins-lab/synth-pdb/blob/master/examples/interactive_tutorials/molecular_machine_lab.ipynb" target="_parent"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg"/></a></p>
-<h1 id="the-molecular-machine-lab-simulating-hinge-motions">The Molecular Machine Lab: Simulating Hinge Motions<a class="anchor-link" href="#the-molecular-machine-lab-simulating-hinge-motions">¶</a></h1><p>This tutorial demonstrates how to simulate conformational transitions in a multi-domain protein or a simple peptide hinge using <code>synth-pdb</code>'s interpolation feature. We will generate two extreme states ('Open' and 'Closed') and compute the path between them. Then we will simulate how Circular Dichroism (CD) spectra and NMR chemical shifts change dynamically along the transition path.</p>
+<h1 id="the-molecular-machine-lab-simulating-hinge-motions">The Molecular Machine Lab: Simulating Hinge Motions<a class="anchor-link" href="#the-molecular-machine-lab-simulating-hinge-motions">¶</a></h1><p>This tutorial demonstrates how to simulate conformational transitions in a multi-domain protein or a simple peptide hinge using <code>synth-pdb</code>'s interpolation feature. We will generate two extreme states ('Open' and 'Closed') and compute the path between them. Then we will simulate how Circular Dichroism (CD) spectra change along the transition path. (Chemical shifts would make a natural follow-up exercise with <code>synth-nmr</code>, but this notebook does not compute them.)</p>
 </div>
 </div>
 </div>
@@ -6850,7 +6850,7 @@ os.makedirs("hinge_trajectory", exist_ok=True)</div>
 <h2 id="1-generating-the-open-and-closed-states">1. Generating the 'Open' and 'Closed' States<a class="anchor-link" href="#1-generating-the-open-and-closed-states">¶</a></h2><p>We will design a simple 30-residue sequence.</p>
 <ul>
 <li><strong>State A (Open)</strong>: Two alpha helices connected by an extended random loop.</li>
-<li><strong>State B (Closed)</strong>: Two alpha helices connected by a beta turn (forming a hairpin shape).</li>
+<li><strong>State B (Closed)</strong>: Two alpha helices connected by a flexible linker of random torsions. A real hairpin would use a true beta turn; <code>random</code> is used here because it bends reliably without a turn preset.</li>
 </ul>
 </div>
 </div>
@@ -6888,7 +6888,7 @@ os.makedirs("hinge_trajectory", exist_ok=True)</div>
     <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">open_pdb</span><span class="p">)</span>
 
 <span class="c1"># State B: Closed Hinge</span>
-<span class="n">closed_spec</span> <span class="o">=</span> <span class="s2">"1-11:alpha,12-16:random,17-27:alpha"</span>  <span class="c1"># random for flexibility, or we can use beta turn, let's use beta-turn if available or just random</span>
+<span class="n">closed_spec</span> <span class="o">=</span> <span class="s2">"1-11:alpha,12-16:random,17-27:alpha"</span>  <span class="c1"># random torsions give the hinge its flexibility</span>
 <span class="n">closed_pdb</span> <span class="o">=</span> <span class="n">generate_pdb_content</span><span class="p">(</span>
     <span class="n">sequence_str</span><span class="o">=</span><span class="n">sequence</span><span class="p">,</span> <span class="n">conformation</span><span class="o">=</span><span class="s2">"alpha"</span><span class="p">,</span> <span class="n">structure</span><span class="o">=</span><span class="n">closed_spec</span><span class="p">,</span> <span class="n">minimize_energy</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
@@ -6911,7 +6911,7 @@ with open("hinge_trajectory/open_state.pdb", "w") as f:
     f.write(open_pdb)
 
 # State B: Closed Hinge
-closed_spec = "1-11:alpha,12-16:random,17-27:alpha"  # random for flexibility, or we can use beta turn, let's use beta-turn if available or just random
+closed_spec = "1-11:alpha,12-16:random,17-27:alpha"  # random torsions give the hinge its flexibility
 closed_pdb = generate_pdb_content(
     sequence_str=sequence, conformation="alpha", structure=closed_spec, minimize_energy=True
 )

@@ -2861,7 +2861,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to JAX
+    Fast Handover to JAX
   
 
     
@@ -2917,7 +2917,7 @@
   <span class="md-ellipsis">
     
   
-    Zero-Copy Handover to MLX
+    Fast Handover to MLX
   
 
     
@@ -7061,7 +7061,7 @@ print(f"System created with {system.getNumParticles()} atoms.")</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="3-defining-the-rubber-bands-noe-constraints">3. Defining the "Rubber Bands" (NOE Constraints)<a class="anchor-link" href="#3-defining-the-rubber-bands-noe-constraints">¶</a></h2><p>We want to force this chain to curl into an $\alpha$-helix. A defining feature of an $\alpha$-helix is that residue $i$ is hydrogen bonded to residue $i+4$.</p>
-<p>Let's simulate NOE contacts between the Alpha Carbons (CA) of $i$ and $i+4$ by applying a <strong>Harmonic Bond Force</strong> with an equilibrium distance of 5.0 Å (0.5 nm). We must extract the atom indices from our newly hydrogenated OpenMM topology!</p>
+<p>Let's stand in for NOE contacts with restraints between the Alpha Carbons (CA) of $i$ and $i+4$, applying a <strong>Harmonic Bond Force</strong> with an equilibrium distance of 5.0 Å (0.5 nm). A real NOE is measured between <em>hydrogens</em>, not Cα atoms, and gives an upper bound rather than a target distance; Cα–Cα restraints stand in here because they are easier to index and pull in the same way. We must extract the atom indices from our newly hydrogenated OpenMM topology!</p>
 </div>
 </div>
 </div>
@@ -7234,7 +7234,7 @@ print("Simulation complete! Trajectory saved.")</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="4-cinematic-folding-animation">4. Cinematic Folding Animation<a class="anchor-link" href="#4-cinematic-folding-animation">¶</a></h2><p>Now for the grand finale. Let's load the trajectory into an interactive 3D viewer.</p>
-<p>We will style the protein with a sleek neon-cyan backbone and draw our NOE constraints as glowing magenta cylinders. Hit the <strong>Play</strong> button to watch the "rubber bands" snap the linear chain into a compact helix!</p>
+<p>We will style the protein with a sleek neon-cyan backbone and mark every restrained Cα as a glowing magenta sphere, so you can see which atoms the rubber bands are attached to. (py3Dmol cannot easily move a drawn cylinder between animation frames, so the restraints themselves are not drawn.) Hit the <strong>Play</strong> button to watch the "rubber bands" snap the linear chain into a compact helix!</p>
 </div>
 </div>
 </div>
@@ -7276,18 +7276,9 @@ print("Simulation complete! Trajectory saved.")</div>
         <span class="p">}</span>
     <span class="p">)</span>
 
-    <span class="c1"># We draw the initial constraints on the first model (but they persist visually in py3Dmol if attached to the view)</span>
-    <span class="c1"># To animate constraints dynamically is tricky in py3Dmol, so we will show the structure folding *into* the constraints,</span>
-    <span class="c1"># or we can draw the constraints on the final model. Let's draw them globally so you see the target distances.</span>
-    <span class="k">for</span> <span class="n">idx_i</span><span class="p">,</span> <span class="n">idx_j</span><span class="p">,</span> <span class="n">r0</span><span class="p">,</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">restraints</span><span class="p">:</span>
-        <span class="n">atom_a</span> <span class="o">=</span> <span class="n">structure</span><span class="p">[</span><span class="n">idx_i</span><span class="p">]</span>
-        <span class="n">atom_b</span> <span class="o">=</span> <span class="n">structure</span><span class="p">[</span><span class="n">idx_j</span><span class="p">]</span>
-        <span class="c1"># We will just draw lines indicating the *connectivity* of the rubber bands.</span>
-        <span class="c1"># Since the atoms move, we'll just style the CA atoms to glow, or draw static target lines.</span>
-        <span class="k">pass</span>
-
-    <span class="c1"># Actually, py3Dmol allows adding shapes to specific frames!</span>
-    <span class="c1"># But for simplicity, let's just animate the protein itself and highlight the CA atoms that are constrained.</span>
+    <span class="c1"># A cylinder drawn for each restraint would have to be re-drawn per animation frame,</span>
+    <span class="c1"># which py3Dmol does not make easy, so instead every restrained CA is marked with a</span>
+    <span class="c1"># magenta sphere. The restrained atoms are visible even though the restraints are not.</span>
     <span class="n">view</span><span class="o">.</span><span class="n">addStyle</span><span class="p">({</span><span class="s2">"atom"</span><span class="p">:</span> <span class="s2">"CA"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"sphere"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"#ff00ff"</span><span class="p">,</span> <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.4</span><span class="p">}})</span>
 
     <span class="n">view</span><span class="o">.</span><span class="n">zoomTo</span><span class="p">()</span>
@@ -7315,18 +7306,9 @@ if HAS_PY3DMOL:
         }
     )
 
-    # We draw the initial constraints on the first model (but they persist visually in py3Dmol if attached to the view)
-    # To animate constraints dynamically is tricky in py3Dmol, so we will show the structure folding *into* the constraints,
-    # or we can draw the constraints on the final model. Let's draw them globally so you see the target distances.
-    for idx_i, idx_j, r0, k in restraints:
-        atom_a = structure[idx_i]
-        atom_b = structure[idx_j]
-        # We will just draw lines indicating the *connectivity* of the rubber bands.
-        # Since the atoms move, we'll just style the CA atoms to glow, or draw static target lines.
-        pass
-
-    # Actually, py3Dmol allows adding shapes to specific frames!
-    # But for simplicity, let's just animate the protein itself and highlight the CA atoms that are constrained.
+    # A cylinder drawn for each restraint would have to be re-drawn per animation frame,
+    # which py3Dmol does not make easy, so instead every restrained CA is marked with a
+    # magenta sphere. The restrained atoms are visible even though the restraints are not.
     view.addStyle({"atom": "CA"}, {"sphere": {"color": "#ff00ff", "radius": 0.4}})
 
     view.zoomTo()
