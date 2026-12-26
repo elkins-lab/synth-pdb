@@ -23,6 +23,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and 5.5A over ten unseeded runs, so the bridge appeared for about six readers in ten and the
   notebook silently showed nothing for the rest. The structure is now generated with `seed=0`,
   which gives one bridge at pH 5.5 and below and none at pH 6.0 and above.
+- **Three tutorials no longer blank their 3D viewer when a control is used.** Measured in Colab on
+  `ph_titration_lab`: dragging the pH slider gave a brief flash of the new structure and then an
+  empty box, with no WebGL or loader errors in the console -- the viewer was drawn and then
+  deleted. The cause is that `some_output.clear_output(wait=True)` and
+  `IPython.display.clear_output(wait=True)` are not equivalent inside a `with some_output:` block:
+  the function publishes a clear on the iopub channel, which the block captures in sequence with
+  the display data after it, while the widget's own method acts out of band, so the deferred clear
+  landed after the replacement had rendered and wiped it. `ph_titration_lab`,
+  `protein_quality_assessment` and `virtual_nmr_spectrometer` all drew a viewer with `show()`
+  inside a block cleared by the method; they now call the function, as `gfp_molecular_forge`
+  already did. This was latent before the viewer moved inside the Output widget, where it only
+  cleared printed text.
+- **The notebook checks now read the code as Python.** `tests/test_notebook_colab_hygiene.py`
+  gains a test that every code cell parses, and one banning an Output widget's own
+  `clear_output` method. The first was added after an edit left a comment block and a call at the
+  wrong indentation in two notebooks: the regex tests still passed and
+  `scripts/check_notebook_usability.py` still reported no errors, because neither parses the
+  cells, and CI executes only 20 of the 47 notebooks.
 - **`gfp_molecular_forge`'s slider now changes the picture.** Measured: `form_gfp_chromophore()`
   moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
   only change is the residue name `SER`/`TYR`/`GLY` to `CRO`. The notebook then styled the triad
