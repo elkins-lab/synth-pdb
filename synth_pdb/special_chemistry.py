@@ -23,9 +23,13 @@ logger = logging.getLogger(__name__)
 # 2. Cyclization: The backbone of residues Ser65, Tyr66, and Gly67 undergoes
 #    a nucleophilic attack (Gly67 N attacks Ser65 C=O), creating an
 #    imidazolinone ring.
-# 3. Dehydration: Loss of a water molecule.
-# 4. Oxidation: Molecular oxygen (O2) oxidates the Ca-Cb bond of Tyr66,
+# 3. Oxidation: Molecular oxygen (O2) desaturates the Ca-Cb bond of Tyr66,
 #    extending the pi-conjugation system.
+# 4. Dehydration: Loss of a water molecule, aromatizing the ring.
+#
+# The order of the last two steps is still debated; trapped-intermediate
+# structures favour oxidation first, which is the order given here and in
+# the examples/interactive_tutorials/gfp_molecular_forge.ipynb tutorial.
 #
 # The result is a highly conjugated heterocyclic system buried deep within
 # the protective "can" of the beta-barrel, shielding it from water quenching.
@@ -82,11 +86,17 @@ def find_gfp_chromophore_motif(structure: struc.AtomArray) -> dict | None:
 def form_gfp_chromophore(structure: struc.AtomArray, motif: dict) -> struc.AtomArray:
     """Forms the GFP chromophore by cyclizing the Ser-Tyr-Gly motif.
 
-    This function simulates the maturation of the GFP chromophore by:
-    1. Renaming the involved residues (S-Y-G) to 'CRO' (the standard PDB
-       code for the matured chromophore).
-    2. Adjusting the covalent connectivity (conceptually) to reflect
-       the formation of the imidazolinone ring.
+    This function models the *topology* of maturation, not its geometry. It
+    renames the involved residues (S-Y-G) to 'CRO', the standard PDB code for
+    the matured chromophore, which is what signals a simulation engine to look
+    up the special CRO patch instead of building three ordinary residues.
+
+    No atom is moved, added or removed: coordinates, atom names and elements
+    come back exactly as they went in. Ring closure, loss of the water and
+    desaturation of the Tyr66 Ca-Cb bond are real changes in geometry and are
+    not performed here -- reproducing them needs chromophore parameters derived
+    from quantum calculations. Callers that need a visual before/after should
+    select on the residue name, which is the only thing that changes.
 
     Args:
         structure: The input AtomArray containing the SYG motif.
