@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **The pH titration viewer is an isolated iframe, and redraws reliably in Colab.** Three rounds
+  of fixes on this one viewer all turned on how output reaches an `ipywidgets.Output`:
+  `py3Dmol.view.update()` emits a script addressed to a global belonging to whichever output first
+  drew the viewer, and `clear_output(wait=True)` defers its clear onto the next output, which in
+  this callback was the viewer itself -- a flash of a structure and then an empty box, with the
+  text after it surviving. The cell now holds no Output widget at all. `view.write_html()` returns
+  a complete document carrying the 3Dmol loader and the coordinates, which goes into an
+  `ipywidgets.HTML` value as an iframe `srcdoc`, so nothing depends on the parent page, on
+  execution order, or on a script surviving a widget re-render. Assigning the value replaces the
+  frame at once, leaving no window for a clear to race a draw, and discarding the old iframe
+  releases its WebGL context instead of orphaning it as `show()` does. Because the markup is
+  widget state rather than script-injected DOM, nbconvert saves it, so the documentation site may
+  render this viewer for the first time.
 - **A neutral histidine is no longer counted as half of a salt bridge.** `BASIC_RESIDUES` in
   `synth_pdb/biophysics.py` listed `HIE` and `HID` alongside `HIS` and `HIP`, directly under a
   comment reading "Specific atoms that carry the formal charges". `HIE` and `HID` are the neutral
