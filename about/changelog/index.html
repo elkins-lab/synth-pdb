@@ -9550,6 +9550,19 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>The pH titration viewer is an isolated iframe, and redraws reliably in Colab.</strong> Three rounds
+  of fixes on this one viewer all turned on how output reaches an <code>ipywidgets.Output</code>:
+  <code>py3Dmol.view.update()</code> emits a script addressed to a global belonging to whichever output first
+  drew the viewer, and <code>clear_output(wait=True)</code> defers its clear onto the next output, which in
+  this callback was the viewer itself -- a flash of a structure and then an empty box, with the
+  text after it surviving. The cell now holds no Output widget at all. <code>view.write_html()</code> returns
+  a complete document carrying the 3Dmol loader and the coordinates, which goes into an
+  <code>ipywidgets.HTML</code> value as an iframe <code>srcdoc</code>, so nothing depends on the parent page, on
+  execution order, or on a script surviving a widget re-render. Assigning the value replaces the
+  frame at once, leaving no window for a clear to race a draw, and discarding the old iframe
+  releases its WebGL context instead of orphaning it as <code>show()</code> does. Because the markup is
+  widget state rather than script-injected DOM, nbconvert saves it, so the documentation site may
+  render this viewer for the first time.</li>
 <li><strong>A neutral histidine is no longer counted as half of a salt bridge.</strong> <code>BASIC_RESIDUES</code> in
   <code>synth_pdb/biophysics.py</code> listed <code>HIE</code> and <code>HID</code> alongside <code>HIS</code> and <code>HIP</code>, directly under a
   comment reading "Specific atoms that carry the formal charges". <code>HIE</code> and <code>HID</code> are the neutral
@@ -9565,6 +9578,32 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   and 5.5A over ten unseeded runs, so the bridge appeared for about six readers in ten and the
   notebook silently showed nothing for the rest. The structure is now generated with <code>seed=0</code>,
   which gives one bridge at pH 5.5 and below and none at pH 6.0 and above.</li>
+<li><strong>Three tutorials no longer blank their 3D viewer when a control is used.</strong> Measured in Colab on
+  <code>ph_titration_lab</code>: dragging the pH slider gave a brief flash of the new structure and then an
+  empty box, with no WebGL or loader errors in the console -- the viewer was drawn and then
+  deleted. The cause is that <code>some_output.clear_output(wait=True)</code> and
+  <code>IPython.display.clear_output(wait=True)</code> are not equivalent inside a <code>with some_output:</code> block:
+  the function publishes a clear on the iopub channel, which the block captures in sequence with
+  the display data after it, while the widget's own method acts out of band, so the deferred clear
+  landed after the replacement had rendered and wiped it. <code>ph_titration_lab</code>,
+  <code>protein_quality_assessment</code> and <code>virtual_nmr_spectrometer</code> all drew a viewer with <code>show()</code>
+  inside a block cleared by the method; they now call the function, as <code>gfp_molecular_forge</code>
+  already did. This was latent before the viewer moved inside the Output widget, where it only
+  cleared printed text.
+  Calling the function was necessary but not sufficient: with <code>wait=True</code> the clear is deferred
+  until the next output arrives, and in these callbacks that next output is the viewer, so the
+  clear destroyed what it was making room for -- measured in Colab as a brief flash of a
+  structure and then an empty box, with the <code>print()</code> lines after it surviving. The four
+  callbacks that draw a viewer first now clear immediately: <code>ph_titration_lab</code>,
+  <code>protein_quality_assessment</code>, <code>virtual_nmr_spectrometer</code> and <code>folding_landscape</code>.
+  <code>ph_titration_lab</code> also publishes its pH heading before the viewer, so the viewer is never
+  the first output in the block.</li>
+<li><strong>The notebook checks now read the code as Python.</strong> <code>tests/test_notebook_colab_hygiene.py</code>
+  gains a test that every code cell parses, and one banning an Output widget's own
+  <code>clear_output</code> method. The first was added after an edit left a comment block and a call at the
+  wrong indentation in two notebooks: the regex tests still passed and
+  <code>scripts/check_notebook_usability.py</code> still reported no errors, because neither parses the
+  cells, and CI executes only 20 of the 47 notebooks.</li>
 <li><strong><code>gfp_molecular_forge</code>'s slider now changes the picture.</strong> Measured: <code>form_gfp_chromophore()</code>
   moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
   only change is the residue name <code>SER</code>/<code>TYR</code>/<code>GLY</code> to <code>CRO</code>. The notebook then styled the triad

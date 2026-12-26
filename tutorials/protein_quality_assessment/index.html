@@ -8041,7 +8041,9 @@ else:
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">try</span><span class="p">:</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_output</span>
+
+<span class="k">try</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">py3Dmol</span>
 
     <span class="n">HAS_PY3DMOL</span> <span class="o">=</span> <span class="kc">True</span>
@@ -8061,8 +8063,10 @@ else:
 
 <span class="k">def</span><span class="w"> </span><span class="nf">show_structure</span><span class="p">(</span><span class="n">change</span><span class="p">):</span>
     <span class="k">with</span> <span class="n">output</span><span class="p">:</span>
-        <span class="n">output</span><span class="o">.</span><span class="n">clear_output</span><span class="p">(</span><span class="n">wait</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
+        <span class="c1"># Clear at once, never with wait=True: a deferred clear lands on the next</span>
+        <span class="c1"># output, and here that is the viewer itself, which it then destroys --</span>
+        <span class="c1"># measured in Colab as a brief flash of a structure and then a blank box.</span>
+        <span class="n">clear_output</span><span class="p">()</span>
         <span class="k">if</span> <span class="s2">"Good"</span> <span class="ow">in</span> <span class="n">structure_selector</span><span class="o">.</span><span class="n">value</span><span class="p">:</span>
             <span class="n">pdb_data</span> <span class="o">=</span> <span class="n">good_pdb</span>
             <span class="n">title</span> <span class="o">=</span> <span class="s2">"[OK] GOOD Structure (Minimized)"</span>
@@ -8124,7 +8128,9 @@ else:
         <span class="p">)</span>
     <span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-11">try:
+<div class="clipboard-copy-txt" id="cell-11">from IPython.display import clear_output
+
+try:
     import py3Dmol
 
     HAS_PY3DMOL = True
@@ -8144,8 +8150,10 @@ output = widgets.Output()
 
 def show_structure(change):
     with output:
-        output.clear_output(wait=True)
-
+        # Clear at once, never with wait=True: a deferred clear lands on the next
+        # output, and here that is the viewer itself, which it then destroys --
+        # measured in Colab as a brief flash of a structure and then a blank box.
+        clear_output()
         if "Good" in structure_selector.value:
             pdb_data = good_pdb
             title = "[OK] GOOD Structure (Minimized)"

@@ -6925,313 +6925,290 @@ Notice how the salt bridge between Histidine and Glutamate is entirely dependent
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">widgets</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">html</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_html</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">widgets</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML</span><span class="p">,</span> <span class="n">display</span>
 
+<span class="n">VIEWER_W</span><span class="p">,</span> <span class="n">VIEWER_H</span> <span class="o">=</span> <span class="mi">800</span><span class="p">,</span> <span class="mi">400</span>
 
-<span class="k">def</span><span class="w"> </span><span class="nf">visualize_ph</span><span class="p">(</span><span class="n">ph_value</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Titrate to one pH and draw the result into the current output."""</span>
-    <span class="c1"># 1. Apply pH titration</span>
-    <span class="c1"># This will change HIS to HIP (+1 charge) at pH &lt; 6.0</span>
-    <span class="n">titrated_struct</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-    <span class="n">titrated_struct</span> <span class="o">=</span> <span class="n">apply_ph_titration</span><span class="p">(</span><span class="n">titrated_struct</span><span class="p">,</span> <span class="n">ph</span><span class="o">=</span><span class="n">ph_value</span><span class="p">)</span>
 
-    <span class="c1"># 2. Find resulting Salt Bridges</span>
-    <span class="n">salt_bridges</span> <span class="o">=</span> <span class="n">find_salt_bridges</span><span class="p">(</span><span class="n">titrated_struct</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_iframe</span><span class="p">(</span><span class="n">doc</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Wrap a self-contained py3Dmol document in an isolated iframe.</span>
 
-    <span class="c1"># Convert back to PDB format for viewing</span>
+<span class="sd">    This notebook spent three rounds of fixes on a viewer that would not</span>
+<span class="sd">    redraw in Colab, and every one of them was about how output reaches an</span>
+<span class="sd">    ipywidgets.Output: py3Dmol.view.update() emits a script addressed to a</span>
+<span class="sd">    global in whichever output first drew the viewer, and clear_output(wait=True)</span>
+<span class="sd">    defers its clear onto the next output, which here was the viewer itself.</span>
+
+<span class="sd">    An iframe sidesteps all of it. write_html() returns a complete document</span>
+<span class="sd">    carrying the 3Dmol loader and the coordinates with it, so nothing depends</span>
+<span class="sd">    on the parent page, on execution order, or on a script surviving a widget</span>
+<span class="sd">    re-render. Assigning to an HTML widget's .value replaces the whole frame</span>
+<span class="sd">    at once: there is no window in which a clear can race a draw, and</span>
+<span class="sd">    discarding the old iframe releases its WebGL context rather than orphaning</span>
+<span class="sd">    it, which is what view.show() does.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s1">'&lt;iframe srcdoc="</span><span class="si">{</span><span class="n">_html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span><span class="w"> </span><span class="n">quote</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="si">}</span><span class="s1">" '</span>
+        <span class="sa">f</span><span class="s1">'width="</span><span class="si">{</span><span class="n">VIEWER_W</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">20</span><span class="si">}</span><span class="s1">" height="</span><span class="si">{</span><span class="n">VIEWER_H</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">20</span><span class="si">}</span><span class="s1">" '</span>
+        <span class="s1">'frameborder="0" style="border:none;" '</span>
+        <span class="s1">'sandbox="allow-scripts"&gt;&lt;/iframe&gt;'</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">render_ph</span><span class="p">(</span><span class="n">ph_value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Titrate to one pH; return (heading html, viewer html)."""</span>
+    <span class="n">titrated</span> <span class="o">=</span> <span class="n">apply_ph_titration</span><span class="p">(</span><span class="n">structure</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">ph</span><span class="o">=</span><span class="n">ph_value</span><span class="p">)</span>
+    <span class="n">salt_bridges</span> <span class="o">=</span> <span class="n">find_salt_bridges</span><span class="p">(</span><span class="n">titrated</span><span class="p">,</span> <span class="n">cutoff</span><span class="o">=</span><span class="mf">5.0</span><span class="p">)</span>
+
     <span class="n">out_file</span> <span class="o">=</span> <span class="n">pdb</span><span class="o">.</span><span class="n">PDBFile</span><span class="p">()</span>
-    <span class="n">out_file</span><span class="o">.</span><span class="n">set_structure</span><span class="p">(</span><span class="n">titrated_struct</span><span class="p">)</span>
-    <span class="n">out_str</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">()</span>
-    <span class="n">out_file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">out_str</span><span class="p">)</span>
-    <span class="n">pdb_data</span> <span class="o">=</span> <span class="n">out_str</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
+    <span class="n">out_file</span><span class="o">.</span><span class="n">set_structure</span><span class="p">(</span><span class="n">titrated</span><span class="p">)</span>
+    <span class="n">buf</span> <span class="o">=</span> <span class="n">io</span><span class="o">.</span><span class="n">StringIO</span><span class="p">()</span>
+    <span class="n">out_file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">buf</span><span class="p">)</span>
+    <span class="n">pdb_data</span> <span class="o">=</span> <span class="n">buf</span><span class="o">.</span><span class="n">getvalue</span><span class="p">()</span>
 
-    <span class="k">if</span> <span class="n">HAS_PY3DMOL</span><span class="p">:</span>
-        <span class="c1"># 3. Build a fresh viewer for this pH.</span>
-        <span class="c1">#</span>
-        <span class="c1"># The previous version of this cell created one viewer outside the</span>
-        <span class="c1"># callback and called view.update() to re-draw it. That does not work</span>
-        <span class="c1"># in Colab: update() emits only a bare &lt;script&gt; that calls render() on</span>
-        <span class="c1"># a viewer_&lt;id&gt; global belonging to the output that first drew the</span>
-        <span class="c1"># viewer, and the slider's redraws are published into a different</span>
-        <span class="c1"># output area. The viewer therefore kept its first frame forever while</span>
-        <span class="c1"># the text below it reported the new pH -- the figure and the caption</span>
-        <span class="c1"># disagreed, which is the one thing a teaching notebook must not do.</span>
-        <span class="c1">#</span>
-        <span class="c1"># view.show() publishes a self-contained payload that carries the</span>
-        <span class="c1"># 3Dmol loader with it, so each redraw stands on its own. Combined</span>
-        <span class="c1"># with continuous_update=False below, that is one viewer per release</span>
-        <span class="c1"># of the slider rather than one per step of the drag.</span>
-        <span class="n">view</span> <span class="o">=</span> <span class="n">py3Dmol</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="mi">800</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">addModel</span><span class="p">(</span><span class="n">pdb_data</span><span class="p">,</span> <span class="s2">"pdb"</span><span class="p">)</span>
+    <span class="n">bridge_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">salt_bridges</span><span class="p">)</span>
+    <span class="n">note</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"Yellow dashed cylinders mark the electrostatic attraction."</span>
+        <span class="k">if</span> <span class="n">bridge_count</span>
+        <span class="k">else</span> <span class="s2">"No salt bridge: above its pKa the histidine is neutral."</span>
+    <span class="p">)</span>
+    <span class="n">heading</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">"&lt;div style='font-family:monospace;padding:6px 0;'&gt;"</span>
+        <span class="sa">f</span><span class="s2">"&lt;b&gt;pH </span><span class="si">{</span><span class="n">ph_value</span><span class="si">}</span><span class="s2">&lt;/b&gt; &amp;mdash; salt bridges detected: "</span>
+        <span class="sa">f</span><span class="s2">"&lt;b&gt;</span><span class="si">{</span><span class="n">bridge_count</span><span class="si">}</span><span class="s2">&lt;/b&gt;&lt;br&gt;&lt;span style='color:#888;'&gt;</span><span class="si">{</span><span class="n">note</span><span class="si">}</span><span class="s2">&lt;/span&gt;&lt;/div&gt;"</span>
+    <span class="p">)</span>
 
-        <span class="c1"># Style: Grey backbone, colored sidechains for Acidic (Red) and Basic (Blue)</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">setStyle</span><span class="p">({</span><span class="s2">"cartoon"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"lightgrey"</span><span class="p">,</span> <span class="s2">"opacity"</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">}})</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">addStyle</span><span class="p">(</span>
-            <span class="p">{</span><span class="s2">"resn"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GLU"</span><span class="p">,</span> <span class="s2">"ASP"</span><span class="p">]},</span> <span class="p">{</span><span class="s2">"stick"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"colorscheme"</span><span class="p">:</span> <span class="s2">"redCarbon"</span><span class="p">,</span> <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">HAS_PY3DMOL</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">heading</span><span class="p">,</span> <span class="s2">"&lt;i&gt;(3D viewer skipped: py3Dmol is not installed.)&lt;/i&gt;"</span>
+
+    <span class="n">view</span> <span class="o">=</span> <span class="n">py3Dmol</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="n">VIEWER_W</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="n">VIEWER_H</span><span class="p">)</span>
+    <span class="n">view</span><span class="o">.</span><span class="n">addModel</span><span class="p">(</span><span class="n">pdb_data</span><span class="p">,</span> <span class="s2">"pdb"</span><span class="p">)</span>
+    <span class="n">view</span><span class="o">.</span><span class="n">setStyle</span><span class="p">({</span><span class="s2">"cartoon"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"lightgrey"</span><span class="p">,</span> <span class="s2">"opacity"</span><span class="p">:</span> <span class="mf">0.8</span><span class="p">}})</span>
+    <span class="n">view</span><span class="o">.</span><span class="n">addStyle</span><span class="p">({</span><span class="s2">"resn"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GLU"</span><span class="p">,</span> <span class="s2">"ASP"</span><span class="p">]},</span> <span class="p">{</span><span class="s2">"stick"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"colorscheme"</span><span class="p">:</span> <span class="s2">"redCarbon"</span><span class="p">,</span> <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}})</span>
+    <span class="n">view</span><span class="o">.</span><span class="n">addStyle</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"resn"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"HIS"</span><span class="p">,</span> <span class="s2">"HIP"</span><span class="p">,</span> <span class="s2">"HIE"</span><span class="p">,</span> <span class="s2">"HID"</span><span class="p">]},</span>
+        <span class="p">{</span><span class="s2">"stick"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"colorscheme"</span><span class="p">:</span> <span class="s2">"blueCarbon"</span><span class="p">,</span> <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}},</span>
+    <span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">bridge</span> <span class="ow">in</span> <span class="n">salt_bridges</span><span class="p">:</span>
+        <span class="n">atom_a</span> <span class="o">=</span> <span class="n">titrated</span><span class="p">[</span>
+            <span class="p">(</span><span class="n">titrated</span><span class="o">.</span><span class="n">res_id</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"res_ia"</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">titrated</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"atom_a"</span><span class="p">])</span>
+        <span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">atom_b</span> <span class="o">=</span> <span class="n">titrated</span><span class="p">[</span>
+            <span class="p">(</span><span class="n">titrated</span><span class="o">.</span><span class="n">res_id</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"res_ib"</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">titrated</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"atom_b"</span><span class="p">])</span>
+        <span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">view</span><span class="o">.</span><span class="n">addCylinder</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"start"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"x"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                    <span class="s2">"y"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                    <span class="s2">"z"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                <span class="p">},</span>
+                <span class="s2">"end"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"x"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+                    <span class="s2">"y"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
+                    <span class="s2">"z"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                <span class="p">},</span>
+                <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
+                <span class="s2">"color"</span><span class="p">:</span> <span class="s2">"yellow"</span><span class="p">,</span>
+                <span class="s2">"dashed"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="p">}</span>
         <span class="p">)</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">addStyle</span><span class="p">(</span>
-            <span class="p">{</span><span class="s2">"resn"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"HIS"</span><span class="p">,</span> <span class="s2">"HIP"</span><span class="p">,</span> <span class="s2">"HIE"</span><span class="p">,</span> <span class="s2">"HID"</span><span class="p">]},</span>
-            <span class="p">{</span><span class="s2">"stick"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"colorscheme"</span><span class="p">:</span> <span class="s2">"blueCarbon"</span><span class="p">,</span> <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}},</span>
-        <span class="p">)</span>
 
-        <span class="c1"># 4. Draw Salt Bridges as yellow dashed cylinders</span>
-        <span class="n">bridge_count</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="k">for</span> <span class="n">bridge</span> <span class="ow">in</span> <span class="n">salt_bridges</span><span class="p">:</span>
-            <span class="c1"># We need to extract coordinates to draw a cylinder</span>
-            <span class="n">atom_a</span> <span class="o">=</span> <span class="n">titrated_struct</span><span class="p">[</span>
-                <span class="p">(</span><span class="n">titrated_struct</span><span class="o">.</span><span class="n">res_id</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"res_ia"</span><span class="p">])</span>
-                <span class="o">&amp;</span> <span class="p">(</span><span class="n">titrated_struct</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"atom_a"</span><span class="p">])</span>
-            <span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">atom_b</span> <span class="o">=</span> <span class="n">titrated_struct</span><span class="p">[</span>
-                <span class="p">(</span><span class="n">titrated_struct</span><span class="o">.</span><span class="n">res_id</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"res_ib"</span><span class="p">])</span>
-                <span class="o">&amp;</span> <span class="p">(</span><span class="n">titrated_struct</span><span class="o">.</span><span class="n">atom_name</span> <span class="o">==</span> <span class="n">bridge</span><span class="p">[</span><span class="s2">"atom_b"</span><span class="p">])</span>
-            <span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-
-            <span class="n">view</span><span class="o">.</span><span class="n">addCylinder</span><span class="p">(</span>
-                <span class="p">{</span>
-                    <span class="s2">"start"</span><span class="p">:</span> <span class="p">{</span>
-                        <span class="s2">"x"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-                        <span class="s2">"y"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-                        <span class="s2">"z"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_a</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
-                    <span class="p">},</span>
-                    <span class="s2">"end"</span><span class="p">:</span> <span class="p">{</span>
-                        <span class="s2">"x"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-                        <span class="s2">"y"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span>
-                        <span class="s2">"z"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">atom_b</span><span class="o">.</span><span class="n">coord</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
-                    <span class="p">},</span>
-                    <span class="s2">"radius"</span><span class="p">:</span> <span class="mf">0.1</span><span class="p">,</span>
-                    <span class="s2">"color"</span><span class="p">:</span> <span class="s2">"yellow"</span><span class="p">,</span>
-                    <span class="s2">"dashed"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-                <span class="p">}</span>
-            <span class="p">)</span>
-            <span class="n">bridge_count</span> <span class="o">+=</span> <span class="mi">1</span>
-
-        <span class="n">view</span><span class="o">.</span><span class="n">zoomTo</span><span class="p">()</span>
-        <span class="n">view</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">bridge_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">salt_bridges</span><span class="p">)</span>
-
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--- pH: </span><span class="si">{</span><span class="n">ph_value</span><span class="si">}</span><span class="s2"> ---"</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Salt bridges detected: </span><span class="si">{</span><span class="n">bridge_count</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">bridge_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Notice the yellow cylinders representing electrostatic attraction!"</span><span class="p">)</span>
+    <span class="n">view</span><span class="o">.</span><span class="n">zoomTo</span><span class="p">()</span>
+    <span class="c1"># write_html() rather than show(): it returns the document instead of</span>
+    <span class="c1"># publishing it, so the iframe owns it and nothing is published into the</span>
+    <span class="c1"># notebook's output stream at all.</span>
+    <span class="k">return</span> <span class="n">heading</span><span class="p">,</span> <span class="n">_iframe</span><span class="p">(</span><span class="n">view</span><span class="o">.</span><span class="n">write_html</span><span class="p">())</span>
 
 
-<span class="c1"># We use observe instead of interact to avoid clearing the cell output</span>
 <span class="n">ph_slider</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">FloatSlider</span><span class="p">(</span>
     <span class="nb">min</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span>
     <span class="nb">max</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
     <span class="n">step</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
     <span class="n">value</span><span class="o">=</span><span class="mf">7.4</span><span class="p">,</span>
     <span class="n">description</span><span class="o">=</span><span class="s2">"pH:"</span><span class="p">,</span>
-    <span class="c1"># Re-protonate and rebuild the viewer when the drag ends, not at every one</span>
-    <span class="c1"># of the sixteen steps between pH 2 and pH 10. Each rebuild orphans a</span>
-    <span class="c1"># WebGL context, and a browser allows only so many.</span>
+    <span class="c1"># Re-protonate when the drag ends, not at every one of the sixteen steps</span>
+    <span class="c1"># between pH 2 and pH 10.</span>
     <span class="n">continuous_update</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">out</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">Output</span><span class="p">()</span>
+<span class="n">heading_box</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">HTML</span><span class="p">()</span>
+<span class="n">viewer_box</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">HTML</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">on_value_change</span><span class="p">(</span><span class="n">change</span><span class="p">):</span>
-    <span class="k">with</span> <span class="n">out</span><span class="p">:</span>
-        <span class="n">out</span><span class="o">.</span><span class="n">clear_output</span><span class="p">(</span><span class="n">wait</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="n">visualize_ph</span><span class="p">(</span><span class="n">change</span><span class="p">[</span><span class="s2">"new"</span><span class="p">])</span>
+    <span class="n">heading_box</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">viewer_box</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">render_ph</span><span class="p">(</span><span class="n">change</span><span class="p">[</span><span class="s2">"new"</span><span class="p">])</span>
 
 
 <span class="n">ph_slider</span><span class="o">.</span><span class="n">observe</span><span class="p">(</span><span class="n">on_value_change</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
 
-<span class="n">display</span><span class="p">(</span><span class="n">ph_slider</span><span class="p">,</span> <span class="n">out</span><span class="p">)</span>
+<span class="c1"># Draw the starting pH before the widgets go on screen, so the first thing a</span>
+<span class="c1"># reader sees is a structure rather than an empty frame.</span>
+<span class="n">heading_box</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">viewer_box</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">render_ph</span><span class="p">(</span><span class="n">ph_slider</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">widgets</span><span class="o">.</span><span class="n">VBox</span><span class="p">([</span><span class="n">ph_slider</span><span class="p">,</span> <span class="n">heading_box</span><span class="p">,</span> <span class="n">viewer_box</span><span class="p">]))</span>
 
-<span class="k">if</span> <span class="n">IN_COLAB</span><span class="p">:</span>
-    <span class="c1"># Colab runs a live kernel, so the slider works and the widget is the whole</span>
-    <span class="c1"># story. Prompt for the first move rather than pre-rendering, which would</span>
-    <span class="c1"># leave a second, frozen copy of the pH 7.4 structure on the page.</span>
-    <span class="k">with</span> <span class="n">out</span><span class="p">:</span>
-        <span class="n">display</span><span class="p">(</span>
-            <span class="n">HTML</span><span class="p">(</span>
-                <span class="s1">'&lt;div style="text-align:center;padding:40px;color:#aaa;'</span>
-                <span class="s2">"border:1px dashed #555;border-radius:8px;"</span>
-                <span class="s1">'font-style:italic;background:#1a1a1a;"&gt;'</span>
-                <span class="s2">"&amp;#128260; Move the slider above to load the 3D structure"</span>
-                <span class="s2">"&lt;/div&gt;"</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
-<span class="k">else</span><span class="p">:</span>
-    <span class="c1"># Drawn as an ordinary cell output rather than into the Output widget, so</span>
-    <span class="c1"># that the structure survives nbconvert and is visible to a reader without</span>
-    <span class="c1"># a running kernel. Anyone with a kernel still gets the slider above.</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">IN_COLAB</span><span class="p">:</span>
+    <span class="c1"># A kernel-less page renders saved widget state but runs no callbacks, so</span>
+    <span class="c1"># repeat the starting frame as ordinary cell output. In Colab this would</span>
+    <span class="c1"># only add a frozen duplicate below the live one.</span>
     <span class="n">display</span><span class="p">(</span>
         <span class="n">HTML</span><span class="p">(</span>
             <span class="s2">"&lt;div style='color:#aaa;font-style:italic;padding:6px 0;'&gt;"</span>
-            <span class="s2">"The structure at physiological pH, shown so that it is visible "</span>
-            <span class="s2">"without a running kernel. Move the slider above for the rest."</span>
-            <span class="s2">"&lt;/div&gt;"</span>
+            <span class="s2">"The structure at physiological pH, repeated below so that it is "</span>
+            <span class="s2">"visible without a running kernel.&lt;/div&gt;"</span>
         <span class="p">)</span>
     <span class="p">)</span>
-    <span class="n">visualize_ph</span><span class="p">(</span><span class="n">ph_slider</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">_heading</span><span class="p">,</span> <span class="n">_viewer</span> <span class="o">=</span> <span class="n">render_ph</span><span class="p">(</span><span class="n">ph_slider</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="n">_heading</span> <span class="o">+</span> <span class="n">_viewer</span><span class="p">))</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-4">import ipywidgets as widgets
+<div class="clipboard-copy-txt" id="cell-4">import html as _html
+
+import ipywidgets as widgets
 from IPython.display import HTML, display
 
+VIEWER_W, VIEWER_H = 800, 400
 
-def visualize_ph(ph_value):
-    """Titrate to one pH and draw the result into the current output."""
-    # 1. Apply pH titration
-    # This will change HIS to HIP (+1 charge) at pH &lt; 6.0
-    titrated_struct = structure.copy()
-    titrated_struct = apply_ph_titration(titrated_struct, ph=ph_value)
 
-    # 2. Find resulting Salt Bridges
-    salt_bridges = find_salt_bridges(titrated_struct, cutoff=5.0)
+def _iframe(doc: str) -&gt; str:
+    """Wrap a self-contained py3Dmol document in an isolated iframe.
 
-    # Convert back to PDB format for viewing
+    This notebook spent three rounds of fixes on a viewer that would not
+    redraw in Colab, and every one of them was about how output reaches an
+    ipywidgets.Output: py3Dmol.view.update() emits a script addressed to a
+    global in whichever output first drew the viewer, and clear_output(wait=True)
+    defers its clear onto the next output, which here was the viewer itself.
+
+    An iframe sidesteps all of it. write_html() returns a complete document
+    carrying the 3Dmol loader and the coordinates with it, so nothing depends
+    on the parent page, on execution order, or on a script surviving a widget
+    re-render. Assigning to an HTML widget's .value replaces the whole frame
+    at once: there is no window in which a clear can race a draw, and
+    discarding the old iframe releases its WebGL context rather than orphaning
+    it, which is what view.show() does.
+    """
+    return (
+        f'<iframe '="" 'frameborder="0" 'sandbox="allow-scripts" f'width="{VIEWER_W + 20}" height="{VIEWER_H + 20}" srcdoc="{_html.escape(doc, quote=True)}" style="border:none;"></iframe>'
+    )
+
+
+def render_ph(ph_value):
+    """Titrate to one pH; return (heading html, viewer html)."""
+    titrated = apply_ph_titration(structure.copy(), ph=ph_value)
+    salt_bridges = find_salt_bridges(titrated, cutoff=5.0)
+
     out_file = pdb.PDBFile()
-    out_file.set_structure(titrated_struct)
-    out_str = io.StringIO()
-    out_file.write(out_str)
-    pdb_data = out_str.getvalue()
+    out_file.set_structure(titrated)
+    buf = io.StringIO()
+    out_file.write(buf)
+    pdb_data = buf.getvalue()
 
-    if HAS_PY3DMOL:
-        # 3. Build a fresh viewer for this pH.
-        #
-        # The previous version of this cell created one viewer outside the
-        # callback and called view.update() to re-draw it. That does not work
-        # in Colab: update() emits only a bare <script> that calls render() on
-        # a viewer_<id> global belonging to the output that first drew the
-        # viewer, and the slider's redraws are published into a different
-        # output area. The viewer therefore kept its first frame forever while
-        # the text below it reported the new pH -- the figure and the caption
-        # disagreed, which is the one thing a teaching notebook must not do.
-        #
-        # view.show() publishes a self-contained payload that carries the
-        # 3Dmol loader with it, so each redraw stands on its own. Combined
-        # with continuous_update=False below, that is one viewer per release
-        # of the slider rather than one per step of the drag.
-        view = py3Dmol.view(width=800, height=400)
-        view.addModel(pdb_data, "pdb")
+    bridge_count = len(salt_bridges)
+    note = (
+        "Yellow dashed cylinders mark the electrostatic attraction."
+        if bridge_count
+        else "No salt bridge: above its pKa the histidine is neutral."
+    )
+    heading = (
+        "<div style="font-family:monospace;padding:6px 0;">"
+        f"<b>pH {ph_value}</b> — salt bridges detected: "
+        f"<b>{bridge_count}</b><br/><span style="color:#888;">{note}</span></div>"
+    )
 
-        # Style: Grey backbone, colored sidechains for Acidic (Red) and Basic (Blue)
-        view.setStyle({"cartoon": {"color": "lightgrey", "opacity": 0.8}})
-        view.addStyle(
-            {"resn": ["GLU", "ASP"]}, {"stick": {"colorscheme": "redCarbon", "radius": 0.2}}
+    if not HAS_PY3DMOL:
+        return heading, "<i>(3D viewer skipped: py3Dmol is not installed.)</i>"
+
+    view = py3Dmol.view(width=VIEWER_W, height=VIEWER_H)
+    view.addModel(pdb_data, "pdb")
+    view.setStyle({"cartoon": {"color": "lightgrey", "opacity": 0.8}})
+    view.addStyle({"resn": ["GLU", "ASP"]}, {"stick": {"colorscheme": "redCarbon", "radius": 0.2}})
+    view.addStyle(
+        {"resn": ["HIS", "HIP", "HIE", "HID"]},
+        {"stick": {"colorscheme": "blueCarbon", "radius": 0.2}},
+    )
+
+    for bridge in salt_bridges:
+        atom_a = titrated[
+            (titrated.res_id == bridge["res_ia"]) &amp; (titrated.atom_name == bridge["atom_a"])
+        ][0]
+        atom_b = titrated[
+            (titrated.res_id == bridge["res_ib"]) &amp; (titrated.atom_name == bridge["atom_b"])
+        ][0]
+        view.addCylinder(
+            {
+                "start": {
+                    "x": float(atom_a.coord[0]),
+                    "y": float(atom_a.coord[1]),
+                    "z": float(atom_a.coord[2]),
+                },
+                "end": {
+                    "x": float(atom_b.coord[0]),
+                    "y": float(atom_b.coord[1]),
+                    "z": float(atom_b.coord[2]),
+                },
+                "radius": 0.1,
+                "color": "yellow",
+                "dashed": True,
+            }
         )
-        view.addStyle(
-            {"resn": ["HIS", "HIP", "HIE", "HID"]},
-            {"stick": {"colorscheme": "blueCarbon", "radius": 0.2}},
-        )
 
-        # 4. Draw Salt Bridges as yellow dashed cylinders
-        bridge_count = 0
-        for bridge in salt_bridges:
-            # We need to extract coordinates to draw a cylinder
-            atom_a = titrated_struct[
-                (titrated_struct.res_id == bridge["res_ia"])
-                & (titrated_struct.atom_name == bridge["atom_a"])
-            ][0]
-            atom_b = titrated_struct[
-                (titrated_struct.res_id == bridge["res_ib"])
-                & (titrated_struct.atom_name == bridge["atom_b"])
-            ][0]
-
-            view.addCylinder(
-                {
-                    "start": {
-                        "x": float(atom_a.coord[0]),
-                        "y": float(atom_a.coord[1]),
-                        "z": float(atom_a.coord[2]),
-                    },
-                    "end": {
-                        "x": float(atom_b.coord[0]),
-                        "y": float(atom_b.coord[1]),
-                        "z": float(atom_b.coord[2]),
-                    },
-                    "radius": 0.1,
-                    "color": "yellow",
-                    "dashed": True,
-                }
-            )
-            bridge_count += 1
-
-        view.zoomTo()
-        view.show()
-    else:
-        bridge_count = len(salt_bridges)
-
-    print(f"--- pH: {ph_value} ---")
-    print(f"Salt bridges detected: {bridge_count}")
-    if bridge_count > 0:
-        print("Notice the yellow cylinders representing electrostatic attraction!")
+    view.zoomTo()
+    # write_html() rather than show(): it returns the document instead of
+    # publishing it, so the iframe owns it and nothing is published into the
+    # notebook's output stream at all.
+    return heading, _iframe(view.write_html())
 
 
-# We use observe instead of interact to avoid clearing the cell output
 ph_slider = widgets.FloatSlider(
     min=2.0,
     max=10.0,
     step=0.5,
     value=7.4,
     description="pH:",
-    # Re-protonate and rebuild the viewer when the drag ends, not at every one
-    # of the sixteen steps between pH 2 and pH 10. Each rebuild orphans a
-    # WebGL context, and a browser allows only so many.
+    # Re-protonate when the drag ends, not at every one of the sixteen steps
+    # between pH 2 and pH 10.
     continuous_update=False,
 )
-out = widgets.Output()
+heading_box = widgets.HTML()
+viewer_box = widgets.HTML()
 
 
 def on_value_change(change):
-    with out:
-        out.clear_output(wait=True)
-        visualize_ph(change["new"])
+    heading_box.value, viewer_box.value = render_ph(change["new"])
 
 
 ph_slider.observe(on_value_change, names="value")
 
-display(ph_slider, out)
+# Draw the starting pH before the widgets go on screen, so the first thing a
+# reader sees is a structure rather than an empty frame.
+heading_box.value, viewer_box.value = render_ph(ph_slider.value)
+display(widgets.VBox([ph_slider, heading_box, viewer_box]))
 
-if IN_COLAB:
-    # Colab runs a live kernel, so the slider works and the widget is the whole
-    # story. Prompt for the first move rather than pre-rendering, which would
-    # leave a second, frozen copy of the pH 7.4 structure on the page.
-    with out:
-        display(
-            HTML(
-                '<div style="text-align:center;padding:40px;color:#aaa;'
-                "border:1px dashed #555;border-radius:8px;"
-                'font-style:italic;background:#1a1a1a;">'
-                "&#128260; Move the slider above to load the 3D structure"
-                "</div>"
-            )
-        )
-else:
-    # Drawn as an ordinary cell output rather than into the Output widget, so
-    # that the structure survives nbconvert and is visible to a reader without
-    # a running kernel. Anyone with a kernel still gets the slider above.
+if not IN_COLAB:
+    # A kernel-less page renders saved widget state but runs no callbacks, so
+    # repeat the starting frame as ordinary cell output. In Colab this would
+    # only add a frozen duplicate below the live one.
     display(
         HTML(
-            "<div style='color:#aaa;font-style:italic;padding:6px 0;'>"
-            "The structure at physiological pH, shown so that it is visible "
-            "without a running kernel. Move the slider above for the rest."
-            "</div>"
+            "<div style="color:#aaa;font-style:italic;padding:6px 0;">"
+            "The structure at physiological pH, repeated below so that it is "
+            "visible without a running kernel.</div>"
         )
     )
-    visualize_ph(ph_slider.value)
-</div>
-        
-        </div>
-    </div>
-
+    _heading, _viewer = render_ph(ph_slider.value)
+    display(HTML(_heading + _viewer))
 </div>
 </div>
-
+</div>
+</div>
+</div>
 </div>
 </div>
 </div> <!-- jp-Notebook -->
 </div> <!-- jupyter-wrapper -->
 
-
-
-</script></div></div></div></div></div></div></div></div></div>
         <style>
         ['pre { line-height: 125%; }\ntd.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }\nspan.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }\ntd.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }\nspan.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }\n.highlight-ipynb .hll { background-color: var(--jp-cell-editor-active-background) }\n.highlight-ipynb { background: var(--jp-cell-editor-background); color: var(--jp-mirror-editor-variable-color) }\n.highlight-ipynb .c { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment */\n.highlight-ipynb .err { color: var(--jp-mirror-editor-error-color) } /* Error */\n.highlight-ipynb .k { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword */\n.highlight-ipynb .o { color: var(--jp-mirror-editor-operator-color); font-weight: bold } /* Operator */\n.highlight-ipynb .p { color: var(--jp-mirror-editor-punctuation-color) } /* Punctuation */\n.highlight-ipynb .ch { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Hashbang */\n.highlight-ipynb .cm { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Multiline */\n.highlight-ipynb .cp { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Preproc */\n.highlight-ipynb .cpf { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.PreprocFile */\n.highlight-ipynb .c1 { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Single */\n.highlight-ipynb .cs { color: var(--jp-mirror-editor-comment-color); font-style: italic } /* Comment.Special */\n.highlight-ipynb .kc { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Constant */\n.highlight-ipynb .kd { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Declaration */\n.highlight-ipynb .kn { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Namespace */\n.highlight-ipynb .kp { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Pseudo */\n.highlight-ipynb .kr { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Reserved */\n.highlight-ipynb .kt { color: var(--jp-mirror-editor-keyword-color); font-weight: bold } /* Keyword.Type */\n.highlight-ipynb .m { color: var(--jp-mirror-editor-number-color) } /* Literal.Number */\n.highlight-ipynb .s { color: var(--jp-mirror-editor-string-color) } /* Literal.String */\n.highlight-ipynb .ow { color: var(--jp-mirror-editor-operator-color); font-weight: bold } /* Operator.Word */\n.highlight-ipynb .pm { color: var(--jp-mirror-editor-punctuation-color) } /* Punctuation.Marker */\n.highlight-ipynb .w { color: var(--jp-mirror-editor-variable-color) } /* Text.Whitespace */\n.highlight-ipynb .mb { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Bin */\n.highlight-ipynb .mf { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Float */\n.highlight-ipynb .mh { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Hex */\n.highlight-ipynb .mi { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Integer */\n.highlight-ipynb .mo { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Oct */\n.highlight-ipynb .sa { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Affix */\n.highlight-ipynb .sb { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Backtick */\n.highlight-ipynb .sc { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Char */\n.highlight-ipynb .dl { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Delimiter */\n.highlight-ipynb .sd { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Doc */\n.highlight-ipynb .s2 { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Double */\n.highlight-ipynb .se { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Escape */\n.highlight-ipynb .sh { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Heredoc */\n.highlight-ipynb .si { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Interpol */\n.highlight-ipynb .sx { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Other */\n.highlight-ipynb .sr { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Regex */\n.highlight-ipynb .s1 { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Single */\n.highlight-ipynb .ss { color: var(--jp-mirror-editor-string-color) } /* Literal.String.Symbol */\n.highlight-ipynb .il { color: var(--jp-mirror-editor-number-color) } /* Literal.Number.Integer.Long */']
         </style>
