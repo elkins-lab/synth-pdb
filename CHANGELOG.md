@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`gfp_molecular_forge`'s slider now changes the picture.** Measured: `form_gfp_chromophore()`
+  moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
+  only change is the residue name `SER`/`TYR`/`GLY` to `CRO`. The notebook then styled the triad
+  with one selector listing all four names, so the same 39 atoms were drawn the same way before and
+  after, and every step of a four-step maturation slider rendered an identical structure under a
+  banner describing a different chemical stage. The triad is now cyan before the rename and magenta
+  after, so the one transformation the library performs is the one the reader can see, and the
+  surrounding markdown says plainly that the geometry is not remodelled and that steps 2 to 4 share
+  one structure.
 - **The pH slider's 3D viewer now follows the slider in Colab.** `ph_titration_lab` was the
   one tutorial that reused a single viewer, re-drawing it with py3Dmol's `view.update()`. Measured
   in Colab: the structure rendered once and then never changed again, while the text below it went
@@ -112,6 +121,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BioPandas can open the mmCIF files.** They lacked `_entry.id`, which the mmCIF
   dictionary requires, so BioPandas stopped with `KeyError: 'entry'`. BinaryCIF files
   now have it too.
+
+### Changed
+- **`special_chemistry` documents what it does and does not do.** The module's maturation overview
+  gave the order as cyclization, dehydration, oxidation; `gfp_molecular_forge` was corrected in
+  #125 to put oxidation second, with the note that the order of the last two is debated and that
+  trapped-intermediate structures favour oxidation first. The module now matches the tutorial and
+  carries the same caveat. `form_gfp_chromophore`'s docstring no longer says it adjusts covalent
+  connectivity "conceptually" -- it states that no atom is moved, added or removed, and that ring
+  closure, the loss of water and the Ca-Cb desaturation are not performed.
 
 ## [2.7.0] - 2026-12-25
 
