@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--max-attempts`, `--best-of-N` and `--n-decoys` below 1, `--refine-clashes` below 0,
   and `--resolution`, `--q-max` and `--solvent-padding` at or below 0 are rejected.
   Scripts that passed `--best-of-N 0` and relied on it meaning 1 need to pass 1.
+- **`BatchedGenerator` now raises `ValueError` for invalid residue codes.** An unknown
+  one-letter code such as `X` used to become alanine, and an unknown three-letter code was
+  dropped from the chain. Correct or remove such codes before calling it.
 
 ### Fixed
 - **The pH titration viewer is an isolated iframe, and redraws reliably in Colab.** Three rounds
