@@ -1,5 +1,6 @@
 import biotite.structure as struc
 import numpy as np
+import pytest
 
 from synth_pdb import biophysics
 from synth_pdb.biophysics import find_salt_bridges
@@ -93,6 +94,36 @@ def test_find_salt_bridges_simple():
     assert bridge["res_ib"] == 2
     assert "NZ" in [bridge["atom_a"], bridge["atom_b"]]
     assert any(x in [bridge["atom_a"], bridge["atom_b"]] for x in ["OD1", "OD2"])
+
+
+@pytest.mark.parametrize(
+    "his_name, expected",
+    [
+        ("HIP", 1),  # explicitly protonated, +1: can form a salt bridge
+        ("HIS", 1),  # protonation unspecified, conventionally treated as basic
+        ("HIE", 0),  # neutral tautomer, proton on NE2
+        ("HID", 0),  # neutral tautomer, proton on ND1
+    ],
+)
+def test_find_salt_bridges_ignores_neutral_histidine(his_name, expected):
+    """Only charged histidine can form half of a salt bridge.
+
+    HIE and HID are the neutral tautomers: the ring carries no formal charge.
+    They were listed as basic, so a Glu-His contact was reported at every pH
+    and apply_ph_titration had no effect on the result -- which made
+    ph_titration_lab.ipynb demonstrate the opposite of what it claims, a
+    salt bridge that is supposed to appear only below the histidine pKa.
+
+    The geometry is identical in all four cases; only the residue name differs.
+    """
+    atoms = [
+        struc.Atom([0, 0, 0], res_id=1, res_name="GLU", atom_name="OE1", element="O"),
+        struc.Atom([1, 0, 0], res_id=1, res_name="GLU", atom_name="OE2", element="O"),
+        struc.Atom([3.5, 0, 0], res_id=2, res_name=his_name, atom_name="NE2", element="N"),
+        struc.Atom([4.5, 0, 0], res_id=2, res_name=his_name, atom_name="ND1", element="N"),
+    ]
+    bridges = find_salt_bridges(struc.array(atoms), cutoff=4.0)
+    assert len(bridges) == expected
 
 
 def test_find_salt_bridges_cutoff():

@@ -7,7 +7,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-26
+
+### Upgrade notes
+- **Salt-bridge counts can fall.** `find_salt_bridges()` no longer treats the neutral
+  histidine tautomers `HIE` and `HID` as basic, so a Glu/Asp contact with one of them is
+  no longer reported as a salt bridge. `HIS` and `HIP` still count. The same correction
+  applies to the inter-chain salt-bridge search in validation reports, so a structure
+  containing neutral histidines may report fewer salt bridges than it did in 2.7.0.
+- **Some command-line options now stop with a usage error** instead of being accepted.
+  `--max-attempts`, `--best-of-N` and `--n-decoys` below 1, `--refine-clashes` below 0,
+  and `--resolution`, `--q-max` and `--solvent-padding` at or below 0 are rejected.
+  Scripts that passed `--best-of-N 0` and relied on it meaning 1 need to pass 1.
+- **`BatchedGenerator` now raises `ValueError` for invalid residue codes.** An unknown
+  one-letter code such as `X` used to become alanine, and an unknown three-letter code was
+  dropped from the chain. Correct or remove such codes before calling it.
+
 ### Fixed
+- **The pH titration viewer is an isolated iframe, and redraws reliably in Colab.** Three rounds
+  of fixes on this one viewer all turned on how output reaches an `ipywidgets.Output`:
+  `py3Dmol.view.update()` emits a script addressed to a global belonging to whichever output first
+  drew the viewer, and `clear_output(wait=True)` defers its clear onto the next output, which in
+  this callback was the viewer itself -- a flash of a structure and then an empty box, with the
+  text after it surviving. The cell now holds no Output widget at all. `view.write_html()` returns
+  a complete document carrying the 3Dmol loader and the coordinates, which goes into an
+  `ipywidgets.HTML` value as an iframe `srcdoc`, so nothing depends on the parent page, on
+  execution order, or on a script surviving a widget re-render. Assigning the value replaces the
+  frame at once, leaving no window for a clear to race a draw, and discarding the old iframe
+  releases its WebGL context instead of orphaning it as `show()` does. Because the markup is
+  widget state rather than script-injected DOM, nbconvert saves it, so the documentation site may
+  render this viewer for the first time.
+- **A neutral histidine is no longer counted as half of a salt bridge.** `BASIC_RESIDUES` in
+  `synth_pdb/biophysics.py` listed `HIE` and `HID` alongside `HIS` and `HIP`, directly under a
+  comment reading "Specific atoms that carry the formal charges". `HIE` and `HID` are the neutral
+  tautomers and carry none, so `find_salt_bridges` reported a Glu-His contact at every pH: measured
+  on `ph_titration_lab`'s own peptide, the same bridge at 4.934A at pH 2 and at pH 10, unchanged by
+  `apply_ph_titration`. That is the opposite of what the tutorial teaches, which is that the bridge
+  appears only below the histidine pKa of about 6. `HIS` is kept, since in a PDB file it means the
+  protonation is unspecified and it is conventionally treated as protonatable, and `HIP` is the
+  explicitly +1 form. The duplicate list in `validator.py`'s inter-chain salt-bridge search, which
+  its own comment says reuses this logic, is corrected to match.
+- **The pH titration tutorial now demonstrates its own lesson.** Side-chain rotamers are drawn at
+  random, and the Glu-His distance in this helix straddles the 5A cutoff -- measured between 4.2
+  and 5.5A over ten unseeded runs, so the bridge appeared for about six readers in ten and the
+  notebook silently showed nothing for the rest. The structure is now generated with `seed=0`,
+  which gives one bridge at pH 5.5 and below and none at pH 6.0 and above.
+- **Three tutorials no longer blank their 3D viewer when a control is used.** Measured in Colab on
+  `ph_titration_lab`: dragging the pH slider gave a brief flash of the new structure and then an
+  empty box, with no WebGL or loader errors in the console -- the viewer was drawn and then
+  deleted. The cause is that `some_output.clear_output(wait=True)` and
+  `IPython.display.clear_output(wait=True)` are not equivalent inside a `with some_output:` block:
+  the function publishes a clear on the iopub channel, which the block captures in sequence with
+  the display data after it, while the widget's own method acts out of band, so the deferred clear
+  landed after the replacement had rendered and wiped it. `ph_titration_lab`,
+  `protein_quality_assessment` and `virtual_nmr_spectrometer` all drew a viewer with `show()`
+  inside a block cleared by the method; they now call the function, as `gfp_molecular_forge`
+  already did. This was latent before the viewer moved inside the Output widget, where it only
+  cleared printed text.
+  Calling the function was necessary but not sufficient: with `wait=True` the clear is deferred
+  until the next output arrives, and in these callbacks that next output is the viewer, so the
+  clear destroyed what it was making room for -- measured in Colab as a brief flash of a
+  structure and then an empty box, with the `print()` lines after it surviving. The four
+  callbacks that draw a viewer first now clear immediately: `ph_titration_lab`,
+  `protein_quality_assessment`, `virtual_nmr_spectrometer` and `folding_landscape`.
+  `ph_titration_lab` also publishes its pH heading before the viewer, so the viewer is never
+  the first output in the block.
+- **The notebook checks now read the code as Python.** `tests/test_notebook_colab_hygiene.py`
+  gains a test that every code cell parses, and one banning an Output widget's own
+  `clear_output` method. The first was added after an edit left a comment block and a call at the
+  wrong indentation in two notebooks: the regex tests still passed and
+  `scripts/check_notebook_usability.py` still reported no errors, because neither parses the
+  cells, and CI executes only 20 of the 47 notebooks.
 - **`gfp_molecular_forge`'s slider now changes the picture.** Measured: `form_gfp_chromophore()`
   moves no atoms -- coordinates, atom count, atom names and elements come back identical, and the
   only change is the residue name `SER`/`TYR`/`GLY` to `CRO`. The notebook then styled the triad

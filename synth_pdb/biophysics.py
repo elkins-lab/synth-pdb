@@ -434,7 +434,14 @@ def cap_termini(structure: struc.AtomArray) -> struc.AtomArray:
 # Journal of Molecular Recognition, 17(1), 1-16.
 
 ACIDIC_RESIDUES = ["ASP", "GLU"]
-BASIC_RESIDUES = ["LYS", "ARG", "HIS", "HIP", "HIE", "HID"]
+# HIE and HID are the neutral histidine tautomers: the proton sits on NE2 or
+# ND1, the ring carries no formal charge, and neither can donate one half of
+# a salt bridge. They were listed here, so a Glu-His contact was reported at
+# every pH and apply_ph_titration had no visible effect on the result --
+# which is the whole subject of the ph_titration_lab tutorial. HIS is kept:
+# in a PDB file it means "protonation unspecified", and is conventionally
+# treated as protonatable. HIP is the explicitly +1 form.
+BASIC_RESIDUES = ["LYS", "ARG", "HIS", "HIP"]
 
 # Specific atoms that carry the formal charges
 ACIDIC_ATOMS = ["OD1", "OD2", "OE1", "OE2"]
