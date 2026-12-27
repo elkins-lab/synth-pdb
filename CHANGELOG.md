@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The dataset command rejects meaningless numeric options.** `--num-samples`
+  below 1 and `--train-ratio` outside the open interval (0, 1) — including `nan`
+  and `inf` — now stop with a usage error instead of being accepted and producing
+  an empty or misleading dataset.
+
 ## [2.8.0] - 2026-12-26
 
 ### Upgrade notes
