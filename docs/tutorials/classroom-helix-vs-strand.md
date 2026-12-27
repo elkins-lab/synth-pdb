@@ -50,7 +50,7 @@ Pick **Stress test: polyproline helix** in **Start from**. The validator reports
 
 ## Answer key
 
-From synth-pdb 2.7.0, the version the demo runs. Default sequence, seed 42. Shifts and restraints are averaged over all 40 residues.
+From synth-pdb 2.8.0, the version the demo runs. Default sequence, seed 42. Shifts and restraints are averaged over all 40 residues.
 
 | Settings | Ramachandran outliers | Violations | Mean Cα (ppm) | Mean Hα (ppm) | Restraints (5 Å) | End-to-end length |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
