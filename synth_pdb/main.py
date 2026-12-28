@@ -1974,11 +1974,14 @@ def main() -> None:
                             three_to_one.get(r, "X") for r in chain_names
                         )
 
-                    # The NEF writers take either form; the single-chain string
-                    # keeps the common case readable, and everything else that
-                    # uses seq_str expects one sequence.
+                    # Everything else that uses seq_str expects one sequence.
                     seq_str = "".join(chain_sequences.values())
-                    nef_sequence = chain_sequences if len(chain_sequences) > 1 else seq_str
+                    # Only hand the NEF writers a mapping if the installed
+                    # synth-nmr understands one: an older version iterates its
+                    # keys and writes them as residues.
+                    from .nef_io import chain_sequence_arg
+
+                    nef_sequence = chain_sequence_arg(chain_sequences)
 
                     logger.info("Generating Synthetic Data...")
 
