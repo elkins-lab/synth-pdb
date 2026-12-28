@@ -8,6 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **NEF files describe every chain of a multi-chain structure.** The sequence handed to the
+  NEF writers was built from `sorted(set(structure.res_id))`, which ignores the chain: two
+  chains numbered 1-10 collapsed to ten residues, each name taken from whichever chain
+  `structure[structure.res_id == i][0]` happened to return first. So `--gen-shifts` on a
+  two-chain structure reported predicting shifts for all 20 residues and then wrote a file
+  holding 10, all labelled chain A, and had the chains differed in sequence the residue names
+  would have been wrong as well. Nothing warned, and the result is valid NEF that parses in
+  pynmrstar and NEF-Pipelines, so the loss was invisible unless you counted the rows. One
+  sequence is now collected per chain and passed to the writers as a mapping, which
+  synth-nmr's side of the fix ([synth-nmr #49](https://github.com/elkins-lab/synth-nmr/issues/49))
+  writes out in full. Verified against NEF-Pipelines 0.1.129: `nef chains list` now reports
+  both chains, and each chain's rows carry its own residues. Multi-chain output needs a
+  synth-nmr that accepts the mapping, and synth-pdb asks before passing one: an older version
+  types that argument as a string, so it would iterate the mapping's keys and write two chains
+  as the residues `ALA` and `UNK` -- quieter and more wrong than the bug being fixed. Against
+  such a version synth-pdb writes the first chain and warns which chains were left out, which
+  is what those versions did anyway, only silently.
+- **The `synth_nef_file` fixture wrote a sequence frame of nonsense for a three-letter
+  sequence.** `write_nef_restraints` passed `structure.sequence`, which is the caller's own
+  argument echoed back, so a dashed three-letter sequence was read one character at a time:
+  `ALA-GLU-ALA-ALA-ALA`, five residues, was written as nineteen -- `ALA LEU ALA UNK GLY ...`.
+  A one-letter sequence was unaffected, which is why this went unnoticed. The sequence is now
+  read from the built structure instead of the argument, so both input forms and multiple
+  chains give the same, correct answer, and an inter-chain restraint can no longer name a
+  chain the file never declares.
 - **The dataset command rejects meaningless numeric options.** `--num-samples`
   below 1 and `--train-ratio` outside the open interval (0, 1) — including `nan`
   and `inf` — now stop with a usage error instead of being accepted and producing
