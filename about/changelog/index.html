@@ -9628,6 +9628,31 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>NEF files describe every chain of a multi-chain structure.</strong> The sequence handed to the
+  NEF writers was built from <code>sorted(set(structure.res_id))</code>, which ignores the chain: two
+  chains numbered 1-10 collapsed to ten residues, each name taken from whichever chain
+  <code>structure[structure.res_id == i][0]</code> happened to return first. So <code>--gen-shifts</code> on a
+  two-chain structure reported predicting shifts for all 20 residues and then wrote a file
+  holding 10, all labelled chain A, and had the chains differed in sequence the residue names
+  would have been wrong as well. Nothing warned, and the result is valid NEF that parses in
+  pynmrstar and NEF-Pipelines, so the loss was invisible unless you counted the rows. One
+  sequence is now collected per chain and passed to the writers as a mapping, which
+  synth-nmr's side of the fix (<a href="https://github.com/elkins-lab/synth-nmr/issues/49">synth-nmr #49</a>)
+  writes out in full. Verified against NEF-Pipelines 0.1.129: <code>nef chains list</code> now reports
+  both chains, and each chain's rows carry its own residues. Multi-chain output needs a
+  synth-nmr that accepts the mapping, and synth-pdb asks before passing one: an older version
+  types that argument as a string, so it would iterate the mapping's keys and write two chains
+  as the residues <code>ALA</code> and <code>UNK</code> -- quieter and more wrong than the bug being fixed. Against
+  such a version synth-pdb writes the first chain and warns which chains were left out, which
+  is what those versions did anyway, only silently.</li>
+<li><strong>The <code>synth_nef_file</code> fixture wrote a sequence frame of nonsense for a three-letter
+  sequence.</strong> <code>write_nef_restraints</code> passed <code>structure.sequence</code>, which is the caller's own
+  argument echoed back, so a dashed three-letter sequence was read one character at a time:
+  <code>ALA-GLU-ALA-ALA-ALA</code>, five residues, was written as nineteen -- <code>ALA LEU ALA UNK GLY ...</code>.
+  A one-letter sequence was unaffected, which is why this went unnoticed. The sequence is now
+  read from the built structure instead of the argument, so both input forms and multiple
+  chains give the same, correct answer, and an inter-chain restraint can no longer name a
+  chain the file never declares.</li>
 <li><strong>The dataset command rejects meaningless numeric options.</strong> <code>--num-samples</code>
   below 1 and <code>--train-ratio</code> outside the open interval (0, 1) — including <code>nan</code>
   and <code>inf</code> — now stop with a usage error instead of being accepted and producing
