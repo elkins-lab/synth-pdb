@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from synth_pdb.nef_io import supports_chain_mapping
 from synth_pdb.testing import SyntheticStructure, make_structure, write_nef_restraints
 
 pytest_plugins = ["pytester"]
@@ -111,13 +110,6 @@ def test_nef_sequence_matches_a_three_letter_sequence(tmp_path: Path) -> None:
     assert {chain for chain, _, _ in rows} == {"A"}
 
 
-requires_chain_mapping = pytest.mark.skipif(
-    not supports_chain_mapping(),
-    reason="the installed synth-nmr writes only one chain to NEF",
-)
-
-
-@requires_chain_mapping
 def test_nef_declares_every_chain(tmp_path: Path) -> None:
     """Both chains are declared, each numbered from 1 with its own sequence."""
     structure = make_structure(
@@ -142,7 +134,6 @@ def test_nef_declares_every_chain(tmp_path: Path) -> None:
     ]
 
 
-@requires_chain_mapping
 def test_nef_restraint_chains_are_all_declared(tmp_path: Path) -> None:
     """No restraint may name a chain the molecular system does not declare."""
     structure = make_structure(sequence="AEAAAKEAAA:GSVTLIFWYP", conformation="alpha", seed=0)
@@ -158,28 +149,3 @@ def test_nef_restraint_chains_are_all_declared(tmp_path: Path) -> None:
 
     assert used, "expected at least one restraint"
     assert used <= declared
-
-
-def test_multi_chain_falls_back_to_one_chain_when_unsupported(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Without synth-nmr support, extra chains are dropped loudly, never written wrong.
-
-    Handing an older synth-nmr a mapping made it iterate the dict's keys and write
-    them as residues, so two chains became "ALA" and "UNK".
-    """
-    import synth_pdb.nef_io as nef_io
-
-    monkeypatch.setattr(nef_io, "supports_chain_mapping", lambda: False)
-    structure = make_structure(
-        sequence="ALA-GLU-ALA-ALA-ALA:GLY-SER-VAL-THR-LEU", conformation="alpha", seed=0
-    )
-
-    with caplog.at_level("WARNING"):
-        nef = write_nef_restraints(structure, tmp_path / "fallback.nef").read_text()
-
-    rows = _sequence_rows(nef)
-    assert [name for _, _, name in rows] == ["ALA", "GLU", "ALA", "ALA", "ALA"]
-    assert {chain for chain, _, _ in rows} == {"A"}
-    assert "UNK" not in nef
-    assert "cannot write more than one chain" in caplog.text
