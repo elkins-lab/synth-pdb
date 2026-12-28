@@ -132,6 +132,31 @@ def make_structure(
     return _CACHE[key]
 
 
+def _chain_sequences(structure: SyntheticStructure) -> dict[str, str]:
+    """Return each chain's one-letter sequence, read from the built structure.
+
+    ``structure.sequence`` is the caller's own argument echoed back, so it may be
+    a dashed three-letter sequence, and it joins chains with ":". The NEF writers
+    want one-letter codes per chain, and the restraints carry the chain codes the
+    structure actually uses, so read both from the atoms instead of the string.
+    """
+    from .data import D_TO_L_MAPPING, ONE_TO_THREE_LETTER_CODE
+
+    three_to_one = {v: k for k, v in ONE_TO_THREE_LETTER_CODE.items()}
+    # A D-residue takes the one-letter code of the L form it mirrors.
+    for d_code, l_code in D_TO_L_MAPPING.items():
+        if l_code in three_to_one:
+            three_to_one.setdefault(d_code, three_to_one[l_code])
+
+    atoms = structure.atoms
+    sequences: dict[str, str] = {}
+    for chain_id in sorted({str(c) for c in atoms.chain_id}):
+        chain = atoms[atoms.chain_id == chain_id]
+        names = [chain[chain.res_id == i][0].res_name for i in sorted(set(chain.res_id))]
+        sequences[chain_id] = "".join(three_to_one.get(str(n), "X") for n in names)
+    return sequences
+
+
 def write_nef_restraints(
     structure: SyntheticStructure, path: str | Path, cutoff: float = 5.0
 ) -> Path:
@@ -150,7 +175,7 @@ def write_nef_restraints(
 
     restraints = calculate_synthetic_noes(structure.atoms, cutoff=cutoff)
     target = Path(path)
-    write_nef_file(str(target), structure.sequence.replace(":", ""), restraints)
+    write_nef_file(str(target), _chain_sequences(structure), restraints)
     return target
 
 

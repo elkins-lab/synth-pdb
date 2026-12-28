@@ -1014,7 +1014,8 @@ def main() -> None:
         if args.mode != "generate":
             logger.error(
                 "--disulfides names pairs for a single generated structure, "
-                "so it cannot be combined with --mode %s.", args.mode
+                "so it cannot be combined with --mode %s.",
+                args.mode,
             )
             sys.exit(1)
         # Named pairs are bonded by the minimization restraints, so there is
@@ -1526,7 +1527,7 @@ def main() -> None:
                 else "no final SG-SG distance"
             )
             logger.warning(
-                "Attempt %s/%s excluded: named disulfide pair %s did not " "close (%s). %s",
+                "Attempt %s/%s excluded: named disulfide pair %s did not close (%s). %s",
                 attempt_num,
                 generation_attempts,
                 pair,
@@ -1959,11 +1960,25 @@ def main() -> None:
                     for d_name, l_name in D_TO_L_MAPPING.items():
                         three_to_one[d_name] = three_to_one[l_name]
 
-                    res_names = [
-                        structure[structure.res_id == i][0].res_name
-                        for i in sorted(set(structure.res_id))
-                    ]
-                    seq_str = "".join([three_to_one.get(r, "X") for r in res_names])
+                    # One sequence per chain. Chains are numbered from 1
+                    # independently, so collecting residues by res_id alone merges
+                    # them: two chains numbered 1-10 would give ten residues, every
+                    # name taken from whichever chain came first.
+                    chain_sequences = {}
+                    for chain_id in sorted(set(structure.chain_id)):
+                        chain = structure[structure.chain_id == chain_id]
+                        chain_names = [
+                            chain[chain.res_id == i][0].res_name for i in sorted(set(chain.res_id))
+                        ]
+                        chain_sequences[str(chain_id)] = "".join(
+                            three_to_one.get(r, "X") for r in chain_names
+                        )
+
+                    # The NEF writers take either form; the single-chain string
+                    # keeps the common case readable, and everything else that
+                    # uses seq_str expects one sequence.
+                    seq_str = "".join(chain_sequences.values())
+                    nef_sequence = chain_sequences if len(chain_sequences) > 1 else seq_str
 
                     logger.info("Generating Synthetic Data...")
 
@@ -2005,7 +2020,7 @@ def main() -> None:
                             if not nef_filename:
                                 nef_filename = _side_file_path(output_filename, ".nef")
 
-                            write_nef_file(nef_filename, seq_str, restraints)
+                            write_nef_file(nef_filename, nef_sequence, restraints)
                             logger.info(
                                 "NEF Restraints generated: %s",
                                 os.path.abspath(nef_filename),
@@ -2039,7 +2054,10 @@ def main() -> None:
                             )
                             relax_filename = _side_file_path(output_filename, "_relax.nef")
                             write_nef_relaxation(
-                                relax_filename, seq_str, rates, field_freq_mhz=args.field
+                                relax_filename,
+                                nef_sequence,
+                                rates,
+                                field_freq_mhz=args.field,
                             )
                             logger.info(
                                 "Relaxation data generated: %s",
@@ -2067,7 +2085,7 @@ def main() -> None:
                         if shift_fn:
                             from .nef_io import write_nef_chemical_shifts
 
-                            write_nef_chemical_shifts(shift_fn, seq_str, shifts)
+                            write_nef_chemical_shifts(shift_fn, nef_sequence, shifts)
                             logger.info("Chemical shifts generated: %s", os.path.abspath(shift_fn))
 
                         # If shift restraints provided, calculate RMSD

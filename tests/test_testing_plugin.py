@@ -83,3 +83,69 @@ def test_plugin_works_in_a_user_test_suite(pytester: pytest.Pytester) -> None:
     )
     result = pytester.runpytest("-p", "synth_pdb", "--strict-markers")
     result.assert_outcomes(passed=2)
+
+
+def _sequence_rows(nef: str) -> list[tuple[str, str, str]]:
+    """Return (chain_code, sequence_code, residue_name) for each _nef_sequence row."""
+    rows = []
+    for line in nef.splitlines():
+        parts = line.split()
+        if len(parts) == 7 and parts[4] in {"start", "middle", "end", "single"}:
+            rows.append((parts[1], parts[2], parts[3]))
+    return rows
+
+
+def test_nef_sequence_matches_a_three_letter_sequence(tmp_path: Path) -> None:
+    """A dashed three-letter sequence names the right residues, one row each.
+
+    `structure.sequence` echoes the caller's argument, so for three-letter input it
+    used to be read one character at a time: a five-residue peptide was written as
+    nineteen residues, "ALA LEU ALA UNK GLY ...".
+    """
+    structure = make_structure(sequence="ALA-GLU-ALA-ALA-ALA", conformation="alpha", seed=0)
+    nef = write_nef_restraints(structure, tmp_path / "three.nef").read_text()
+
+    rows = _sequence_rows(nef)
+    assert [name for _, _, name in rows] == ["ALA", "GLU", "ALA", "ALA", "ALA"]
+    assert {chain for chain, _, _ in rows} == {"A"}
+
+
+def test_nef_declares_every_chain(tmp_path: Path) -> None:
+    """Both chains are declared, each numbered from 1 with its own sequence."""
+    structure = make_structure(
+        sequence="ALA-GLU-ALA-ALA-ALA:GLY-SER-VAL-THR-LEU", conformation="alpha", seed=0
+    )
+    nef = write_nef_restraints(structure, tmp_path / "two.nef").read_text()
+
+    rows = _sequence_rows(nef)
+    assert [(c, s, n) for c, s, n in rows if c == "A"] == [
+        ("A", "1", "ALA"),
+        ("A", "2", "GLU"),
+        ("A", "3", "ALA"),
+        ("A", "4", "ALA"),
+        ("A", "5", "ALA"),
+    ]
+    assert [(c, s, n) for c, s, n in rows if c == "B"] == [
+        ("B", "1", "GLY"),
+        ("B", "2", "SER"),
+        ("B", "3", "VAL"),
+        ("B", "4", "THR"),
+        ("B", "5", "LEU"),
+    ]
+
+
+def test_nef_restraint_chains_are_all_declared(tmp_path: Path) -> None:
+    """No restraint may name a chain the molecular system does not declare."""
+    structure = make_structure(sequence="AEAAAKEAAA:GSVTLIFWYP", conformation="alpha", seed=0)
+    nef = write_nef_restraints(structure, tmp_path / "decl.nef").read_text()
+
+    declared = {chain for chain, _, _ in _sequence_rows(nef)}
+    used = set()
+    for line in nef.splitlines():
+        parts = line.split()
+        # A restraint row: index, id, then two chain/seq/res/atom groups and 4 numbers.
+        if len(parts) == 14 and parts[0].isdigit() and parts[1].isdigit():
+            used.update({parts[2], parts[6]})
+
+    assert used, "expected at least one restraint"
+    assert used <= declared
