@@ -175,9 +175,11 @@ def write_nef_restraints(
 
     restraints = calculate_synthetic_noes(structure.atoms, cutoff=cutoff)
     target = Path(path)
-    from .nef_io import chain_sequence_arg
-
-    write_nef_file(str(target), chain_sequence_arg(_chain_sequences(structure)), restraints)
+    chain_sequences = _chain_sequences(structure)
+    sequence: str | dict[str, str] = (
+        chain_sequences if len(chain_sequences) > 1 else next(iter(chain_sequences.values()))
+    )
+    write_nef_file(str(target), sequence, restraints)
     return target
 
 

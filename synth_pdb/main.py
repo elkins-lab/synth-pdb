@@ -1976,12 +1976,13 @@ def main() -> None:
 
                     # Everything else that uses seq_str expects one sequence.
                     seq_str = "".join(chain_sequences.values())
-                    # Only hand the NEF writers a mapping if the installed
-                    # synth-nmr understands one: an older version iterates its
-                    # keys and writes them as residues.
-                    from .nef_io import chain_sequence_arg
-
-                    nef_sequence = chain_sequence_arg(chain_sequences)
+                    # The NEF writers take the mapping as it is; a single chain
+                    # is passed as its sequence, which keeps those files simple.
+                    nef_sequence = (
+                        chain_sequences
+                        if len(chain_sequences) > 1
+                        else next(iter(chain_sequences.values()))
+                    )
 
                     logger.info("Generating Synthetic Data...")
 
