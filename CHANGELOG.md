@@ -19,7 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sequence is now collected per chain and passed to the writers as a mapping, which
   synth-nmr's side of the fix ([synth-nmr #49](https://github.com/elkins-lab/synth-nmr/issues/49))
   writes out in full. Verified against NEF-Pipelines 0.1.129: `nef chains list` now reports
-  both chains, and each chain's rows carry its own residues.
+  both chains, and each chain's rows carry its own residues. Multi-chain output needs a
+  synth-nmr that accepts the mapping, and synth-pdb asks before passing one: an older version
+  types that argument as a string, so it would iterate the mapping's keys and write two chains
+  as the residues `ALA` and `UNK` -- quieter and more wrong than the bug being fixed. Against
+  such a version synth-pdb writes the first chain and warns which chains were left out, which
+  is what those versions did anyway, only silently.
 - **The `synth_nef_file` fixture wrote a sequence frame of nonsense for a three-letter
   sequence.** `write_nef_restraints` passed `structure.sequence`, which is the caller's own
   argument echoed back, so a dashed three-letter sequence was read one character at a time:
