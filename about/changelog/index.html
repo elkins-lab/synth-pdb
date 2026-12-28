@@ -5801,6 +5801,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5829,7 +5840,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -5879,7 +5890,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_1" class="md-nav__link">
+  <a href="#upgrade-notes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -5940,7 +5951,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_2" class="md-nav__link">
+  <a href="#upgrade-notes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -6012,7 +6023,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_3" class="md-nav__link">
+  <a href="#upgrade-notes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -6062,7 +6073,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_4" class="md-nav__link">
+  <a href="#upgrade-notes_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -6112,7 +6123,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_5" class="md-nav__link">
+  <a href="#upgrade-notes_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7770,6 +7781,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#fixed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7798,7 +7820,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7848,7 +7870,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_1" class="md-nav__link">
+  <a href="#upgrade-notes_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7909,7 +7931,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_2" class="md-nav__link">
+  <a href="#upgrade-notes_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -7981,7 +8003,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_3" class="md-nav__link">
+  <a href="#upgrade-notes_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -8031,7 +8053,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_4" class="md-nav__link">
+  <a href="#upgrade-notes_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -8081,7 +8103,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes_5" class="md-nav__link">
+  <a href="#upgrade-notes_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -9626,6 +9648,11 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>synth-nmr 0.14.0 or later is now required.</strong> 0.14.0 is the first version whose NEF
+  writers accept more than one chain, which the multi-chain fix below depends on.</li>
+</ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>NEF files describe every chain of a multi-chain structure.</strong> The sequence handed to the
@@ -9639,12 +9666,11 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   sequence is now collected per chain and passed to the writers as a mapping, which
   synth-nmr's side of the fix (<a href="https://github.com/elkins-lab/synth-nmr/issues/49">synth-nmr #49</a>)
   writes out in full. Verified against NEF-Pipelines 0.1.129: <code>nef chains list</code> now reports
-  both chains, and each chain's rows carry its own residues. Multi-chain output needs a
-  synth-nmr that accepts the mapping, and synth-pdb asks before passing one: an older version
-  types that argument as a string, so it would iterate the mapping's keys and write two chains
-  as the residues <code>ALA</code> and <code>UNK</code> -- quieter and more wrong than the bug being fixed. Against
-  such a version synth-pdb writes the first chain and warns which chains were left out, which
-  is what those versions did anyway, only silently.</li>
+  both chains, and each chain's rows carry its own residues. This needs the mapping support
+  added in synth-nmr 0.14.0, which is now the minimum: an older synth-nmr types that argument as
+  a string and would iterate the mapping's keys, writing two chains as the residues <code>ALA</code> and
+  <code>UNK</code>. synth-pdb briefly detected that and fell back to one chain with a warning; raising the
+  floor removed the need, so the detection is gone.</li>
 <li><strong>The <code>synth_nef_file</code> fixture wrote a sequence frame of nonsense for a three-letter
   sequence.</strong> <code>write_nef_restraints</code> passed <code>structure.sequence</code>, which is the caller's own
   argument echoed back, so a dashed three-letter sequence was read one character at a time:
@@ -9659,7 +9685,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   an empty or misleading dataset.</li>
 </ul>
 <h2 id="280-2026-12-26">[2.8.0] - 2026-12-26<a class="headerlink" href="#280-2026-12-26" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_1">Upgrade notes<a class="headerlink" href="#upgrade-notes_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Salt-bridge counts can fall.</strong> <code>find_salt_bridges()</code> no longer treats the neutral
   histidine tautomers <code>HIE</code> and <code>HID</code> as basic, so a Glu/Asp contact with one of them is
@@ -9856,7 +9882,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   closure, the loss of water and the Ca-Cb desaturation are not performed.</li>
 </ul>
 <h2 id="270-2026-12-25">[2.7.0] - 2026-12-25<a class="headerlink" href="#270-2026-12-25" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_1">Upgrade notes<a class="headerlink" href="#upgrade-notes_1" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_2">Upgrade notes<a class="headerlink" href="#upgrade-notes_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Some seeded output changes.</strong> The same seed and settings can give different
   files from 2.6.0 in these cases:</li>
@@ -9957,7 +9983,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   <code>.pdb</code>); with neither, the default stays <code>pdb</code>.</li>
 </ul>
 <h2 id="260-2026-12-22">[2.6.0] - 2026-12-22<a class="headerlink" href="#260-2026-12-22" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_2">Upgrade notes<a class="headerlink" href="#upgrade-notes_2" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_3">Upgrade notes<a class="headerlink" href="#upgrade-notes_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Some seeded output changes.</strong> The same seed and settings can give
   different files from 2.5.0 in these cases:</li>
@@ -10091,7 +10117,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   with ASCII. The labels are now plain text.</li>
 </ul>
 <h2 id="250-2026-12-13">[2.5.0] - 2026-12-13<a class="headerlink" href="#250-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_3">Upgrade notes<a class="headerlink" href="#upgrade-notes_3" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_4">Upgrade notes<a class="headerlink" href="#upgrade-notes_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>pytest now loads synth-pdb's plugin automatically</strong> in any environment
   where synth-pdb is installed. It registers fixtures and a marker, and adds
@@ -10128,7 +10154,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   The stress-test presets explain what each one probes.</li>
 </ul>
 <h2 id="240-2026-12-13">[2.4.0] - 2026-12-13<a class="headerlink" href="#240-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_4">Upgrade notes<a class="headerlink" href="#upgrade-notes_4" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_5">Upgrade notes<a class="headerlink" href="#upgrade-notes_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The validator now judges structures against real reference data</strong>
   (MolProbity's Top8000 contours and Engh &amp; Huber angles). It accepts much more
@@ -10208,7 +10234,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   reported as a clash rather than treated as bonded.</li>
 </ul>
 <h2 id="230-2026-12-13">[2.3.0] - 2026-12-13<a class="headerlink" href="#230-2026-12-13" title="Permanent link">&para;</a></h2>
-<h3 id="upgrade-notes_5">Upgrade notes<a class="headerlink" href="#upgrade-notes_5" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_6">Upgrade notes<a class="headerlink" href="#upgrade-notes_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Coordinates change for a given seed</strong> in most structures: side chains that
   overlapped, any structure containing valine, helices with a proline after
