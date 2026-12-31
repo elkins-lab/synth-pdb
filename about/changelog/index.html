@@ -9655,6 +9655,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results (<a href="https://github.com/numpy/numpy/issues/28681">numpy/numpy#28681</a>).</li>
 <li><strong>NEF files describe every chain of a multi-chain structure.</strong> The sequence handed to the
   NEF writers was built from <code>sorted(set(structure.res_id))</code>, which ignores the chain: two
   chains numbered 1-10 collapsed to ten residues, each name taken from whichever chain
@@ -9781,8 +9782,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   so the branch was dead and the green "FLUORESCENT!" payoff never rendered at any step. It is now
   gated on the final step, which also survives a revision of the maturation order.</li>
 <li><strong>Two tutorials no longer upgrade Colab's own ipywidgets.</strong> <code>nerf_geometry_lab</code> and
-  <code>protein_quality_assessment</code> installed with <code>%pip install --upgrade … 'synth-pdb[physics]'
-  py3Dmol biotite ipywidgets</code>. Colab pins ipywidgets to match its widget manager, and replacing it
+  <code>protein_quality_assessment</code> installed with <code>%pip install --upgrade … 'synth-pdb[physics]' py3Dmol biotite ipywidgets</code>. Colab pins ipywidgets to match its widget manager, and replacing it
   mid-session with no kernel restart to follow is what leaves "Error displaying widget: model not
   found" where the sliders should be -- in two tutorials whose sliders are the tutorial. The line
   is now two installs, so <code>--upgrade</code> still reaches synth-pdb, which is what it was for, and no
@@ -9932,8 +9932,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   <code>MetropolisHastingsSampler</code>, <code>generate_msa</code>) are now resolved lazily
   on first access via PEP 562 <code>__getattr__</code>, cached on the package, and
   listed in <code>__all__</code>/<code>__dir__</code>; <code>TYPE_CHECKING</code> imports keep type
-  checkers and IDEs seeing the same API. <code>from synth_pdb import
-  PeptideGenerator</code> behaves as before, it just pays for the import only
+  checkers and IDEs seeing the same API. <code>from synth_pdb import PeptideGenerator</code> behaves as before, it just pays for the import only
   when the name is used. One visible difference: a missing or broken
   heavy dependency now surfaces when a public name is first accessed,
   not at <code>import synth_pdb</code> time.</li>

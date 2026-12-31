@@ -6452,8 +6452,7 @@ schema-constrained output and Strategy pattern backends.</p>
     sequence of <code>synth-pdb</code> API calls, execute them, and report back in natural language.</li>
 <li><strong>Missing Detail — Tool-Calling Architecture:</strong> Implement the agent as a formal tool-calling
     LLM loop (ReAct / function-calling pattern). Each <code>synth-pdb</code> public API function becomes a
-    "tool" the LLM can invoke. The agent can chain: <code>generate → score → minimize → generate_shifts
-    → export_npz</code>, reasoning at each step about whether the output is acceptable.</li>
+    "tool" the LLM can invoke. The agent can chain: <code>generate → score → minimize → generate_shifts → export_npz</code>, reasoning at each step about whether the output is acceptable.</li>
 <li><strong>Missing Detail — Multimodal Report Generation:</strong> Allow the agent to generate a complete
     natural-language biophysical report from a PDB file, synthesizing information from the
     validator, chemical shift predictor, GNN scorer, and SAXS simulator into a coherent narrative.

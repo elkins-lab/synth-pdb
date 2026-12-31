@@ -6479,17 +6479,17 @@
 Top-level, user-facing API for protein structure quality scoring.</p>
 <p>This module provides a single-import interface to the GNN quality scorer,
 hiding all internal complexity behind two clean functions::</p>
-<div class="language-text highlight"><pre><span></span><code>from synth_pdb.score import score_structure, score_batch
-
-# Score a single structure from a file path or PDB string
-result = score_structure("my_protein.pdb")
-print(f"Global quality: {result.global_score:.3f}  ({result.label})")
-print(f"Per-residue pLDDT: {result.per_residue}")
-
-# Score a batch (processes all structures in one call)
-results = score_batch(["prot1.pdb", "prot2.pdb", "prot3.pdb"])
-top = sorted(results, key=lambda r: r.global_score, reverse=True)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>from synth_pdb.score import score_structure, score_batch
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a># Score a single structure from a file path or PDB string
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>result = score_structure("my_protein.pdb")
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>print(f"Global quality: {result.global_score:.3f}  ({result.label})")
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>print(f"Per-residue pLDDT: {result.per_residue}")
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a># Score a batch (processes all structures in one call)
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>results = score_batch(["prot1.pdb", "prot2.pdb", "prot3.pdb"])
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>top = sorted(results, key=lambda r: r.global_score, reverse=True)
+</span></code></pre></div>
 <h4 id="synth_pdb.score--design-goals">Design goals<a class="headerlink" href="#synth_pdb.score--design-goals" title="Permanent link">&para;</a></h4>
 <ol>
 <li><strong>Zero-friction</strong>: works out of the box with the bundled pre-trained
@@ -6503,11 +6503,11 @@ top = sorted(results, key=lambda r: r.global_score, reverse=True)
    still available for users who need lower-level access.</li>
 </ol>
 <h4 id="synth_pdb.score--requirements">Requirements<a class="headerlink" href="#synth_pdb.score--requirements" title="Permanent link">&para;</a></h4>
-<div class="language-text highlight"><pre><span></span><code>pip install synth-pdb[gnn]
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip install synth-pdb[gnn]
+</span></code></pre></div>
 <p>or equivalently::</p>
-<div class="language-text highlight"><pre><span></span><code>pip install torch torch_geometric
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip install torch torch_geometric
+</span></code></pre></div>
 
 
 
