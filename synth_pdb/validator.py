@@ -1982,7 +1982,7 @@ class PDBValidator:
 
         # 4. Resolve Clashes
         modified_indices = set()
-        for i, j in zip(clashing_indices_i, clashing_indices_j):
+        for i, j in zip(clashing_indices_i.tolist(), clashing_indices_j.tolist()):
             # Skip if covalently bonded
             if (i, j) in bonded_indices:
                 continue
