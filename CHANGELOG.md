@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writers accept more than one chain, which the multi-chain fix below depends on.
 
 ### Fixed
+- On Python 3.14, NumPy 2.3.2 or later is now required. Older versions do not support Python 3.14 and can silently overwrite arrays that are still in use, giving wrong results ([numpy/numpy#28681](https://github.com/numpy/numpy/issues/28681)).
 - **NEF files describe every chain of a multi-chain structure.** The sequence handed to the
   NEF writers was built from `sorted(set(structure.res_id))`, which ignores the chain: two
   chains numbered 1-10 collapsed to ten residues, each name taken from whichever chain
