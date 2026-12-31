@@ -47,6 +47,8 @@ classifiers = [
 
 dependencies = [
     "numpy>=1.26.4",
+    # Older versions can overwrite arrays still in use on Python 3.14 (numpy/numpy#28681)
+    "numpy>=2.3.2; python_version >= '3.14'",
     "biotite>=0.35.0",
     "synth-nmr>=0.14.0",
     "scipy>=1.7.0",

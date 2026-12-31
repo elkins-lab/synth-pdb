@@ -377,7 +377,7 @@ class BatchedGenerator:
 
                 is_terminal = i == len(seq) - 1
                 # Ideal carboxyl geometry for backbone-only output or missing template OXT.
-                bond, angle = 1.25, np.deg2rad(116.0)
+                bond, angle = 1.25, float(np.deg2rad(116.0))
                 if full_atom:
                     # Fetch sidechain templates for Kabsch superimposition
                     template = struc_info.residue(res_name)
